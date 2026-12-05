@@ -1,5 +1,5 @@
 import { url, key } from './config.js';
-import { categories, exercises, homeWorkout, makePlan, measure } from './training.js';
+import { categories, exercises, homeWorkout, makePlan, measure, workoutBrief } from './training.js';
 import { anatomy, muscles } from './anatomy.js';
 import { calendarConnect } from './calendar.js';
 
@@ -56,7 +56,6 @@ let scoreAthlete = '';
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('grit-timer') : null;
 const isCoach = () => user?.app_metadata?.role === 'coach';
 const coached = () => isCoach() ? profiles.filter(profile => profile.coach_id === user.id) : [];
-const localFormat = () => new Intl.DateTimeFormat(undefined, { weekday:'long', month:'long', day:'numeric' }).format(new Date());
 const options = '<option value="strength">Strength</option><option value="speed">Speed and power</option><option value="movement">Movement quality</option><option value="rotation">Rotational power</option>';
 const heading = (title, text = '') => `<h1 class="page-title">${title}</h1>${text ? `<p>${text}</p>` : ''}`;
 const prompt = () => user ? 'No athletes are assigned to your coach account.' : 'Sign in with a coach account to save and manage athlete records.';
@@ -65,25 +64,20 @@ const athletes = (list = coached()) => `<option value="">Choose an athlete</opti
 function announce(message = '') { $('notice').textContent = message; }
 
 function home() {
-  return `<section class="hero">
-    <div class="eyebrow">${localFormat()}</div>
-    <h1><small>WE ARE</small><span class="accent">BOLD. BUILT. BECOMING.</span></h1>
+  return `<section class="performance-hero">
+    <h1><span class="grit-wordmark">GRIT<span>.</span></span>
+      <span class="brand-line"><span>WE ARE</span> BOLD. BUILT. BECOMING.</span></h1>
     <p>Discipline over motivation. Progress over perfection.</p>
-    <div class="actions"><a class="button" href="#session">Open session floor →</a><a class="button secondary" href="#program">Build a program</a></div>
+    <div class="actions">${user ? '<a class="button" href="#session">Open session floor</a>' :
+      '<button id="home-login">Sign in to GRIT</button>'}<a class="button secondary" href="#program">Build a workout →</a></div>
   </section>
-  <div class="grid stats">
-    <section class="panel"><span class="eyebrow">Athlete profiles</span><strong class="stat">${user ? profiles.length : '—'}</strong><a href="#roster">View roster</a></section>
-    <section class="panel"><span class="eyebrow">Exercise library</span><strong class="stat">${exercises.length}</strong><a href="#library">Browse exercises</a></section>
-    <section class="panel"><span class="eyebrow">Program blocks</span><strong class="stat">2–6</strong><span class="muted">Weeks</span></section>
-  </div>
-  <div class="grid">
-    <section class="panel"><h2>Session preparation</h2><p>Review this week’s schedule, choose an athlete and prepare their next block.</p>
-      <a class="button secondary" href="#roster">Open athlete roster</a></section>
-    <section class="panel"><h2>Performance review</h2><p>Review footage at reduced speed and calculate average speed from a measured distance.</p>
-      <a class="button secondary" href="#lab">Open Video Lab</a></section>
+  <div class="landing-links">
+    <a class="panel landing-card" href="#program"><span class="eyebrow">TRAINING PROGRAM</span><h2>One workout or a full block</h2><span>Open workout builder →</span></a>
+    <a class="panel landing-card" href="${isCoach() ? '#roster' : '#portal'}"><span class="eyebrow">ATHLETE PROFILES</span>
+      <h2>${isCoach() ? 'Manage your roster' : 'Training and progress'}</h2><span>${isCoach() ? 'Open athlete roster' : 'Open family portal'} →</span></a>
+    <a class="panel landing-card" href="#anatomy"><span class="eyebrow">GRIT ANATOMY</span><h2>Muscles behind the movement</h2><span>Open muscle map →</span></a>
   </div>`;
 }
-
 function roster() {
   const rows = coached().map(a => `<li><button type="button" class="secondary" data-profile="${escape(a.id)}">${escape(a.display_name)}</button><small>${escape(a.sport || 'Sport unassigned')}</small></li>`).join('');
   return heading('Athlete roster') + `<div class="grid"><section class="panel"><h2>Profiles</h2>
@@ -117,15 +111,21 @@ const planRows = (items) => {
   return items.map((item, index) => `<details name="assigned-sessions" ${index === open ? 'open' : ''}><summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>${exerciseRows(Array.isArray(item.exercises) ? item.exercises : [])}</details>`).join('');
 };
 function program() {
-  return heading('Programming', 'Build an editable training block, or generate a bodyweight workout for home.') + `
-  <div class="grid"><section class="panel"><h2>Training block</h2><form id="plan-form">
+  return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
+    ${heading('Workout builder', 'Build a session for today or plan a full training block.')}<a href="#anatomy">Explore Performance Anatomy →</a></section>
+  <div class="grid program-grid"><section class="panel build-panel"><h2>Workout setup</h2><form id="plan-form">
+    <div class="brief-panel"><label>Workout brief<textarea id="workout-brief" maxlength="1000" placeholder="Focus on rotation, four weeks, two sessions per week, three sets."></textarea></label>
+    <div class="actions"><button id="dictate-brief" type="button" class="secondary">Dictate brief</button>
+    <button id="apply-brief" type="button" class="secondary">Apply brief</button></div>
+    <p class="field-help">On iPad, tap the field and use the microphone on the keyboard. Review the settings after applying the brief.</p></div>
+    <div class="program-fields">
     <label>Athlete<select id="plan-athlete" name="athlete">${athletes()}</select></label>
     <p id="training-goal"></p>
     <label>Training focus<select name="focus">${options}</select></label>
     <label>First session<input name="start" type="date" required value="${today()}"></label>
     <label>Weeks<select name="weeks">${[2,3,4,5,6].map(n => `<option>${n}</option>`).join('')}</select></label>
     <label>Sessions per week<select name="frequency"><option>1</option><option selected>2</option><option>3</option></select></label>
-    <div class="program-fields">
+    </div><details class="program-settings"><summary>Athlete and training settings</summary><div class="program-fields">
       <label>Sport<select name="sport"><option>Diamond sports</option><option>Football</option><option>Multi-sport</option></select></label>
       <label>Position or event<input name="position" maxlength="80" placeholder="Catcher, outfield, 100 m"></label>
       <label>Age<input name="age" type="number" min="11" max="17" value="14" required></label>
@@ -139,8 +139,8 @@ function program() {
       <label>Target sets<input type="number" min="1" max="5" name="sets" value="3" required></label>
       <label>Strength reps<input type="number" min="1" max="20" name="reps" value="8" required></label>
       <label>Speed / power reps<input type="number" min="1" max="10" name="speedReps" value="3" required></label>
-    </div>
-    <button>Generate block</button>
+    </div></details>
+    <div class="actions"><button name="mode" value="block">Generate block</button><button class="secondary" name="mode" value="single">Generate one workout</button></div>
   </form></section>
   <section class="panel"><h2>At-home workout</h2><form id="home-form">
     <p>Follow coach-assigned training first. Add home work only on a day your coach has cleared.</p>
@@ -150,18 +150,27 @@ function program() {
       `<option>${escape(item.name)}</option>`).join('')}</select></label>
     <button>Generate workout</button></form>
     <div id="home-result"></div></section></div>
-  <section class="panel"><div class="row"><h2>Block preview</h2><button id="publish-plan" ${isCoach() && preview.length && planOwner ? '' : 'disabled'}>Assign block</button></div>
-  <p id="plan-for">${planOwner ? 'Assign to ' + escape(coached().find(a => a.id === planOwner)?.display_name || '') : 'Select an athlete before generating a block to enable assignment.'}</p>
+  <section class="panel" id="workout-review"><div class="row"><h2>Workout preview</h2><div class="actions"><button id="print-plan" class="secondary" ${preview.length ? '' : 'disabled'}>Print workout</button><button id="publish-plan" ${isCoach() && preview.length && planOwner ? '' : 'disabled'}>Assign to athlete</button></div></div>
+  <p id="plan-for">${planOwner ? 'Assign to ' + escape(coached().find(a => a.id === planOwner)?.display_name || '') : 'Generate and print a workout without signing in. Select an athlete before generating to assign it.'}</p>
   <div id="plan-preview">${preview.length ? editablePlan() : '<p>Generate a block to review and adjust the sessions here.</p>'}</div></section>`;
 }
 function editablePlan() {
-  return preview.map((item, index) => `<details>
+  return preview.map((item, index) => `<details class="workout-card" ${index === 0 ? 'open' : ''}>
     <summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>
-    <label>Session date<input data-period="${index}" data-field="scheduled_on" type="date" value="${escape(item.scheduled_on)}"></label>
-    <label>Session title<input data-period="${index}" data-field="title" maxlength="120" value="${escape(item.title)}"></label>
-    ${item.exercises.map((ex, step) => `<label>${escape(ex.name)} · prescription
-      <input data-period="${index}" data-step="${step}" maxlength="80" value="${escape(ex.reps)}">
-      <small>${ex.sets} sets · ${ex.rest} s rest · ${escape(ex.cue)}</small></label>`).join('')}
+    <div class="program-fields">
+      <label>Session date<input data-period="${index}" data-field="scheduled_on" type="date" value="${escape(item.scheduled_on)}"></label>
+      <label>Session title<input data-period="${index}" data-field="title" maxlength="120" value="${escape(item.title)}"></label>
+    </div>
+    ${item.exercises.map((ex, step) => {
+      const attrs = `data-period="${index}" data-step="${step}"`;
+      return `<div class="exercise-edit"><div class="row"><h3>${escape(ex.name)}</h3><a href="#anatomy/${escape(ex.anatomy)}">Anatomy →</a></div>
+      <div class="exercise-prescription">
+      <label>Sets<input ${attrs} data-exercise="sets" type="number" min="1" max="10" value="${escape(ex.sets)}"></label>
+      <label>Reps or time<input ${attrs} data-exercise="reps" maxlength="80" value="${escape(ex.reps)}"></label>
+      <label>Rest (seconds)<input ${attrs} data-exercise="rest" type="number" min="0" max="600" value="${escape(ex.rest)}"></label>
+      </div><label>Shared coaching cue<textarea ${attrs} data-exercise="cue" maxlength="300">${escape(ex.cue)}</textarea></label>
+      <button type="button" class="secondary" data-dictate-cue>Dictate cue</button></div>`;
+    }).join('')}
   </details>`).join('');
 }
 function session() {
@@ -202,10 +211,13 @@ function library() {
 }
 
 function anatomyView() {
-  return heading('Performance anatomy') + `<div class="grid anatomy"><section class="panel">
+  return `<section class="feature-heading anatomy-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
+    ${heading('Performance anatomy', 'Explore the muscles behind the movements you coach.')}
+    <a href="#program">Build a workout →</a></section>
+    <div class="grid anatomy"><section class="panel map-panel">
     <div class="row"><h2>Muscle map</h2><div class="actions"><button id="front" aria-pressed="true" class="secondary">Front</button><button id="back" aria-pressed="false" class="secondary">Back</button></div></div>
-    <div id="map">${anatomy()}</div></section>
-    <section class="panel" id="muscle-info" aria-live="polite"><h2>Explore a muscle group</h2><p>Select a highlighted area for its role in training and an exercise example.</p></section></div>`;
+    <div id="map">${anatomy()}</div><div id="muscle-buttons" class="actions" aria-label="Muscle groups"></div></section>
+    <section class="panel anatomy-detail" id="muscle-info" aria-live="polite"><h2>Explore a muscle group</h2><p>Select a highlighted area to see what it does, then open a related exercise.</p></section></div>`;
 }
 function lab() {
   return heading('Video Lab') + `<div class="grid"><section class="panel"><h2>Slow-motion review</h2>
@@ -245,7 +257,7 @@ function display() {
     <div class="actions"><button id="fullscreen" class="secondary">Full screen</button><a class="button secondary" href="#home">Return to GRIT</a></div>`;
 }
 
-const formData = form => Object.fromEntries(new FormData(form));
+const formData = (form, submitter) => Object.fromEntries(new FormData(form, submitter || undefined));
 function listen(id, event, handler) { $(id)?.addEventListener(event, handler); }
 function formAction(id, handler, status = announce) {
   listen(id, 'submit', async event => {
@@ -253,9 +265,10 @@ function formAction(id, handler, status = announce) {
     const form = event.currentTarget;
     const button = event.submitter || form.querySelector('button[type=submit],button:not([type])');
     if (button?.disabled) return;
+    const data = formData(form, event.submitter);
     if (button) button.disabled = true;
     const account = user?.id;
-    try { await handler(formData(form), form); }
+    try { await handler(data, form); }
     catch (error) { if (account === user?.id) status(explain(error)); }
     finally { if (button && !button.dataset.locked) button.disabled = false; }
   });
@@ -345,6 +358,11 @@ function bindRoster() {
     announce(events.length ? 'Calendar schedule loaded.' : 'No events in the next seven days.');
   });
 }
+function validPlan() {
+  return preview.length && preview.every(item => item.scheduled_on && item.title.trim() &&
+    item.exercises.every(step => step.reps.trim() && Number.isInteger(step.sets) && step.sets >= 1 &&
+      step.sets <= 10 && Number.isInteger(step.rest) && step.rest >= 0 && step.rest <= 600));
+}
 function bindProgram() {
   const showGoal = () => {
     selected = $('plan-athlete').value;
@@ -353,16 +371,26 @@ function bindProgram() {
   };
   showGoal();
   listen('plan-athlete', 'change', showGoal);
+  listen('dictate-brief','click', event => dictateInto($('workout-brief'), event.currentTarget));
+  listen('apply-brief','click', () => {
+    const settings = workoutBrief($('workout-brief').value);
+    for (const [key, value] of Object.entries(settings)) $('plan-form').elements[key].value = value;
+    announce(Object.keys(settings).length ? 'Brief applied. Review the settings, then generate your workout.' :
+      'Try saying “focus on rotation, four weeks, two sessions per week, three sets.”');
+  });
   formAction('plan-form', data => {
     const goal = coached().find(item => item.id === data.athlete)?.goals || '';
     preview = makePlan({ ...data, weeks:+data.weeks, frequency:+data.frequency, age:+data.age, sets:+data.sets,
       reps:+data.reps, speedReps:+data.speedReps, development:data.development || goal });
+    if (data.mode === 'single') preview = [{ ...preview[0], title:'Coaching session · ' + data.focus }];
     planOwner = data.athlete;
+    $('print-plan').disabled = false;
     $('plan-preview').innerHTML = editablePlan();
     $('publish-plan').disabled = !isCoach() || !planOwner;
     $('plan-for').textContent = planOwner ? 'Assign to ' + coached().find(a => a.id === planOwner)?.display_name :
-      'Select an athlete before generating a block to enable assignment.';
-    announce(preview.length + ' sessions generated.');
+      'Generate and print a workout without signing in. Select an athlete before generating to assign it.';
+    announce(preview.length === 1 ? 'Workout generated.' : preview.length + ' sessions generated.');
+    $('workout-review').scrollIntoView({ block:'start' });
   });
   listen('plan-preview', 'input', event => {
     const input = event.target;
@@ -371,13 +399,32 @@ function bindProgram() {
     if (input.dataset.field) {
       item[input.dataset.field] = input.value;
       input.closest('details').querySelector('summary').textContent = item.scheduled_on + ' · ' + item.title;
-    } else if (input.dataset.step) item.exercises[Number(input.dataset.step)].reps = input.value;
+    } else if (input.dataset.exercise) {
+      const field = input.dataset.exercise;
+      const step = item.exercises[Number(input.dataset.step)];
+      step[field] = input.type === 'number' ? input.valueAsNumber : input.value;
+    }
+  });
+  listen('plan-preview','click', event => {
+    const button = event.target.closest('[data-dictate-cue]');
+    if (button) dictateInto(button.closest('.exercise-edit').querySelector('textarea'), button);
+  });
+  listen('print-plan','click', () => {
+    if (!validPlan()) return announce('Complete each exercise and check the sets and rest before printing.');
+    $('print-workout')?.remove();
+    const sheet = document.createElement('section');
+    sheet.id = 'print-workout';
+    sheet.innerHTML = '<h1>GRIT • Workout plan</h1>' + preview.map(item =>
+      `<section><h2>${escape(item.scheduled_on)} · ${escape(item.title)}</h2>${exerciseRows(item.exercises)}</section>`).join('');
+    document.body.append(sheet);
+    window.addEventListener('afterprint', () => sheet.remove(), { once:true });
+    window.print();
   });
   listen('publish-plan', 'click', async event => {
     const button = event.currentTarget;
     if (!isCoach() || !planOwner || !preview.length) return;
-    if (preview.some(item => !item.scheduled_on || !item.title.trim() || item.exercises.some(step => !step.reps.trim()))) {
-      announce('Complete each date, session title and exercise prescription.'); return;
+    if (!validPlan()) {
+      announce('Complete each date, title and prescription. Sets must be 1–10 and rest 0–600 seconds.'); return;
     }
     button.disabled = true;
     const owner = planOwner;
@@ -529,27 +576,37 @@ function bindSession() {
       announce('GRIT scores and coach notes saved.');
     }
   });
-  listen('dictate','click', () => {
-    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Speech) return announce('Dictation is unavailable in this browser. You can still type notes.');
-    if (recognition) { recognition.stop(); return; }
-    const request = new Speech();
-    // Fail closed where the browser cannot guarantee on-device transcription.
-    if (!('processLocally' in request)) return announce('On-device dictation is unavailable in this browser. You can still type notes.');
-    request.processLocally = true;
-    request.lang = 'en-US';
-    const field = $('notes');
-    request.onresult = event => {
-      if (field.isConnected) {
-        field.value = (field.value + ' ' + event.results[0][0].transcript).trim().slice(0,4000);
-        field.dispatchEvent(new Event('input'));
-      }
-    };
-    request.onerror = () => announce('On-device dictation could not start. Check microphone permissions and the browser language pack.');
-    request.onend = () => { recognition = null; if ($('dictate')) $('dictate').textContent = 'Dictate'; };
-    try { request.start(); recognition = request; $('dictate').textContent = 'Stop dictation'; }
-    catch (error) { announce(explain(error)); }
-  });
+  listen('dictate','click', event => dictateInto($('notes'), event.currentTarget));
+}
+function dictateInto(field, button) {
+  if (recognition) { recognition.stop(); return; }
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const request = Speech ? new Speech() : null;
+  if (!request || !('processLocally' in request)) {
+    field.focus();
+    announce('Use the microphone on your iPad keyboard to dictate into the field, or type your text.');
+    return;
+  }
+  const label = button.textContent;
+  request.processLocally = true;
+  request.lang = 'en-US';
+  request.onresult = event => {
+    if (!field.isConnected) return;
+    field.value = (field.value + ' ' + event.results[0][0].transcript).trim().slice(0, field.maxLength);
+    field.dispatchEvent(new Event('input',{ bubbles:true }));
+  };
+  request.onerror = () => {
+    if (field.isConnected) {
+      field.focus();
+      announce('Browser dictation could not start. Try your keyboard microphone or type into the field.');
+    }
+  };
+  request.onend = () => {
+    if (recognition === request) recognition = null;
+    button.textContent = label;
+  };
+  try { request.start(); recognition = request; button.textContent = 'Stop dictation'; }
+  catch (error) { announce(explain(error)); }
 }
 function bindLibrary() {
   const filter = () => {
@@ -565,36 +622,48 @@ function bindLibrary() {
       <p>Watch for ${escape(item.error.toLowerCase())}.</p><p>${escape(item.progression)}</p>
       <a href="#anatomy/${escape(item.anatomy)}">View related anatomy</a></details>`).join('');
   };
+  const named = location.hash.split('/')[1];
+  if (named) {
+    try { $('search').value = decodeURIComponent(named); }
+    catch { $('search').value = ''; }
+  }
   listen('search','input',filter);
   listen('category','change',filter);
   listen('equipment','change',filter);
   filter();
+  if (named) $('exercise-list').querySelector('details')?.setAttribute('open','');
 }
 function bindAnatomy() {
-  const pick = target => {
-    const data = muscles[target.dataset.muscle];
+  const controls = $('muscle-buttons');
+  const pick = id => {
+    const data = muscles[id];
     if (!data) return;
-    $('map').querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
-    target.setAttribute('aria-pressed','true');
-    $('muscle-info').innerHTML = `<h2>${escape(data[0])}</h2><p>${escape(data[1])}</p><strong>Training example</strong><p>${escape(data[2])}</p>`;
+    for (const target of $('view').querySelectorAll('[data-muscle]')) target.setAttribute('aria-pressed', String(target.dataset.muscle === id));
+    const drills = exercises.filter(item => item.anatomy === id).slice(0,4);
+    $('muscle-info').innerHTML = `<div class="eyebrow">MUSCLE GROUP</div><h2>${escape(data[0])}</h2><p>${escape(data[1])}</p>
+    <h3>Training example</h3><p>${escape(data[2])}</p>
+    ${drills.length ? '<h3>Related exercises</h3><ul class="list">' + drills.map(item =>
+      `<li><a href="#library/${encodeURIComponent(item.name)}">${escape(item.name)} →</a><small>${escape(item.equipment)}</small></li>`).join('') + '</ul>' : ''}`;
   };
   const switchView = back => {
     $('front').setAttribute('aria-pressed', String(!back));
     $('back').setAttribute('aria-pressed', String(back));
     $('map').innerHTML = anatomy(back);
+    controls.innerHTML = [...$('map').querySelectorAll('[data-muscle]')].map(target => {
+      const id = target.dataset.muscle;
+      return `<button class="secondary" type="button" data-muscle="${id}" aria-pressed="false">Explore ${escape(muscles[id][0])}</button>`;
+    }).join('');
   };
   const initial = location.hash.split('/')[1];
-  if (Object.hasOwn(muscles, initial)) {
-    if (['back','glutes','hamstrings'].includes(initial)) switchView(true);
-    const target = $('map').querySelector('[data-muscle="' + initial + '"]');
-    if (target) pick(target);
-  }
+  switchView(['back','glutes','hamstrings'].includes(initial));
+  if (Object.hasOwn(muscles, initial)) pick(initial);
   listen('front','click', () => switchView(false));
   listen('back','click', () => switchView(true));
-  listen('map','click', event => { const hit = event.target.closest('[data-muscle]'); if (hit) pick(hit); });
+  listen('muscle-buttons','click', event => { const hit = event.target.closest('[data-muscle]'); if (hit) pick(hit.dataset.muscle); });
+  listen('map','click', event => { const hit = event.target.closest('[data-muscle]'); if (hit) pick(hit.dataset.muscle); });
   listen('map','keydown', event => {
     const hit = event.target.closest('[data-muscle]');
-    if (hit && ['Enter',' '].includes(event.key)) { event.preventDefault(); pick(hit); }
+    if (hit && ['Enter',' '].includes(event.key)) { event.preventDefault(); pick(hit.dataset.muscle); }
   });
 }
 function bindLab() {
@@ -710,11 +779,12 @@ channel?.addEventListener('message', ({ data }) => {
   if (route() !== 'display' && data?.request === 'timer') channel.postMessage(timer);
 });
 const views = { home, roster, program, session, library, anatomy:anatomyView, lab, portal, display };
-const bindings = { roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
+const bindings = { home:() => listen('home-login','click', () => $('login').showModal()), roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
   anatomy:bindAnatomy, lab:bindLab, portal:bindPortal, display:bindDisplay };
 function render() {
   const page = route();
   document.body.classList.toggle('tv', page === 'display');
+  document.body.classList.toggle('landing', page === 'home');
   $('route-label').textContent = names[page].toUpperCase();
   $('account').textContent = user ? 'Sign out' : 'Sign in';
   $('account').disabled = !authReady;

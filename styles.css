@@ -6,3 +6,86 @@
 .program-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));column-gap:12px}
 .score-item{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}.score-item strong,.score-item small{display:block}.score-item small{color:var(--muted)}.score-item .actions{flex-wrap:nowrap}.score-item output{min-width:42px;text-align:center}.score-item button{min-width:44px;padding:5px}#grit-total{margin-top:8px;font-weight:800}
 .workspace,.sidebar{min-width:0}@media(max-width:850px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+.performance-hero{min-height:clamp(330px,43vw,575px);display:flex;flex-direction:column;justify-content:center;background-color:#101b29;background-position:center 45%;background-size:cover;isolation:isolate}
+.performance-hero h1{line-height:.91;max-width:12ch;text-shadow:0 2px 28px #07111dd0}
+.performance-hero h1 small{line-height:1.1}
+.performance-hero::before{background:linear-gradient(98deg,#09121e 5%,#09121edb 35%,#09121e60 68%,#09121e22);mask-image:none}
+.feature-heading{padding:clamp(20px,4vw,49px);border:1px solid #465064;border-left:4px solid #d36a39;background:linear-gradient(112deg,#172739,#16202d 66%,#513027);margin-bottom:18px}
+.feature-heading .page-title{margin:.12em 0 .2em}
+.feature-heading p{margin:0 0 12px;color:#d0d8e2}
+.feature-heading a,.exercise-edit a,.anatomy-detail a{color:#ffad79;font-weight:700;text-underline-offset:4px}
+.program-grid{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+.brief-panel,.exercise-edit{background:#0c1724;border:1px solid #384659;padding:14px;margin:10px 0 14px}
+.brief-panel textarea,.exercise-edit textarea{min-height:68px}
+.field-help{font-size:.88rem;margin:8px 0 0}
+.program-settings,.workout-card{border:1px solid #3a4858;padding:12px;margin:12px 0}
+.program-settings summary,.workout-card summary{color:#ffad79}
+.exercise-prescription{display:grid;grid-template-columns:minmax(55px,.55fr) minmax(0,1.65fr) minmax(68px,.7fr);gap:9px}
+.exercise-edit h3{font-size:1.45rem}
+.workout-card .exercise-edit:last-child{margin-bottom:2px}
+#workout-review{scroll-margin-top:12px}
+.anatomy{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.map-panel #map{margin:12px 0;background:radial-gradient(ellipse,#243950,#101926 66%);border:1px solid #2b394a;padding:12px}
+.anatomy svg{width:min(100%,300px)}
+.anatomy .actions [aria-pressed=true]{background:#7b321b;border-color:#ed8854}
+.anatomy-detail .eyebrow{margin-bottom:8px}.anatomy-detail h3{margin-top:20px}
+#print-workout{display:none}
+@media(max-width:700px){.program-grid,.anatomy{grid-template-columns:minmax(0,1fr)}.performance-hero{background-position:63% 50%}}
+@media print{
+  :root{color-scheme:light}
+  body{background:#fff;color:#111}
+  body>*:not(#print-workout){display:none!important}
+  #print-workout{display:block}
+  #print-workout h1{font-size:32px}#print-workout h2{font-size:23px}
+  #print-workout li{break-inside:avoid;border-color:#ccc}
+  #print-workout li small{color:#333}
+}
+
+#training-goal:empty{display:none}
+
+/* Stadium landing, with contrast confined to the text and navigation surfaces. */
+.landing .layout{display:block}
+.landing .sidebar{display:flex;align-items:center;flex-direction:row;justify-content:space-between;border-right:0;border-bottom:1px solid var(--line);gap:8px}
+.landing .sidebar .brand{flex:none;padding:12px clamp(10px,3vw,40px)}
+.landing .sidebar nav{display:flex;overflow:auto;min-width:0;padding:4px 14px 4px 0}
+.landing .sidebar nav a[aria-current]{background:#a83c17;color:#fff;box-shadow:none}
+.landing .sidebar-foot,.landing .top strong{display:none}
+.landing .top{justify-content:flex-end;min-height:55px;border:0;padding:4px clamp(12px,4vw,48px)}
+.landing .workspace{
+  min-height:calc(100dvh - 65px);
+
+}
+.landing .performance-hero{
+  min-height:clamp(340px,44vw,495px);margin:0 0 18px;padding:26px 14px;text-align:center;align-items:center;
+  background:radial-gradient(ellipse at center,#0b1425c9 0%,#0b14258a 43%,transparent 73%);
+  border-bottom:3px solid #e46a34
+}
+.landing .performance-hero::before{content:none}
+.landing .performance-hero h1{max-width:none;margin:0;color:var(--white)}
+.grit-wordmark{display:block;font:900 clamp(5rem,17vw,13rem)/.86 system-ui,sans-serif;letter-spacing:-.085em;padding-right:.08em;color:#fffaf2;text-shadow:0 5px 22px #050b13b3}
+.grit-wordmark>span{color:#f47840}
+.brand-line{display:block;margin-top:16px;color:#fff4e7;font:800 clamp(1.2rem,3vw,2.7rem)/1.08 var(--display);letter-spacing:.047em;text-shadow:0 2px 8px #080c16}
+.brand-line>span{color:#ffad7f;margin-right:.18em}
+.landing .performance-hero p{color:#fff5ec;margin:12px 0 20px;text-shadow:0 1px 8px #070d16;font-weight:650}
+.landing .performance-hero .actions{justify-content:center}
+.landing .performance-hero .actions>*{border-radius:26px;padding:8px 20px}
+.landing-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.landing-card{display:block;background:#101a2aec;border-color:#81859166;border-top:2px solid #ef783c;text-decoration:none;padding:clamp(15px,3vw,25px)}
+.landing-card h2{font-size:clamp(1.5rem,3vw,2.2rem);margin:8px 0 10px}
+.landing-card:hover{background:#1b2c45}
+.landing-card>span:last-child{color:#ffd1b5;font-weight:700}
+@media(max-width:740px){
+  .landing .sidebar{display:block}
+  .landing .sidebar nav{padding:4px 10px 8px}
+  .landing-links{grid-template-columns:minmax(0,1fr);gap:8px}
+  .landing .workspace{background-position:59% 50%}
+  .landing .performance-hero{min-height:350px}
+}
+
+body{background:#101925 url("./images/stadium.webp") center 43% / cover fixed no-repeat}
+body:not(.landing) .sidebar{background:#0c1523f0}
+body:not(.landing) .top{background:#0b1423eb}
+body:not(.landing) .workspace main>.page-title{width:fit-content;background:#0a1320e8;padding:.12em .2em}
+#notice:not(:empty){background:#0b1320ed;color:#ffdfca;padding:6px 10px;width:fit-content}
+@media(max-width:740px){body{background-position:54% 44%;background-attachment:scroll;background-size:auto 100svh}}

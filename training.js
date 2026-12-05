@@ -125,3 +125,22 @@ export function measure(fps, frames, distance, unit = 'in') {
   if (!Number.isFinite(speed) || !Number.isFinite(seconds) || seconds <= 0) throw new Error('Measurement is outside the supported range.');
   return { seconds, speed, meters };
 }
+
+// Recognize a deliberately small vocabulary so freeform coaching notes never
+// silently change the prescription.
+export function workoutBrief(text) {
+  const words = { one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10 };
+  const input = text.toLowerCase();
+  const count = (suffix, min, max) => {
+    const match = input.match(new RegExp('\\b(\\d{1,2}|' + Object.keys(words).join('|') + ')\\s+' + suffix + '\\b'));
+    const value = match && (words[match[1]] || Number(match[1]));
+    return value >= min && value <= max ? String(value) : null;
+  };
+  const focus = input.match(/\bfocus(?: on| is|:)?\s+(strength|speed|movement|rotational power|rotation)\b/)?.[1];
+  return Object.fromEntries(Object.entries({
+    weeks:count('weeks?',2,6), frequency:count('sessions? per week',1,3),
+    sets:count('sets?',1,5), reps:count('strength reps?',1,20),
+    speedReps:count('(?:speed|power) reps?',1,10),
+    focus:focus === 'rotational power' ? 'rotation' : focus,
+  }).filter(([,value]) => value != null));
+}
