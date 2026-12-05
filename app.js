@@ -67,15 +67,15 @@ function home() {
   return `<section class="performance-hero">
     <h1><span class="grit-wordmark">GRIT<span>.</span></span>
       <span class="brand-line"><span>WE ARE</span> BOLD. BUILT. BECOMING.</span></h1>
-    <p>Discipline over motivation. Progress over perfection.</p>
+    <p class="hero-motto">Discipline over motivation.<br>Progress over perfection.</p>
     <div class="actions">${user ? '<a class="button" href="#session">Open session floor</a>' :
       '<button id="home-login">Sign in to GRIT</button>'}<a class="button secondary" href="#program">Build a workout →</a></div>
   </section>
   <div class="landing-links">
-    <a class="panel landing-card" href="#program"><span class="eyebrow">TRAINING PROGRAM</span><h2>One workout or a full block</h2><span>Open workout builder →</span></a>
+    <a class="panel landing-card" href="#program"><span class="eyebrow">TRAINING PROGRAM</span><h2>Build your next workout</h2><span>Open workout builder →</span></a>
     <a class="panel landing-card" href="${isCoach() ? '#roster' : '#portal'}"><span class="eyebrow">ATHLETE PROFILES</span>
       <h2>${isCoach() ? 'Manage your roster' : 'Training and progress'}</h2><span>${isCoach() ? 'Open athlete roster' : 'Open family portal'} →</span></a>
-    <a class="panel landing-card" href="#anatomy"><span class="eyebrow">GRIT ANATOMY</span><h2>Muscles behind the movement</h2><span>Open muscle map →</span></a>
+    <a class="panel landing-card" href="#anatomy"><span class="eyebrow">GRIT ANATOMY</span><h2>Know what powers it</h2><span>Open muscle map →</span></a>
   </div>`;
 }
 function roster() {
