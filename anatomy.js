@@ -31,23 +31,3 @@ export const muscleLoad = {
   forearms:['Build grip and wrist endurance and vary demands across batting, throwing and catching.','An athlete may overgrip or stiffen the elbow and feel more tension around the wrist or elbow.'],
   serratus:['Practice controlled shoulder-blade movement and progressively load overhead motion.','Excessive shrugging or rib flare can shift effort toward the neck or low back.'],
 };
-
-const front = {
-  delts:[67,19], chest:[45,23], serratus:[61,30], core:[49,35], arms:[35,29],
-  forearms:[77,38], hipflexors:[61,43], adductors:[53,52], quads:[44,56], calves:[39,73],
-};
-const rear = {
-  delts:[34,20], cuff:[63,22], back:[45,30], glutes:[56,45], hamstrings:[41,57],
-  calves:[55,73], arms:[69,30], forearms:[23,38],
-};
-export const rearMuscles = ['back','cuff','glutes','hamstrings'];
-
-export function anatomy(back = false) {
-  const view = back ? 'Back' : 'Front';
-  return `<div class="anatomy-plate" role="group" aria-label="${view} muscle map">
-    <img src="./images/anatomy-${back ? 1 : 0}.webp" width="620" height="827" alt="${view} view of superficial muscles">
-    ${Object.entries(back ? rear : front).map(([id,[x,y]]) =>
-      `<button class="anatomy-marker" type="button" aria-label="${muscles[id][0]}" aria-pressed="false" data-muscle="${id}" style="--x:${x}%;--y:${y}%"></button>`
-    ).join('')}
-  </div>`;
-}

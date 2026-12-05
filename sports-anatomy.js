@@ -6,6 +6,7 @@ export const sportAnatomy = {
     movements: {
       pitching: {
         title:'Windmill pitching', phase:'Drive · stride · arm circle · release',
+        imageDescription:'Softball pitcher striding toward the plate during a windmill delivery.',
         load:'Build high-intent pitch volume gradually across practices and games. Keep easier throwing days and stop when mechanics deteriorate with fatigue.',
         compensation:'A short stride, early trunk opening or increasing shoulder or low-back effort may appear when leg drive or trunk control fades. Those patterns can also reflect timing and fatigue.',
         roles:[
@@ -21,6 +22,7 @@ export const sportAnatomy = {
       },
       hitting: {
         title:'Softball hitting', phase:'Load · stride · turn · contact',
+        imageDescription:'Softball hitter rotating through a swing.',
         load:'Alternate full swings with controlled tee work. Add volume or intent in small steps and practice consistent contact before increasing both.',
         compensation:'A drifting lead knee or an arm-dominant swing may accompany poor front-side control or swing timing. Some athletes feel the forearms or low back doing more work.',
         roles:[
@@ -34,6 +36,7 @@ export const sportAnatomy = {
       },
       fielding: {
         title:'Softball fielding', phase:'Read · approach · receive · transfer',
+        imageDescription:'Softball infielder getting low to receive a ground ball.',
         load:'Progress from stationary grounders to reaction drills, lateral ranges and throws. Recover between rapid repetitions and use a predictable surface.',
         compensation:'Standing up early, reaching with the back, or a knee drifting inward can show up when an athlete loses time or control. The low back or knee can feel more taxed.',
         roles:[
@@ -46,6 +49,7 @@ export const sportAnatomy = {
       },
       catching: {
         title:'Softball catching', phase:'Receive · block · transfer · throw',
+        imageDescription:'Softball catcher crouched in protective gear with the mitt ready.',
         load:'Build time in stance and blocking volume separately. Use protective equipment and alternate stance work with standing recovery.',
         compensation:'Collapsing into one hip, lifting the chest during a block or flicking throws with the arm can accompany tired legs or rushed timing. Hips, knees or low back may feel more loaded.',
         roles:[
@@ -64,6 +68,7 @@ export const sportAnatomy = {
     movements: {
       pitching: {
         title:'Overhand pitching', phase:'Gather · stride · arm action · decelerate',
+        imageDescription:'Baseball pitcher striding forward during an overhand delivery.',
         load:'Follow age-based pitch count and rest guidance, including combined throwing across teams. Increase intent gradually and avoid pitching through arm pain or unusual fatigue.',
         compensation:'Early trunk rotation or a stride leg that keeps collapsing may accompany timing or load-management problems. The elbow, shoulder or low back may feel like they are working harder.',
         roles:[
@@ -78,6 +83,7 @@ export const sportAnatomy = {
       },
       hitting: {
         title:'Baseball hitting', phase:'Gather · load · turn · contact · finish',
+        imageDescription:'Baseball hitter rotating through a swing.',
         load:'Build swing intent with tee and toss work before adding high-velocity or high-volume rounds. Alternate intense work and recovery.',
         compensation:'Early shoulder pull, a sweeping barrel or falling away after contact can reflect poor timing or an unstable base. Forearms or lower back may feel more taxed.',
         roles:[
@@ -91,6 +97,7 @@ export const sportAnatomy = {
       },
       fielding: {
         title:'Baseball fielding', phase:'First move · approach · receive · finish',
+        imageDescription:'Baseball infielder lowering the glove for a ground ball.',
         load:'Build reaction, lateral braking and throwing volume progressively. Mix forehand, backhand and straight-on reps with adequate rest.',
         compensation:'A high glove, late reach or rigid plant can show up when the approach and braking are rushed. Athletes may notice more strain through the knees, hips or low back.',
         roles:[
@@ -103,6 +110,7 @@ export const sportAnatomy = {
       },
       catching: {
         title:'Baseball catching', phase:'Set · receive · block · pop and throw',
+        imageDescription:'Baseball catcher crouched in protective gear with the mitt ready.',
         load:'Build squat exposure, blocking reps and throw volume separately. Use fitting protective equipment and manage catching and pitching workloads together.',
         compensation:'Rising on the toes or letting the trunk fold during the pop may reflect stance depth, fatigue or timing. The calves or low back can feel like they are taking over.',
         roles:[
@@ -121,6 +129,7 @@ export const sportAnatomy = {
     movements: {
       acceleration: {
         title:'Acceleration', phase:'Projection · push · recover',
+        imageDescription:'Athlete leaning forward and driving into the first steps of a sprint.',
         load:'Progress short sprint distances and intent separately. Give enough recovery for repeatable first steps and stop the set if mechanics degrade.',
         compensation:'Popping upright or reaching the foot ahead can reflect difficulty directing force backward or simple timing errors. Calves, hip flexors or low back may feel more taxed.',
         roles:[
@@ -133,6 +142,7 @@ export const sportAnatomy = {
       },
       sprint: {
         title:'Max-speed sprinting', phase:'Front-side recovery · ground contact · rebound',
+        imageDescription:'Athlete running tall at sprint speed.',
         load:'Progress exposures to near-max speed gradually with full recovery. Keep the high-speed volume low when introducing a new surface or returning after time away.',
         compensation:'Overstriding, reaching the lower leg forward or arching the low back may reflect timing, stiffness, or fatigue. Athletes may notice extra hamstring or shin effort.',
         roles:[
@@ -145,6 +155,7 @@ export const sportAnatomy = {
       },
       cutting: {
         title:'Change of direction', phase:'Brake · plant · reaccelerate',
+        imageDescription:'Athlete lowering the hips and planting to change direction near a cone.',
         load:'Learn the cut at controlled speed, then progress entry speed, angle and reactive demands one at a time. Practice both directions on a consistent surface.',
         compensation:'A stiff upright plant or a knee collapsing inward can occur when braking starts late or control drops. The knee, hip or ankle can feel more loaded.',
         roles:[

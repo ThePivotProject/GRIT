@@ -1,6 +1,6 @@
 import { url, key } from './config.js';
 import { categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js';
-import { anatomy, muscles, muscleLoad, rearMuscles } from './anatomy.js';
+import { muscles, muscleLoad } from './anatomy.js';
 import { sportAnatomy } from './sports-anatomy.js';
 import { calendarConnect } from './calendar.js';
 
@@ -76,7 +76,7 @@ function home() {
     <a class="panel landing-card" href="#program"><span class="eyebrow">TRAINING PROGRAM</span><h2>Build your next workout</h2><span>Open workout builder →</span></a>
     <a class="panel landing-card" href="${isCoach() ? '#roster' : '#portal'}"><span class="eyebrow">ATHLETE PROFILES</span>
       <h2>${isCoach() ? 'Manage your roster' : 'Training and progress'}</h2><span>${isCoach() ? 'Open athlete roster' : 'Open family portal'} →</span></a>
-    <a class="panel landing-card" href="#anatomy"><span class="eyebrow">GRIT ANATOMY</span><h2>Know what powers it</h2><span>Open muscle map →</span></a>
+    <a class="panel landing-card" href="#anatomy"><span class="eyebrow">GRIT ANATOMY</span><h2>Know what powers it</h2><span>Open movement guides →</span></a>
   </div>`;
 }
 function roster() {
@@ -253,11 +253,9 @@ function anatomyView() {
     <div id="muscle-buttons" class="muscle-cards" aria-label="Muscle groups">${Object.entries(muscles).map(([id, data]) =>
       `<button class="secondary" type="button" data-muscle="${id}" aria-label="Explore ${escape(data[0])}" aria-pressed="false"><strong>${escape(data[0])}</strong><span aria-hidden="true">↗</span></button>`).join('')}</div>
   </section>
-  <div class="grid anatomy"><section class="panel map-panel">
-    <div class="row"><h2>Muscle map</h2><div class="actions"><button id="front" aria-pressed="true" class="secondary">Front</button><button id="back" aria-pressed="false" class="secondary">Back</button></div></div>
-    <div id="map">${anatomy()}</div></section>
-    <section class="panel anatomy-detail" id="muscle-info" aria-live="polite"><h2>Explore a muscle group</h2><p>Select a region to see its role and related exercises.</p></section>
-  </div>`;
+  <section class="panel anatomy-detail" id="muscle-info" aria-live="polite"><h2>Explore a muscle group</h2>
+    <p>Select a muscle to see its role and related exercises.</p>
+  </section>`;
 }
 function lab() {
   return heading('Video Lab') + `<div class="grid"><section class="panel"><h2>Slow-motion review</h2>
@@ -713,11 +711,9 @@ function bindLibrary() {
   if (named) $('exercise-list').querySelector('details')?.setAttribute('open','');
 }
 function bindAnatomy() {
-  let active;
   const pick = id => {
     const data = muscles[id];
     if (!data) return;
-    active = id;
     for (const target of $('view').querySelectorAll('[data-muscle][aria-pressed]')) {
       target.setAttribute('aria-pressed', String(target.dataset.muscle === id));
     }
@@ -730,37 +726,27 @@ function bindAnatomy() {
       ${drills.length ? '<h3>Related exercises</h3><ul class="list">' + drills.map(item =>
         `<li><a href="#library/${encodeURIComponent(item.name)}">${escape(item.name)} →</a><small>${escape(item.equipment)}</small></li>`).join('') + '</ul>' : ''}`;
   };
-  const switchView = back => {
-    $('front').setAttribute('aria-pressed', String(!back));
-    $('back').setAttribute('aria-pressed', String(back));
-    $('map').innerHTML = anatomy(back);
-    if (active) pick(active);
-  };
   const explore = id => {
-    if (!$('map').querySelector('[data-muscle="' + id + '"]')) switchView(rearMuscles.includes(id));
     pick(id);
     $('muscle-info').scrollIntoView({ block:'nearest' });
   };
   const initial = location.hash.split('/')[1];
-  switchView(rearMuscles.includes(initial));
   if (Object.hasOwn(muscles, initial)) pick(initial);
-  listen('front','click', () => switchView(false));
-  listen('back','click', () => switchView(true));
   listen('muscle-buttons','click', event => {
     const hit = event.target.closest('[data-muscle]');
     if (hit) explore(hit.dataset.muscle);
-  });
-  listen('map','click', event => {
-    const hit = event.target.closest('[data-muscle]');
-    if (hit) pick(hit.dataset.muscle);
   });
 
   const movement = $('anatomy-movement');
   const list = () => sportAnatomy[$('anatomy-sport').value].movements;
   const showMovement = () => {
     const item = list()[movement.value];
+    const art = $('anatomy-sport').value + '-' + movement.value;
     $('movement-detail').innerHTML = `<div class="movement-intro">
       <div class="eyebrow">${escape(item.phase)}</div><h3>${escape(item.title)}</h3></div>
+      <figure class="movement-figure">
+        <img src="./images/movements/${art}.webp" alt="${escape(item.imageDescription)}" width="768" height="512">
+      </figure>
       <div class="movement-roles">${item.roles.map(([id, role, cue]) => `<article>
         <button class="secondary" type="button" data-sport-muscle="${id}">${escape(muscles[id][0])} <span aria-hidden="true">↗</span></button>
         <p>${escape(role)}</p><p><strong>Coach it</strong> ${escape(cue)}</p>

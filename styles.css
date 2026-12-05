@@ -214,10 +214,6 @@ summary { cursor: pointer; font-weight: 760; }
   border-radius: 16px; background: var(--panel);
 }
 .muscle-cards button span { color: var(--orange); }
-#map { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 18px; background: radial-gradient(ellipse,#343344,#131722 73%); }
-#map svg { width: min(100%,280px); display: block; margin: auto; }
-.anatomy svg [data-muscle] { cursor: pointer; stroke: #181821; stroke-width: 2; fill: #db845d; }
-.anatomy svg [data-muscle]:hover, .anatomy svg [aria-pressed=true], .anatomy svg [data-muscle]:focus { fill: #ffe1b2; }
 .anatomy-detail .eyebrow { margin-bottom: 8px; }
 .anatomy-detail h3 { margin-top: 16px; }
 video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; background: #0b0c10; border-radius: 12px; }
@@ -304,26 +300,19 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
 .movement-roles p, .movement-guidance p { margin-bottom: 0; }
 .movement-roles strong { color: #ffc39e; }
 .movement-guidance { margin-top: 13px; }
-.anatomy-plate {
-  position: relative;
-  width: min(100%,318px);
-  margin: auto;
+.movement-figure {
+  width: min(100%, 760px);
+  margin: 13px auto 20px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #151821;
 }
-.anatomy-plate img { display: block; width: 100%; height: auto; border-radius: 12px; }
-.anatomy-marker {
-  position: absolute;
-  top: var(--y);
-  left: var(--x);
-  transform: translate(-50%,-50%);
-  width: 33px;
-  min-height: 33px;
-  padding: 0;
-  background: #ffad76;
-  border: 2px solid #ffe6d3;
-  box-shadow: 0 0 0 4px #351d17ae;
+.movement-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
-.anatomy-marker::after { content: "+"; line-height: 1; }
-.anatomy-marker[aria-pressed=true] { background: #fff0d5; box-shadow: 0 0 0 5px #b84924; }
 @media(max-width:620px) {
   .movement-guidance { grid-template-columns: minmax(0,1fr); }
   .anatomy-feature {
