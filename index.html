@@ -1,1 +1,50 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080F1C"><link rel="manifest" href="manifest.webmanifest"><title>GRIT Athlete Training</title><style>*{box-sizing:border-box}body{margin:0;background:#080f1c;color:#f0f0ed;font:16px system-ui}header,main{max-width:1000px;margin:auto;padding:24px}h1,h2{font-family:Impact,'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.02em}h1{font-size:clamp(22px,6vw,64px)}strong{color:#d46a32}section{background:#111d2d;border-left:3px solid #b94e16;padding:20px;margin:16px 0}button,input{font:inherit;padding:12px;min-height:44px;border:1px solid #64748b;background:#111d2d;color:#fff;border-radius:2px}button{cursor:pointer}nav{display:flex;gap:8px;flex-wrap:wrap}small,p{color:#b5c0cf}label{display:block;margin:12px 0}output{display:block;font-size:24px;margin-top:12px}main{padding-bottom:100px}@media(max-width:600px){nav{position:fixed;bottom:0;left:0;right:0;background:#080f1c;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);z-index:2}nav button{padding:8px;font-size:12px}}[hidden]{display:none!important}</style><link rel="icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"></head><body><header><small>THE GRIT ATHLETE TRAINING PROGRAM</small><h1>WE ARE<br><strong>BOLD. BUILT. BECOMING.</strong></h1><p>Discipline over motivation. Progress over perfection.</p><nav><button data-page="home">Home</button><button data-page="train">Train</button><button data-page="lab">Lab</button><button data-page="profile">Profile</button></nav></header><main><p>Development preview — no personal information or cloud saving.</p><section id="home"><h2>Better than yesterday.</h2><p>Train with purpose. Develop with intention.</p></section><section id="train" hidden><h2>Session timer</h2><label>Rest seconds <input id="seconds" type="number" min="1" max="600" value="45"></label><button id="start">Start</button> <button id="stop">Stop</button><output id="clock">45 s</output></section><section id="lab" hidden><h2>Performance Lab</h2><p>Average speed from calibrated travel and original recording frame count.</p><label>Frames per second <input id="fps" type="number" value="240" min="1"></label><label>Elapsed frames <input id="frames" type="number" value="96" min="1"></label><label>Travel (inches) <input id="distance" type="number" value="18" min=".01" step="any"></label><button id="calc">Calculate</button><output id="result"></output><h2>Local video review</h2><input id="file" type="file" accept="video/*"><video id="video" controls playsinline style="width:100%"></video></section><section id="profile" hidden><h2>Athlete profile</h2><p>Secure account integration pending.</p></section></main><script>const e=id=>document.getElementById(id);document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.page));let timer;e('start').onclick=()=>{clearInterval(timer);let n=Number(e('seconds').value);if(!Number.isFinite(n)||n<1||n>600)return;let end=Date.now()+n*1000;timer=setInterval(()=>{let left=Math.max(0,Math.ceil((end-Date.now())/1000));e('clock').textContent=left+' s';if(!left)clearInterval(timer)},100)};e('stop').onclick=()=>clearInterval(timer);e('calc').onclick=()=>{let f=Number(e('fps').value),n=Number(e('frames').value),d=Number(e('distance').value);e('result').textContent=[f,n,d].every(x=>Number.isFinite(x)&&x>0)?(n/f).toFixed(3)+' s / '+(d*.0254*f/n).toFixed(2)+' m/s':'Enter positive values'};let url;e('file').onchange=()=>{if(url)URL.revokeObjectURL(url);if(e('file').files[0])e('video').src=url=URL.createObjectURL(e('file').files[0])};</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1320">
+<meta name="description" content="The GRIT Athlete Training Program">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="./styles.css">
+<title>GRIT | Athlete Training Program</title>
+<script defer src="./vendor/supabase.js"></script>
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="layout">
+<aside class="sidebar">
+<a class="brand" href="#home"><span>G<span class="brand-dot">.</span></span><div>GRIT<small>ATHLETE TRAINING</small></div></a>
+<nav aria-label="Training workspace">
+<a href="#home"><span aria-hidden="true">▦</span> Command center</a>
+<a href="#roster"><span aria-hidden="true">◉</span> Athlete roster</a>
+<a href="#program"><span aria-hidden="true">▤</span> Programming</a>
+<a href="#session"><span aria-hidden="true">◴</span> Session floor</a>
+<a href="#library"><span aria-hidden="true">▥</span> Exercise library</a>
+<a href="#anatomy"><span aria-hidden="true">◎</span> Anatomy</a>
+<a href="#lab"><span aria-hidden="true">▷</span> Video Lab</a>
+<a href="#portal"><span aria-hidden="true">◇</span> Family portal</a>
+</nav>
+<div class="sidebar-foot">THE PIVOT PROJECT</div>
+</aside>
+<div class="workspace">
+<header class="top"><strong>PERFORMANCE / <span id="route-label">COMMAND CENTER</span></strong><div><a class="button secondary" href="#display" target="_blank" rel="noopener">Gym display ↗</a> <button id="account" class="secondary">Sign in</button></div></header>
+<main id="content" tabindex="-1"><p id="notice" role="status"></p><div id="view"></div></main>
+</div>
+</div>
+<dialog id="login"><form id="auth-form">
+<div class="row"><h2>GRIT access</h2><button type="button" class="secondary" id="close-login" aria-label="Close sign-in">×</button></div>
+<p>Sign in with your invited GRIT account.</p>
+<label>Email<input required type="email" name="email" autocomplete="username"></label>
+<label>Password<input required type="password" name="password" autocomplete="current-password"></label>
+<button>Sign in</button> <button type="button" class="secondary" id="otp">Send email PIN or link</button>
+<label>Email PIN<input name="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}"></label>
+<button type="button" class="secondary" id="verify">Verify PIN</button>
+<p id="auth-status" role="status"></p>
+</form></dialog>
+<noscript>Enable JavaScript to use GRIT.</noscript>
+</body>
+</html>
