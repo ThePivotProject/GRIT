@@ -56,7 +56,24 @@ export const exercises = groups.flatMap(group => group.drills.split('|').map((na
   };
 }));
 
+export const workoutFocus = {
+  pitching:'Pitching-specific', hitting:'Hitting-specific', rotation:'Rotational work',
+  legdrive:'Leg drive', movement:'Stability & durability', upper:'Upper-body strength',
+  strength:'Lower-body strength', speed:'Speed / first step',
+};
+
+const accessory = {
+  core:'Dead bug', glutes:'Single-leg glute bridge', quads:'Supported split squat',
+  calves:'Single-leg calf raise', back:'Prone W raise', cuff:'Prone W raise',
+  delts:'Prone Y raise', serratus:'Scapular push-up', hipflexors:'A-march',
+  adductors:'Lateral lunge', hamstrings:'Single-leg hinge reach',
+};
+
 const emphasis = {
+  pitching:[0,5,1,3,4],
+  hitting:[0,5,3,1,4],
+  legdrive:[1,2,3,5,0],
+  upper:[4,3,1,0,5],
   strength:[1,4,3,0,5],
   speed:[2,5,1,3,0],
   movement:[3,1,5,4,2],
@@ -65,7 +82,7 @@ const emphasis = {
 
 export function makePlan(settings) {
   const { focus, weeks, frequency, start, atHome, age, experience, intensity, workload, equipment, position,
-    sport, sets, reps, speedReps, recovery, location, development } = settings;
+    sport, sets, reps, speedReps, recovery, location, development, groups = [] } = settings;
   const base = new Date(start + 'T12:00:00Z');
   if (!Object.hasOwn(emphasis, focus) || ![2,3,4,5,6].includes(weeks) ||
       ![1,2,3].includes(frequency) || !Number.isFinite(+base)) throw new Error('Check program inputs.');
@@ -86,23 +103,33 @@ export function makePlan(settings) {
         (!limited || item.home || (location !== 'home' && item.equipment === 'Clear running lane')) &&
         (equipment !== 'medball' || item.home || /medicine ball|clear|bodyweight/i.test(item.equipment)) &&
         (location !== 'field' || /bodyweight|clear|wall|cones/i.test(item.equipment)));
+      const skill = focus === 'pitching' ? /pitch|stride and brace/ : focus === 'hitting' ? /hitter|swing/ : null;
+      const roleDrills = skill ? candidates.filter(item => skill.test(item.name.toLowerCase())) : [];
       const specific = candidates.filter(item => (item.sport === sport && sport !== 'Multi-sport') ||
         (position && item.name.toLowerCase().includes(position.toLowerCase().trim())));
-      const choices = specific.length ? specific : candidates;
+      const choices = roleDrills.length ? roleDrills : specific.length ? specific : candidates;
       const item = choices[day % choices.length] || exercises.find(item => item.category === categories[category] && item.home);
       if (!item) return null;
       const speed = category === 2 || (category === 0 && /toss|throw|slam/i.test(item.name));
       const sessionSets = foundation || week === 0 ? Math.min(2, sets) : sets;
       const quantity = speed ? speedReps : reps;
       return { ...item, sets:sessionSets, reps:speed ? quantity + ' crisp reps' : quantity + ' controlled reps',
-        rest:speed ? 90 : workload === 'high' ? 75 : 60,
+        rest:speed ? (intensity === 'power' && !foundation ? 120 : 90) : workload === 'high' ? 75 : 60,
         progressionNote:week === 0 ? 'Establish repeatable technique.' :
           'Progress only after coach review of movement quality and recovery.',
       };
     }).filter(Boolean);
+    const selected = [...new Set(groups)].slice(0,2);
+    const additional = selected.map(group => {
+      if (!Object.hasOwn(accessory, group)) return null;
+      const item = exercises.find(exercise => exercise.name === accessory[group] && (!limited || exercise.home));
+      if (!item || movements.some(exercise => exercise.name === item.name)) return null;
+      return { ...item, sets:1, reps:'5 controlled reps or 15 s hold', rest:40,
+        progressionNote:'Low-load accessory. Adjust or skip based on readiness.' };
+    }).filter((item,index,list) => item && list.findIndex(other => other?.name === item.name) === index);
     return { scheduled_on:date.toISOString().slice(0,10),
-      title:'Week ' + (week + 1) + ' · ' + focus[0].toUpperCase() + focus.slice(1) + ' ' + (day + 1),
-      exercises:movements,
+      title:'Week ' + (week + 1) + ' · ' + workoutFocus[focus] + ' ' + (day + 1),
+      exercises:[...movements,...additional],
     };
   });
 }
@@ -136,11 +163,11 @@ export function workoutBrief(text) {
     const value = match && (words[match[1]] || Number(match[1]));
     return value >= min && value <= max ? String(value) : null;
   };
-  const focus = input.match(/\bfocus(?: on| is|:)?\s+(strength|speed|movement|rotational power|rotation)\b/)?.[1];
+  const focus = input.match(/\bfocus(?: on| is|:)?\s+(pitching|hitting|leg drive|upper body|strength|speed|movement|rotational power|rotation)\b/)?.[1];
   return Object.fromEntries(Object.entries({
     weeks:count('weeks?',2,6), frequency:count('sessions? per week',1,3),
     sets:count('sets?',1,5), reps:count('strength reps?',1,20),
     speedReps:count('(?:speed|power) reps?',1,10),
-    focus:focus === 'rotational power' ? 'rotation' : focus,
+    focus:({ 'rotational power':'rotation', 'leg drive':'legdrive', 'upper body':'upper' })[focus] || focus,
   }).filter(([,value]) => value != null));
 }

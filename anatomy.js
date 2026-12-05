@@ -8,25 +8,46 @@ export const muscles = {
   back: ['Upper back and lats', 'The upper back moves the shoulder blades. The lats draw the upper arm down and back.', 'Chest-supported dumbbell row'],
   glutes: ['Glutes', 'The glutes extend the hip and help stabilize the pelvis during single-leg work.', 'Glute bridge'],
   hamstrings: ['Hamstrings', 'The hamstrings bend the knee, extend the hip and help decelerate the leg during running.', 'Dumbbell Romanian deadlift'],
+  adductors: ['Hip adductors', 'The inner-thigh muscles help control the leg and pelvis during wide steps, braking and rotation.', 'Lateral lunge'],
+  hipflexors: ['Hip flexors', 'The iliopsoas and other hip flexors lift the thigh and support fast leg recovery.', 'Wall march'],
+  cuff: ['Rotator cuff', 'Four deep shoulder muscles help center the upper arm in the socket during elevation, rotation and deceleration.', 'Prone W raise'],
+  forearms: ['Forearm muscles', 'The forearm muscles support grip, wrist position and fine control of the ball, bat or glove.', 'Farmer carry'],
+  serratus: ['Serratus anterior', 'Moves the shoulder blade around the rib cage and helps it rotate upward as the arm rises.', 'Scapular push-up'],
 };
 
+export const muscleLoad = {
+  delts:['Build controlled pressing and reaching tolerance gradually.','Raising the shoulder toward the ear or leaning back may increase neck or upper-back effort.'],
+  chest:['Progress pressing range and intensity gradually.','A flared rib cage or forward shoulder position can shift perceived work toward the front shoulder.'],
+  core:['Progress holds and rotation from controlled to fast.','An athlete may arch the low back or lose pelvic control as the trunk tires.'],
+  arms:['Build elbow flexion and extension strength before adding aggressive volume.','Rushed elbow action can make the shoulder or forearm feel like it is doing more work.'],
+  quads:['Progress squatting, landing and braking from slow to fast at the athlete’s tolerance.','Avoiding knee bend can shift braking demands toward the hip or ankle.'],
+  calves:['Progress calf raises, hops and running volume in separate steps.','Shortening push-off or rolling off the foot can make the shin, knee or hip feel more taxed.'],
+  back:['Build rowing and shoulder-blade control before increasing high-intent volume.','Shrugging or bracing the neck can accompany fatigue around the shoulder blade.'],
+  glutes:['Train controlled single-leg loading before progressing to fast or reactive reps.','A drop in pelvic control can increase perceived effort in the outer hip, back or knee.'],
+  hamstrings:['Progress hip hinges and running exposures, with recovery between fast sessions.','An athlete may shorten stride or shift extension toward the glutes or low back.'],
+  adductors:['Build controlled lateral loading before adding deeper reach or sharper cuts.','Turning the foot or twisting the torso to avoid loading the hip may shift effort toward the knee or outer hip.'],
+  hipflexors:['Progress marching toward fast thigh recovery without adding volume abruptly.','Arching the low back or hiking the hip can accompany difficulty lifting the thigh under control.'],
+  cuff:['Progress easy throwing and shoulder strength before repeated high-intent throws.','Shrugging, changing arm path or extra outer-shoulder effort can appear with fatigue.'],
+  forearms:['Build grip and wrist endurance and vary demands across batting, throwing and catching.','An athlete may overgrip or stiffen the elbow and feel more tension around the wrist or elbow.'],
+  serratus:['Practice controlled shoulder-blade movement and progressively load overhead motion.','Excessive shrugging or rib flare can shift effort toward the neck or low back.'],
+};
+
+const front = {
+  delts:[67,19], chest:[45,23], serratus:[61,30], core:[49,35], arms:[35,29],
+  forearms:[77,38], hipflexors:[61,43], adductors:[53,52], quads:[44,56], calves:[39,73],
+};
+const rear = {
+  delts:[34,20], cuff:[63,22], back:[45,30], glutes:[56,45], hamstrings:[41,57],
+  calves:[55,73], arms:[69,30], forearms:[23,38],
+};
+export const rearMuscles = ['back','cuff','glutes','hamstrings'];
+
 export function anatomy(back = false) {
-  const targets = back ? [
-    ['back','M89 51 Q110 59 131 51 L142 70 131 117 110 131 89 117 78 70Z'],
-    ['glutes','M88 129 Q110 137 132 129 L137 153 Q110 174 83 153Z'],
-    ['hamstrings','M85 160 L107 168 103 216 85 217Z M135 160 L113 168 117 216 135 217Z'],
-  ] : [
-    ['chest','M91 60 Q110 68 129 60 L137 82 Q110 102 83 82Z'],
-    ['core','M91 91 Q110 99 129 91 L127 126 110 140 93 126Z'],
-    ['quads','M87 145 L108 151 102 212 85 217Z M133 145 L112 151 118 212 135 217Z'],
-  ];
-  targets.push(
-    ['delts','M83 54 L92 61 83 82 68 80 Q69 61 83 54Z M137 54 L128 61 137 82 152 80 Q151 61 137 54Z'],
-    ['arms','M68 83 L83 85 67 139 56 136Z M152 83 L137 85 153 139 164 136Z'],
-    ['calves','M85 222 L102 220 97 266 86 266Z M135 222 L118 220 123 266 134 266Z'],
-  );
-  return `<svg viewBox="0 0 220 290" aria-label="${back ? 'Back' : 'Front'} muscle map">
-<circle cx="110" cy="31" r="18" fill="#58677a"/>
-<path fill="#58677a" d="M98 47H122L153 56 170 144 161 154 148 148 138 116 143 172 138 268 149 278 124 279 111 184 96 279 71 278 82 268 77 172 82 116 72 148 59 154 50 144 67 56Z"/>
-${targets.map(([id, path]) => `<path role="button" tabindex="0" aria-label="${muscles[id][0]}" aria-pressed="false" data-muscle="${id}" d="${path}"/>`).join('')}</svg>`;
+  const view = back ? 'Back' : 'Front';
+  return `<div class="anatomy-plate" role="group" aria-label="${view} muscle map">
+    <img src="./images/anatomy-${back ? 1 : 0}.webp" width="620" height="827" alt="${view} view of superficial muscles">
+    ${Object.entries(back ? rear : front).map(([id,[x,y]]) =>
+      `<button class="anatomy-marker" type="button" aria-label="${muscles[id][0]}" aria-pressed="false" data-muscle="${id}" style="--x:${x}%;--y:${y}%"></button>`
+    ).join('')}
+  </div>`;
 }

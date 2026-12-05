@@ -1,7 +1,7 @@
-const cacheName = 'grit-shell-v4';
-const shell = ['./', './styles.css', './app.js', './training.js', './anatomy.js',
+const cacheName = 'grit-shell-v5';
+const shell = ['./', './styles.css', './app.js', './training.js', './anatomy.js', './sports-anatomy.js',
   './calendar.js', './config.js', './vendor/supabase.js', './fonts/barlow-condensed.woff2', './fonts/dm-sans.woff2', './fonts/instrument-serif-italic.woff2',
-  './images/stadium.webp','./icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './manifest.webmanifest'];
+  './images/grit-collage.webp','./images/stadium.webp','./images/anatomy-0.webp','./images/anatomy-1.webp','./icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './manifest.webmanifest'];
 const allowed = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 self.addEventListener('install', event => event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys =>
