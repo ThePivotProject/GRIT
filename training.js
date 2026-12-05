@@ -1,3 +1,5 @@
+import { coachExercises } from './coach-exercises.js?v=7';
+
 const groups = [
   {
     category:'Rotational power', anatomy:'core', muscles:'Obliques · glutes · upper back',
@@ -44,7 +46,7 @@ const groups = [
 ];
 
 export const categories = groups.map(group => group.category);
-export const exercises = groups.flatMap(group => group.drills.split('|').map((name, index) => {
+const stockExercises = groups.flatMap(group => group.drills.split('|').map((name, index) => {
   const equipment = group.gear.split('|').map(segment => segment.split(':'))
     .find(([from, to]) => index >= +from && index < +to)[2];
   const sport = /catcher|infield|outfield|base-|pitcher|hitter|swing/.test(name.toLowerCase()) ? 'Diamond sports'
@@ -55,6 +57,8 @@ export const exercises = groups.flatMap(group => group.drills.split('|').map((na
     level: index < 8 ? 'Foundation' : 'Coach assessment',
   };
 }));
+
+export const exercises = [...stockExercises, ...coachExercises];
 
 export const workoutFocus = {
   pitching:'Pitching-specific', hitting:'Hitting-specific', rotation:'Rotational work',
@@ -68,6 +72,8 @@ const accessory = {
   delts:'Prone Y raise', serratus:'Scapular push-up', hipflexors:'A-march',
   adductors:'Lateral lunge', hamstrings:'Single-leg hinge reach',
 };
+
+const portable = new Set(['Bodyweight','Clear running lane','Clear movement area']);
 
 const emphasis = {
   pitching:[0,5,1,3,4],
@@ -87,7 +93,15 @@ export function makePlan(settings) {
   if (!Object.hasOwn(emphasis, focus) || ![2,3,4,5,6].includes(weeks) ||
       ![1,2,3].includes(frequency) || !Number.isFinite(+base)) throw new Error('Check program inputs.');
   const foundation = age <= 12 || experience === 'new' || workload === 'high' || recovery === 'low' || intensity === 'low';
-  const limited = atHome || equipment === 'bodyweight' || location === 'home';
+  const home = atHome || location === 'home';
+  const eligible = exercises.filter(item => {
+    if (item.reviewRequired || (foundation && item.level !== 'Foundation')) return false;
+    if (home) return item.home;
+    if (equipment === 'bodyweight' && !portable.has(item.equipment)) return false;
+    if (equipment === 'medball' && !portable.has(item.equipment) && !item.equipment.startsWith('Medicine ball')) return false;
+    if (location === 'field' && !portable.has(item.equipment) && !item.equipment.startsWith('Cones and')) return false;
+    return true;
+  });
   const requested = (development || '').toLowerCase();
   const order = [...emphasis[focus]];
   const priority = /rotat|swing/.test(requested) ? 0 : /leg|balance/.test(requested) ? 1 : /speed|agility|acceler/.test(requested) ? 2 : /core|stabil/.test(requested) ? 3 : -1;
@@ -98,22 +112,22 @@ export function makePlan(settings) {
     const date = new Date(base);
     date.setUTCDate(base.getUTCDate() + week * 7 + day * 2);
     const movements = order.slice(0, foundation ? 4 : 5).map(category => {
-      const candidates = exercises.filter(item => item.category === categories[category] &&
-        (!foundation || item.level === 'Foundation') &&
-        (!limited || item.home || (location !== 'home' && item.equipment === 'Clear running lane')) &&
-        (equipment !== 'medball' || item.home || /medicine ball|clear|bodyweight/i.test(item.equipment)) &&
-        (location !== 'field' || /bodyweight|clear|wall|cones/i.test(item.equipment)));
+      const candidates = eligible.filter(item => item.category === categories[category]);
       const skill = focus === 'pitching' ? /pitch|stride and brace/ : focus === 'hitting' ? /hitter|swing/ : null;
       const roleDrills = skill ? candidates.filter(item => skill.test(item.name.toLowerCase())) : [];
       const specific = candidates.filter(item => (item.sport === sport && sport !== 'Multi-sport') ||
         (position && item.name.toLowerCase().includes(position.toLowerCase().trim())));
       const choices = roleDrills.length ? roleDrills : specific.length ? specific : candidates;
-      const item = choices[day % choices.length] || exercises.find(item => item.category === categories[category] && item.home);
+      const item = choices[day % choices.length];
       if (!item) return null;
-      const speed = category === 2 || (category === 0 && /toss|throw|slam/i.test(item.name));
+      const speed = item.dose === 'speed' || item.dose === 'power' || category === 2 ||
+        (category === 0 && /toss|throw|slam/i.test(item.name));
+      const hold = item.dose === 'hold' || /plank|hollow hold|brace|hover|balance|hold/.test(item.name.toLowerCase());
+      const carry = item.dose === 'carry' || / carry/.test(item.name.toLowerCase());
       const sessionSets = foundation || week === 0 ? Math.min(2, sets) : sets;
-      const quantity = speed ? speedReps : reps;
-      return { ...item, sets:sessionSets, reps:speed ? quantity + ' crisp reps' : quantity + ' controlled reps',
+      const prescription = hold ? '15–20 s with control' : carry ? '10–15 m or 15 s steady' :
+        speed ? speedReps + ' crisp reps' : reps + ' controlled reps';
+      return { ...item, sets:sessionSets, reps:prescription,
         rest:speed ? (intensity === 'power' && !foundation ? 120 : 90) : workload === 'high' ? 75 : 60,
         progressionNote:week === 0 ? 'Establish repeatable technique.' :
           'Progress only after coach review of movement quality and recovery.',
@@ -122,7 +136,7 @@ export function makePlan(settings) {
     const selected = [...new Set(groups)].slice(0,2);
     const additional = selected.map(group => {
       if (!Object.hasOwn(accessory, group)) return null;
-      const item = exercises.find(exercise => exercise.name === accessory[group] && (!limited || exercise.home));
+      const item = eligible.find(exercise => exercise.name === accessory[group]);
       if (!item || movements.some(exercise => exercise.name === item.name)) return null;
       return { ...item, sets:1, reps:'5 controlled reps or 15 s hold', rest:40,
         progressionNote:'Low-load accessory. Adjust or skip based on readiness.' };
@@ -136,7 +150,8 @@ export function makePlan(settings) {
 
 export function homeWorkout(focus, cleared, readiness) {
   if (readiness !== 'ready') throw new Error('Keep your assigned program first. Check with your coach before adding work while recovery is low.');
-  const available = exercises.filter(item => item.home && cleared.includes(item.name));
+  const available = [...new Map(exercises.filter(item => item.home && cleared.includes(item.name))
+    .map(item => [item.name.toLowerCase(), item])).values()];
   if (!available.length) throw new Error('Select movements your coach has taught and cleared for home.');
   const order = emphasis[focus];
   return available.sort((a,b) => order.indexOf(categories.indexOf(a.category)) - order.indexOf(categories.indexOf(b.category)))

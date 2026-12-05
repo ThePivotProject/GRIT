@@ -1,5 +1,6 @@
+import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
-import { categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js';
+import { categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=7';
 import { muscles, muscleLoad } from './anatomy.js';
 import { sportAnatomy } from './sports-anatomy.js';
 import { calendarConnect } from './calendar.js';
@@ -177,8 +178,8 @@ function program() {
   <p id="plan-for">${planOwner ? 'Assign to ' + escape(coached().find(a => a.id === planOwner)?.display_name || '') : 'Generate and print a workout without signing in. Select an athlete before generating to assign it.'}</p>
   <div id="plan-preview">${preview.length ? editablePlan() : '<p>Generate a block to review and adjust the sessions here.</p>'}</div></section>`;
 }
-function editablePlan() {
-  return preview.map((item, index) => `<details class="workout-card" ${index === 0 ? 'open' : ''}>
+function editablePlan(openIndex = 0) {
+  return preview.map((item, index) => `<details class="workout-card" ${index === openIndex ? 'open' : ''}>
     <summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>
     <div class="program-fields">
       <label>Session date<input data-period="${index}" data-field="scheduled_on" type="date" value="${escape(item.scheduled_on)}"></label>
@@ -186,14 +187,20 @@ function editablePlan() {
     </div>
     ${item.exercises.map((ex, step) => {
       const attrs = `data-period="${index}" data-step="${step}"`;
-      return `<div class="exercise-edit"><div class="row"><h3>${escape(ex.name)}</h3><a href="#anatomy/${escape(ex.anatomy)}">Anatomy →</a></div>
+      return `<div class="exercise-edit"><div class="row"><h3>${escape(ex.name)}</h3>${ex.anatomy && !ex.reviewRequired ? `<a href="#anatomy/${escape(ex.anatomy)}">Anatomy →</a>` : ''}</div>
       <div class="exercise-prescription">
       <label>Sets<input ${attrs} data-exercise="sets" type="number" min="1" max="10" value="${escape(ex.sets)}"></label>
       <label>Reps or time<input ${attrs} data-exercise="reps" maxlength="80" value="${escape(ex.reps)}"></label>
       <label>Rest (seconds)<input ${attrs} data-exercise="rest" type="number" min="0" max="600" value="${escape(ex.rest)}"></label>
       </div><label>Shared coaching cue<textarea ${attrs} data-exercise="cue" maxlength="300">${escape(ex.cue)}</textarea></label>
-      <button type="button" class="secondary" data-dictate-cue>Dictate cue</button></div>`;
+      <div class="actions"><button type="button" class="secondary" data-dictate-cue>Dictate cue</button>
+      <button type="button" class="secondary" ${attrs} data-remove-exercise ${item.exercises.length <= 1 ? 'disabled' : ''}>Remove exercise</button></div></div>`;
     }).join('')}
+    <div class="row">
+      <label>Coach vault exercise<select data-vault-pick><option value="">Choose an exercise</option>${coachExercises.map((exercise, i) =>
+        `<option value="${i}">${escape(exercise.name)}</option>`).join('')}</select></label>
+      <button type="button" class="secondary" data-add-vault="${index}">Add to workout</button>
+    </div>
   </details>`).join('');
 }
 function session() {
@@ -226,10 +233,11 @@ function session() {
 }
 
 function library() {
-  return heading('Exercise library', 'Browse 150 movements by training category and equipment.') + `
+  return heading('Exercise vault', 'Browse ' + exercises.length + ' exercises, including your GRIT coaching vault.') + `
     <section class="panel"><div class="grid"><label>Search exercises<input id="search" type="search" placeholder="Search movements"></label>
     <label>Category<select id="category"><option value="">All categories</option>${categories.map(cat => `<option>${cat}</option>`).join('')}</select></label>
-    <label>Equipment<select id="equipment"><option value="">All exercises</option><option value="home">Home suitable</option></select></label></div>
+    <label>Equipment<select id="equipment"><option value="">All exercises</option><option value="home">Home suitable</option></select></label>
+    <label>GRIT Vault<select id="coach-category"><option value="">Whole library</option><option value="all">All coach exercises</option>${coachCategories.map(cat => `<option>${escape(cat)}</option>`).join('')}</select></label></div>
     <p id="exercise-count" role="status"></p><div id="exercise-list"></div></section>`;
 }
 
@@ -412,7 +420,7 @@ function bindRoster() {
 }
 function validPlan() {
   return preview.length && preview.every(item => item.scheduled_on && item.title.trim() &&
-    item.exercises.every(step => step.reps.trim() && Number.isInteger(step.sets) && step.sets >= 1 &&
+    item.exercises.every(step => step.reps.trim() && (!step.reviewRequired || step.cue.trim()) && Number.isInteger(step.sets) && step.sets >= 1 &&
       step.sets <= 10 && Number.isInteger(step.rest) && step.rest >= 0 && step.rest <= 600));
 }
 function bindProgram() {
@@ -480,9 +488,32 @@ function bindProgram() {
   listen('plan-preview','click', event => {
     const button = event.target.closest('[data-dictate-cue]');
     if (button) dictateInto(button.closest('.exercise-edit').querySelector('textarea'), button);
+    const add = event.target.closest('[data-add-vault]');
+    if (add) {
+      const index = Number(add.dataset.addVault);
+      const choice = add.closest('details').querySelector('[data-vault-pick]').value;
+      const exercise = choice === '' ? null : coachExercises[Number(choice)];
+      if (!exercise) return announce('Choose a coach vault exercise first.');
+      const item = preview[index];
+      if (item.exercises.some(existing => existing.name === exercise.name)) return announce('That exercise is already in this workout.');
+      item.exercises.push({ ...exercise, sets:1, reps:'', rest:60, cue:exercise.reviewRequired ? '' : exercise.cue });
+      $('plan-preview').innerHTML = editablePlan(index);
+      $('plan-preview').querySelector('details[open] .exercise-edit:nth-last-child(2) input[data-exercise=reps]')?.focus();
+      announce(exercise.name + ' added. Enter the prescription before printing or assigning.');
+      return;
+    }
+    const remove = event.target.closest('[data-remove-exercise]');
+    if (!remove) return;
+    const index = Number(remove.dataset.period);
+    const item = preview[index];
+    if (!item || item.exercises.length <= 1) return;
+    const [exercise] = item.exercises.splice(Number(remove.dataset.step), 1);
+    $('plan-preview').innerHTML = editablePlan(index);
+    $('plan-preview').querySelector('details[open] summary')?.focus();
+    announce(exercise.name + ' removed from this workout.');
   });
   listen('print-plan','click', () => {
-    if (!validPlan()) return announce('Complete each exercise and check the sets and rest before printing.');
+    if (!validPlan()) return announce('Complete each prescription and add cues for coach-review exercises before printing.');
     $('print-workout')?.remove();
     const sheet = document.createElement('section');
     sheet.id = 'print-workout';
@@ -496,7 +527,7 @@ function bindProgram() {
     const button = event.currentTarget;
     if (!isCoach() || !planOwner || !preview.length) return;
     if (!validPlan()) {
-      announce('Complete each date, title and prescription. Sets must be 1–10 and rest 0–600 seconds.'); return;
+      announce('Complete each date, title and prescription, including cues for coach-review exercises. Sets must be 1–10 and rest 0–600 seconds.'); return;
     }
     button.disabled = true;
     const owner = planOwner;
@@ -690,14 +721,17 @@ function bindLibrary() {
     const query = $('search').value.trim().toLowerCase();
     const category = $('category').value;
     const home = $('equipment').value === 'home';
+    const vault = $('coach-category').value;
     const list = exercises.filter(item => (!home || item.home) &&
-      (!category || item.category === category) && item.name.toLowerCase().includes(query));
+      (!category || item.category === category) && (!vault || (vault === 'all' ? item.source === 'Coach vault' : item.vaultCategory === vault)) &&
+      item.name.toLowerCase().includes(query));
     $('exercise-count').textContent = list.length + ' of ' + exercises.length + ' movements';
     $('exercise-list').innerHTML = list.map(item => `<details><summary>${escape(item.name)}</summary>
-      <p>${escape(item.equipment)} · ${escape(item.sport)} · ${escape(item.level)}</p>
-      <p>${escape(item.cue)}</p><p>Muscles · ${escape(item.muscles)}</p>
-      <p>Watch for ${escape(item.error.toLowerCase())}.</p><p>${escape(item.progression)}</p>
-      <a href="#anatomy/${escape(item.anatomy)}">View related anatomy</a></details>`).join('');
+      <p>${escape(item.equipment)} · ${escape(item.vaultCategory || item.sport)} · ${escape(item.level)}</p>
+      <p>${escape(item.cue)}</p>${item.muscles ? `<p>Muscles · ${escape(item.muscles)}</p>` : ''}
+      ${item.error ? `<p>Watch for ${escape(item.error.toLowerCase())}.</p>` : ''}
+      ${item.progression ? `<p>${escape(item.progression)}</p>` : ''}
+      ${item.anatomy && !item.reviewRequired ? `<a href="#anatomy/${escape(item.anatomy)}">View related anatomy</a>` : ''}</details>`).join('');
   };
   const named = location.hash.split('/')[1];
   if (named) {
@@ -707,6 +741,7 @@ function bindLibrary() {
   listen('search','input',filter);
   listen('category','change',filter);
   listen('equipment','change',filter);
+  listen('coach-category','change',filter);
   filter();
   if (named) $('exercise-list').querySelector('details')?.setAttribute('open','');
 }

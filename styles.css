@@ -367,3 +367,12 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
 .score-item meter::-webkit-meter-bar { background: #11131a; border-color: #ffffff22; }
 .score-item meter::-webkit-meter-optimum-value { background: linear-gradient(90deg,#e46d39,#ffbc82); }
 .score-item meter::-moz-meter-bar { background: #ff9a6c; }
+
+/* Squared edges across the working interface and landing page. */
+button, .button, input, select, textarea, dialog, .page-title, .feature-heading,
+.panel, .landing-card, .performance-hero, .masthead nav a, .top strong, #notice:not(:empty),
+.muscle-browser h2, .muscle-cards button, .movement-figure, .movement-roles article,
+.movement-guidance > div, .brief-panel, .exercise-edit, .program-settings, .workout-card,
+.choice-list button, .choice-check span, .build-questions fieldset, .tv .hero, video {
+  border-radius: 0;
+}
