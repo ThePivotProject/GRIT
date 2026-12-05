@@ -1,4 +1,4 @@
-export function findJumpMarkers({ data, width, height }) {
+export function findColorMarkers({ data, width, height }) {
   const count = width * height;
   const colors = new Uint8Array(count);
   for (let at = 0; at < count; at++) {
@@ -32,7 +32,12 @@ export function findJumpMarkers({ data, width, height }) {
       groups[color].push({ x:xSum / end, y:ySum / end });
     }
   }
-  return groups[1].length === 2 && groups[2].length === 2 ? [...groups[1], ...groups[2]] : null;
+  return { red:groups[1], green:groups[2] };
+}
+
+export function findJumpMarkers(image) {
+  const { red, green } = findColorMarkers(image);
+  return red.length === 2 && green.length === 2 ? [...red,...green] : null;
 }
 
 export function measureJump(points, referenceInches) {

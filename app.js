@@ -2,7 +2,8 @@ import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
 import { categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=7';
 import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions } from './anatomy.js?v=10';
-import { bindJumpPhoto } from './jump-photo.js?v=10';
+import { bindJumpPhoto } from './jump-photo.js?v=11';
+import { motionTests, scanMotion } from './motion-test.js?v=11';
 import { sportAnatomy } from './sports-anatomy.js?v=9';
 import { calendarConnect } from './calendar.js';
 
@@ -308,13 +309,30 @@ function lab() {
     <video id="video" controls playsinline preload="metadata"></video>
     <label>Playback speed<select id="rate"><option value="0.25">¼×</option><option value="0.5" selected>½×</option><option value="1">1×</option></select></label>
     <div class="actions"><button id="frame-back" class="secondary">−1 frame</button><button id="frame-forward" class="secondary">+1 frame</button></div>
-    <p>Frame steps use the recording rate below. Footage stays on this device.</p></section>
+    <p>Frame steps use the recording rate below. Footage stays on this device.</p>
+    <form id="motion-form" class="motion-form"><h3>Measure from video</h3>
+      <label>Video test<select name="test">${Object.entries(motionTests).map(([key,test]) =>
+        `<option value="${key}">${escape(test.name)}</option>`).join('')}</select></label>
+      <p id="motion-target"></p>
+      <p>Use a steady side view. Place two red markers a known distance apart in the same plane as the green point. Show the point passing both gates during one attempt.</p>
+      <div class="program-fields">
+        <label>Distance between gates (in)<input name="inches" type="number" min="1" step="any" value="24" required></label>
+        <label>Start in clip (s)<input name="start" type="number" min="0" step=".01" value="0" required></label>
+        <label>End in clip (s)<input name="end" type="number" min=".05" step=".01" value="2" required></label>
+        <label>Footage timing<select name="multiplier"><option value="1">Original or real-time export</option>
+          <option value=".5">Export slowed to ½ speed</option><option value=".25">Export slowed to ¼ speed</option>
+          <option value=".125">Export slowed to ⅛ speed</option></select></label>
+      </div>
+      <p class="field-help">Select a window of up to 3 seconds. Use a single fixed export speed and a single attempt for each measurement.</p>
+      <div class="actions"><button id="motion-run">Measure clip</button><button id="motion-stop" class="secondary" type="button" disabled>Stop</button>
+        <button id="motion-use" type="button" class="secondary" disabled>Use this measurement</button></div>
+      <output id="motion-result" aria-live="polite"></output>
+    </form></section>
     <section class="panel"><h2>Performance measurement</h2><p>Enter the recording’s original frame rate, the number of elapsed frames and distance measured in the same plane as the movement.</p>
     <form id="measure-form">
     <label>Performance test<select name="kind"><option value="speed">Video average speed</option><option value="vertical">Vertical jump (measured rise)</option><option value="broad">Standing broad jump</option>
-      <option value="swing">Swing segment average speed</option><option value="medball">Medicine ball average speed</option>
-      <option value="hip">Hip thrust bar average speed</option><option value="first">First-step segment average speed</option>
-      <option value="leg">Leg-drive footage review</option></select></label>
+      <option value="swing">Swing segment average speed</option><option value="medball">Medicine ball segment average speed</option>
+      <option value="first">First-step segment average speed</option></select></label>
     <label>Original recording FPS<input id="fps" name="fps" type="number" min=".01" step="any" required value="240"></label>
     <label>Elapsed frames<input name="frames" type="number" min="1" step="1" required></label>
     <label>Travel in inches<input name="distance" type="number" min=".001" step="any" required></label>
@@ -921,7 +939,7 @@ function bindAnatomy() {
 function bindLab() {
   const video = $('video');
   const measurementLabels = { speed:'Video average speed', vertical:'Vertical jump', broad:'Standing broad jump', swing:'Swing segment average speed',
-    medball:'Medicine ball average speed', hip:'Hip thrust bar average speed', first:'First-step segment average speed' };
+    medball:'Medicine ball segment average speed', first:'First-step segment average speed' };
   let calculation;
   listen('clip','change', () => {
     video.removeAttribute('src');
@@ -949,16 +967,13 @@ function bindLab() {
   listen('measure-form','change', event => {
     if (event.target.name !== 'kind') return;
     const kind = event.target.value;
-    $('calculate').disabled = kind === 'leg';
     const jump = kind === 'vertical' || kind === 'broad';
     $('calculate').textContent = jump ? (kind === 'broad' ? 'Use measured distance' : 'Calculate jump height') : 'Calculate average speed';
     $('measure-form').elements.frames.required = !jump;
     $('measure-form').elements.fps.required = !jump;
     if ($('metric-form')) $('metric-form').elements.test.value = measurementLabels[kind] || '';
-    if (kind === 'leg') $('result').textContent = 'Review stance, push-off and first contact using playback and frame steps.';
   });
   formAction('measure-form', data => {
-    if (data.kind === 'leg') return;
     if (data.kind === 'vertical' || data.kind === 'broad') {
       const inches = Number(data.distance);
       if (!Number.isFinite(inches) || inches <= 0) throw new Error('Enter the measured jump distance in inches.');
@@ -974,19 +989,68 @@ function bindLab() {
     if ($('save-metric')) { delete $('save-metric').dataset.locked; $('save-metric').disabled = false; }
   });
   let measurementId;
-  bindJumpPhoto((kind,value,method) => {
-    const form = $('measure-form');
-    form.elements.kind.value = kind;
-    form.elements.kind.dispatchEvent(new Event('change',{ bubbles:true }));
-    form.elements.distance.value = value.toFixed(1);
-    calculation = { result:{ value,unit:'in' }, method };
+  function useMediaResult(test,value,unit,method,label) {
+    calculation = { result:{ value,unit }, method };
     measurementId = undefined;
-    $('result').textContent = measurementLabels[kind] + ' · ' + value.toFixed(1) + ' in estimated';
+    $('result').textContent = label + ' estimated';
+    if ($('metric-form')) $('metric-form').elements.test.value = test;
     if ($('save-metric')) {
       delete $('save-metric').dataset.locked;
       $('save-metric').disabled = false;
     }
     $('result').scrollIntoView({block:'nearest'});
+  }
+
+  bindJumpPhoto((kind,value,method) => {
+    const form = $('measure-form');
+    form.elements.kind.value = kind;
+    form.elements.kind.dispatchEvent(new Event('change',{ bubbles:true }));
+    form.elements.distance.value = value.toFixed(1);
+    useMediaResult(measurementLabels[kind], value, 'in', method, measurementLabels[kind] + ' · ' + value.toFixed(1) + ' in');
+  });
+
+  const motion = $('motion-form');
+  const run = $('motion-run'), stop = $('motion-stop'), use = $('motion-use'), output = $('motion-result');
+  let scan = 0;
+  let chosen;
+  const resetMotion = () => {
+    scan++;
+    chosen = null;
+    use.disabled = true;
+    output.textContent = '';
+    $('motion-target').textContent = motionTests[motion.elements.test.value].target;
+  };
+  resetMotion();
+  listen('motion-form','input',resetMotion);
+  listen('clip','change',resetMotion);
+  stop.addEventListener('click',()=>{ resetMotion(); output.textContent = 'Measurement stopped.'; });
+  formAction('motion-form', async data => {
+    const source = video.getAttribute('src');
+    if (!source || video.readyState < 1) throw new Error('Open a local video above first.');
+    const revision = ++scan;
+    chosen = null;
+    use.disabled = true;
+    stop.disabled = false;
+    output.textContent = 'Reading clip…';
+    try {
+      const result = await scanMotion(source,{start:+data.start,end:+data.end,inches:+data.inches,multiplier:+data.multiplier},
+        percent => { if (scan === revision) output.textContent = 'Reading clip · ' + percent + '%'; },
+        () => scan === revision && run.isConnected);
+      if (scan !== revision || !run.isConnected) return;
+      const test = motionTests[data.test];
+      const value = test.timed ? result.seconds : result.speed;
+      const unit = test.timed ? 's' : 'm/s';
+      const label = value.toFixed(test.timed ? 3 : 2) + ' ' + unit;
+      chosen = {test:test.name,value,unit,label,
+        method:'Calibrated video gate estimate (' + data.inches + ' in; ' + data.multiplier + '× clip time)'};
+      output.textContent = label + ' estimated · gates at ' + result.start.toFixed(3) + ' s and ' + result.finish.toFixed(3) + ' s in the clip.';
+      use.disabled = false;
+    } catch (error) {
+      if (scan === revision && output.isConnected) output.textContent = error.message;
+    } finally { if (stop.isConnected) stop.disabled = true; }
+  }, message => { output.textContent = message; });
+  use.addEventListener('click', () => {
+    if (chosen) useMediaResult(chosen.test,chosen.value,chosen.unit,chosen.method,chosen.test + ' · ' + chosen.label);
   });
   listen('measure-form','input', () => { measurementId = undefined; });
   formAction('metric-form', async (data, form) => {
@@ -1153,4 +1217,4 @@ db.auth.onAuthStateChange((event, session) => {
   }, 0);
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=10').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=11').catch(() => {});

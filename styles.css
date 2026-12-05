@@ -385,3 +385,6 @@ body::after {
 .jump-photo-panel { margin-block: 14px; }
 #jump-photo-canvas { display: block; width: min(100%,790px); height: auto; cursor: crosshair; touch-action: manipulation; border: 1px solid var(--line); }
 #jump-photo-result { margin: 12px 0; }
+
+.motion-form { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+#motion-result:not(:empty) { margin-top: 10px; }

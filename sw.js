@@ -1,5 +1,5 @@
-const cacheName = 'grit-shell-v10';
-const shell = ['./styles.css?v=10', './app.js?v=10', './training.js?v=7', './coach-exercises.js?v=7', './anatomy.js?v=10', './jump-photo.js?v=10', './sports-anatomy.js?v=9',
+const cacheName = 'grit-shell-v11';
+const shell = ['./styles.css?v=11', './app.js?v=11', './training.js?v=7', './coach-exercises.js?v=7', './anatomy.js?v=10', './jump-photo.js?v=11','./motion-test.js?v=11', './sports-anatomy.js?v=9',
   './calendar.js', './config.js', './vendor/supabase.js', './fonts/barlow-condensed.woff2', './fonts/dm-sans.woff2', './fonts/instrument-serif-italic.woff2',
   './images/grit-collage-muted.webp','./images/athlete-front.webp','./images/athlete-back.webp',
   './icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./manifest.webmanifest'];
