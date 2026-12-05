@@ -14,6 +14,11 @@ export const motionTests = {
     target:'Use a bright green marker on the athlete’s clothing near the hip. Place the gates close enough to isolate the opening step.',
     timed:true,
   },
+  accel: {
+    name:'First-step acceleration estimate',
+    target:'Use the same side-on first-step setup. The green hip marker must stay visible between both red gates.',
+    acceleration:true,
+  },
   leg: {
     name:'Leg-drive segment time',
     target:'Use a bright green marker near the hip and set the gates across the part of the drive you want to time.',
@@ -53,13 +58,19 @@ export function gateMeasurement(samples, red, inches, timeMultiplier = 1) {
   const passes = [1,-1].map(direction => {
     const start = crossed(projected,direction === 1 ? 0 : 1,direction,-Infinity);
     const finish = start === null ? null : crossed(projected,direction === 1 ? 1 : 0,direction,start);
-    return start === null || finish === null ? null : {start,finish};
+    const middle = start === null ? null : crossed(projected,.5,direction,start);
+    return start === null || finish === null ? null : { start,finish,middle };
   }).filter(Boolean).sort((x,y)=>x.start-y.start);
   if (!passes.length) throw new Error('Could not follow one green marker across both gates. Try a tighter clip with a clearer marker and a steady camera.');
-  const {start,finish} = passes[0];
+  const {start,finish,middle} = passes[0];
   const seconds = (finish-start)*timeMultiplier;
   if (seconds <= 0) throw new Error('The gate crossings were too close together to time.');
-  return { start, finish, seconds, speed:inches*.0254/seconds };
+  const meters = inches*.0254;
+  const earlyTime = middle === null ? 0 : (middle-start)*timeMultiplier;
+  const lateTime = middle === null ? 0 : (finish-middle)*timeMultiplier;
+  const acceleration = earlyTime >= .04 && lateTime >= .04
+    ? (meters/2/lateTime - meters/2/earlyTime)/(seconds/2) : null;
+  return { start, finish, seconds, speed:meters/seconds, acceleration };
 }
 
 function waitForMedia(video,event,action) {

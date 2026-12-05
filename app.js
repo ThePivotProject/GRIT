@@ -3,7 +3,7 @@ import { url, key } from './config.js';
 import { categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=7';
 import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions } from './anatomy.js?v=10';
 import { bindJumpPhoto } from './jump-photo.js?v=11';
-import { motionTests, scanMotion } from './motion-test.js?v=11';
+import { motionTests, scanMotion } from './motion-test.js?v=12';
 import { sportAnatomy } from './sports-anatomy.js?v=9';
 import { calendarConnect } from './calendar.js';
 
@@ -1038,8 +1038,9 @@ function bindLab() {
         () => scan === revision && run.isConnected);
       if (scan !== revision || !run.isConnected) return;
       const test = motionTests[data.test];
-      const value = test.timed ? result.seconds : result.speed;
-      const unit = test.timed ? 's' : 'm/s';
+      const value = test.acceleration ? result.acceleration : test.timed ? result.seconds : result.speed;
+      const unit = test.acceleration ? 'm/s²' : test.timed ? 's' : 'm/s';
+      if (value === null) throw new Error('The marker did not stay visible long enough to estimate acceleration. Try a longer first-step segment.');
       const label = value.toFixed(test.timed ? 3 : 2) + ' ' + unit;
       chosen = {test:test.name,value,unit,label,
         method:'Calibrated video gate estimate (' + data.inches + ' in; ' + data.multiplier + '× clip time)'};
@@ -1217,4 +1218,4 @@ db.auth.onAuthStateChange((event, session) => {
   }, 0);
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=11').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=12').catch(() => {});
