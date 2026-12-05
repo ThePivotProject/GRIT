@@ -79,15 +79,22 @@ function home() {
   </div>`;
 }
 function roster() {
-  const rows = coached().map(a => `<li><button type="button" class="secondary" data-profile="${escape(a.id)}">${escape(a.display_name)}</button><small>${escape(a.sport || 'Sport unassigned')}</small></li>`).join('');
-  return heading('Athlete roster') + `<div class="grid"><section class="panel"><h2>Profiles</h2>
-    ${rows ? `<ul class="list">${rows}</ul>` : `<p>${prompt()}</p>`}
-    ${isCoach() ? `<form id="profile-form"><h3 id="profile-title">Add athlete</h3><input type="hidden" name="id">
-      <label>Display name<input maxlength="100" name="name" required></label>
-      <label>Sport<input maxlength="100" name="sport"></label>
+  const rows = coached().map(a => `<button type="button" class="secondary profile-chip" data-profile="${escape(a.id)}" aria-pressed="false">
+    <strong>${escape(a.display_name)}</strong>${a.sport ? `<small>${escape(a.sport)}</small>` : ''}</button>`).join('');
+  return `<section class="feature-heading roster-heading"><div class="eyebrow">ATHLETE PROFILES</div>
+    ${heading('Athlete roster', 'Manage profiles and prepare upcoming sessions.')}
+  </section>
+  <section class="panel athlete-switcher" aria-label="Athlete profiles">
+    ${isCoach() ? '<button id="add-athlete" type="button">+ Add athlete</button>' : !user ? '<button id="roster-login" type="button">Sign in</button>' : ''}
+    ${rows || `<p>${escape(isCoach() ? 'No athlete profiles yet.' : prompt())}</p>`}
+  </section>
+  <div class="grid roster-grid">${isCoach() ? `<section class="panel"><h2 id="profile-title">New profile</h2>
+    <form id="profile-form"><input type="hidden" name="id">
+      <div class="program-fields"><label>Display name<input maxlength="100" name="name" required></label>
+      <label>Sport<input maxlength="100" name="sport"></label></div>
       <label>Shared training goals<textarea maxlength="1000" name="goals"></textarea></label>
-      <button>Save profile</button> <button type="reset" class="secondary" id="new-profile">New profile</button></form>` : ''}
-    </section>
+      <div class="actions"><button>Save profile</button><button type="button" class="secondary" id="profile-dictate">Dictate goals</button></div></form>
+    </section>` : ''}
     <section class="panel"><h2>Google Calendar</h2><p>Read the next seven days from an authorized training calendar.</p>
       ${isCoach() ? `<form id="calendar-form"><label>Google OAuth client ID<input name="client" required placeholder="…apps.googleusercontent.com"></label>
       <label>Calendar ID<input name="calendar" type="text" required placeholder="Training calendar ID"></label><button>Load schedule</button></form>
@@ -214,9 +221,12 @@ function anatomyView() {
   return `<section class="feature-heading anatomy-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('Performance anatomy', 'Explore the muscles behind the movements you coach.')}
     <a href="#program">Build a workout →</a></section>
+    <section class="muscle-browser"><div class="row"><h2>Explore by muscle</h2></div>
+    <div id="muscle-buttons" class="muscle-cards" aria-label="Muscle groups">${Object.entries(muscles).map(([id, data]) =>
+      `<button class="secondary" type="button" data-muscle="${id}" aria-label="Explore ${escape(data[0])}" aria-pressed="false"><strong>${escape(data[0])}</strong><span aria-hidden="true">↗</span></button>`).join('')}</div></section>
     <div class="grid anatomy"><section class="panel map-panel">
     <div class="row"><h2>Muscle map</h2><div class="actions"><button id="front" aria-pressed="true" class="secondary">Front</button><button id="back" aria-pressed="false" class="secondary">Back</button></div></div>
-    <div id="map">${anatomy()}</div><div id="muscle-buttons" class="actions" aria-label="Muscle groups"></div></section>
+    <div id="map">${anatomy()}</div></section>
     <section class="panel anatomy-detail" id="muscle-info" aria-live="polite"><h2>Explore a muscle group</h2><p>Select a highlighted area to see what it does, then open a related exercise.</p></section></div>`;
 }
 function lab() {
@@ -319,6 +329,10 @@ async function showAthlete(id, mode) {
     side.innerHTML = rows.length ? `<ul class="list">${rows.join('')}</ul>` : '<p>No results recorded.</p>';
   } catch (error) { if (target.isConnected) target.textContent = side.textContent = explain(error); }
 }
+function setRosterSelection(id) {
+  $('view').querySelectorAll('[data-profile]').forEach(button =>
+    button.setAttribute('aria-pressed', String(button.dataset.profile === id)));
+}
 function bindRoster() {
   const coach = user?.id;
   formAction('profile-form', async (data, form) => {
@@ -333,15 +347,25 @@ function bindRoster() {
   $('view').querySelectorAll('[data-profile]').forEach(button => button.addEventListener('click', () => {
     const item = coached().find(a => a.id === button.dataset.profile);
     const fields = $('profile-form').elements;
+    setRosterSelection(item.id);
     selected = item.id;
     fields.id.value = item.id;
     fields.name.value = item.display_name;
     fields.sport.value = item.sport || '';
     fields.goals.value = item.goals || '';
-    $('profile-title').textContent = 'Edit athlete';
+    $('profile-title').textContent = item.display_name;
     fields.name.focus();
   }));
-  listen('new-profile', 'click', () => { $('profile-form').elements.id.value = ''; $('profile-title').textContent = 'Add athlete'; });
+  listen('add-athlete', 'click', () => {
+    const form = $('profile-form');
+    form.reset();
+    form.elements.id.value = '';
+    $('profile-title').textContent = 'New profile';
+    setRosterSelection('');
+    form.elements.name.focus();
+  });
+  listen('roster-login','click', () => $('login').showModal());
+  listen('profile-dictate','click', event => dictateInto($('profile-form').elements.goals, event.currentTarget));
   listen('calendar-list', 'click', event => {
     const index = event.target.dataset.calendarAthlete;
     if (index == null) return;
@@ -634,10 +658,12 @@ function bindLibrary() {
   if (named) $('exercise-list').querySelector('details')?.setAttribute('open','');
 }
 function bindAnatomy() {
-  const controls = $('muscle-buttons');
+  const backMuscles = ['back','glutes','hamstrings'];
+  let active;
   const pick = id => {
     const data = muscles[id];
     if (!data) return;
+    active = id;
     for (const target of $('view').querySelectorAll('[data-muscle]')) target.setAttribute('aria-pressed', String(target.dataset.muscle === id));
     const drills = exercises.filter(item => item.anatomy === id).slice(0,4);
     $('muscle-info').innerHTML = `<div class="eyebrow">MUSCLE GROUP</div><h2>${escape(data[0])}</h2><p>${escape(data[1])}</p>
@@ -649,17 +675,21 @@ function bindAnatomy() {
     $('front').setAttribute('aria-pressed', String(!back));
     $('back').setAttribute('aria-pressed', String(back));
     $('map').innerHTML = anatomy(back);
-    controls.innerHTML = [...$('map').querySelectorAll('[data-muscle]')].map(target => {
-      const id = target.dataset.muscle;
-      return `<button class="secondary" type="button" data-muscle="${id}" aria-pressed="false">Explore ${escape(muscles[id][0])}</button>`;
-    }).join('');
+    if (active) pick(active);
   };
   const initial = location.hash.split('/')[1];
-  switchView(['back','glutes','hamstrings'].includes(initial));
+  switchView(backMuscles.includes(initial));
   if (Object.hasOwn(muscles, initial)) pick(initial);
   listen('front','click', () => switchView(false));
   listen('back','click', () => switchView(true));
-  listen('muscle-buttons','click', event => { const hit = event.target.closest('[data-muscle]'); if (hit) pick(hit.dataset.muscle); });
+  listen('muscle-buttons','click', event => {
+    const hit = event.target.closest('[data-muscle]');
+    if (!hit) return;
+    const id = hit.dataset.muscle;
+    if (!$('map').querySelector('[data-muscle="' + id + '"]')) switchView(backMuscles.includes(id));
+    pick(id);
+    $('muscle-info').scrollIntoView({ block:'nearest' });
+  });
   listen('map','click', event => { const hit = event.target.closest('[data-muscle]'); if (hit) pick(hit.dataset.muscle); });
   listen('map','keydown', event => {
     const hit = event.target.closest('[data-muscle]');

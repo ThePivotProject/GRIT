@@ -1,4 +1,4 @@
-const cacheName = 'grit-shell-v2';
+const cacheName = 'grit-shell-v3';
 const shell = ['./', './styles.css', './app.js', './training.js', './anatomy.js',
   './calendar.js', './config.js', './vendor/supabase.js', './fonts/barlow-condensed.woff2',
   './images/stadium.webp','./icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './manifest.webmanifest'];

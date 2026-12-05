@@ -89,3 +89,18 @@ body:not(.landing) .top{background:#0b1423eb}
 body:not(.landing) .workspace main>.page-title{width:fit-content;background:#0a1320e8;padding:.12em .2em}
 #notice:not(:empty){background:#0b1320ed;color:#ffdfca;padding:6px 10px;width:fit-content}
 @media(max-width:740px){body{background-position:54% 44%;background-attachment:scroll;background-size:auto 100svh}}
+
+.roster-heading,.anatomy-heading{border-left:1px solid #6a748463;border-bottom:3px solid #ee804d;border-radius:20px;background:linear-gradient(120deg,#122137ec,#15202bba)}
+.roster-grid .panel,.athlete-switcher,.anatomy .panel{background:#101a28e8;border-color:#72809257;border-radius:18px}
+.athlete-switcher{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.athlete-switcher p{margin:0;font-size:.9rem}
+.athlete-switcher button{border-radius:24px}
+.profile-chip{display:grid;text-align:left;gap:1px}
+.profile-chip small{font-weight:500;color:var(--muted)}
+.profile-chip[aria-pressed=true],.muscle-cards button[aria-pressed=true]{border-color:#ff9c67;background:#58321f}
+.muscle-browser{margin:16px 0}
+.muscle-browser h2{width:fit-content;padding:.3em .4em;background:#101a28e8;border-radius:9px}
+.muscle-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:9px}
+.muscle-cards button{justify-content:space-between;gap:8px;min-width:0;text-align:left;padding:13px 15px;background:#101a28e8;border-color:#72809257;border-radius:14px}
+.muscle-cards button span{color:#ff9c67}
+@media(max-width:620px){.muscle-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.muscle-cards button{padding:10px}}
