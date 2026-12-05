@@ -1,7 +1,8 @@
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
 import { categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=7';
-import { muscles, muscleLoad, muscleCapacity, athleteRegions } from './anatomy.js?v=9';
+import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions } from './anatomy.js?v=10';
+import { bindJumpPhoto } from './jump-photo.js?v=10';
 import { sportAnatomy } from './sports-anatomy.js?v=9';
 import { calendarConnect } from './calendar.js';
 
@@ -70,8 +71,8 @@ function announce(message = '') { $('notice').textContent = message; }
 function home() {
   return `<section class="performance-hero">
     <h1><span class="grit-wordmark">GRIT<span>.</span></span>
-      <span class="brand-line"><span>WE ARE</span> BOLD. BUILT. BECOMING.</span></h1>
-    <p class="hero-motto">Discipline over motivation.<br>Progress over perfection.</p>
+      <span class="brand-line"><span>WE ARE</span> BOLD. BUILT. <em class="brand-amp">&amp;</em> BECOMING.</span></h1>
+    <p class="hero-motto">Discipline over motivation.</p>
     <div class="actions">${user ? '<a class="button" href="#session">Open session floor</a>' :
       '<button id="home-login">Sign in to GRIT</button>'}<a class="button secondary" href="#program">Build a workout →</a></div>
   </section>
@@ -281,7 +282,28 @@ function anatomyView() {
   </section>`;
 }
 function lab() {
-  return heading('Video Lab') + `<div class="grid"><section class="panel"><h2>Slow-motion review</h2>
+  return heading('Video Lab') + `<section class="panel jump-photo-panel">
+    <div class="eyebrow">JUMP TESTING</div><h2>Measure a jump from a photo</h2>
+    <div class="program-fields">
+      <label>Jump test<select id="jump-photo-kind"><option value="vertical">Vertical jump</option><option value="broad">Standing broad jump</option></select></label>
+      <label>Known distance between red markers (in)<input id="jump-reference" type="number" min="1" step="any" value="24"></label>
+    </div>
+    <p id="jump-photo-targets"></p>
+    <p>Place two bright red stickers a known distance apart on the same surface, along the jump’s measurement axis. Keep the four markers in frame and avoid an angled shot.</p>
+    <label>Take or choose jump photo<input id="jump-photo-file" type="file" accept="image/*"></label>
+    <div id="jump-photo-editor" hidden>
+      <canvas id="jump-photo-canvas" tabindex="0" aria-label="Jump photo with measurement markers"></canvas>
+      <div class="program-fields"><label>Point to adjust<select id="jump-point">
+      <option value="0">1 · Red reference</option><option value="1">2 · Red reference</option>
+      <option value="2">3 · Green jump mark</option><option value="3">4 · Green jump mark</option></select></label></div>
+      <p class="field-help">Tap the photo to correct the selected marker. With a keyboard, use Enter and the arrow keys.</p>
+      <div class="actions"><button id="jump-photo-detect" type="button" class="secondary">Detect markers again</button>
+        <button id="jump-photo-reset" type="button" class="secondary">Place markers manually</button></div>
+    </div>
+    <output id="jump-photo-result" aria-live="polite"></output>
+    <button id="jump-photo-use" type="button" disabled>Use this measurement</button>
+    <p class="field-help">Photos stay on this device. The estimate relies on the markers and camera angle.</p>
+  </section><div class="grid"><section class="panel"><h2>Slow-motion review</h2>
     <label>Open a local video<input id="clip" type="file" accept="video/*"></label>
     <video id="video" controls playsinline preload="metadata"></video>
     <label>Playback speed<select id="rate"><option value="0.25">¼×</option><option value="0.5" selected>½×</option><option value="1">1×</option></select></label>
@@ -289,7 +311,7 @@ function lab() {
     <p>Frame steps use the recording rate below. Footage stays on this device.</p></section>
     <section class="panel"><h2>Performance measurement</h2><p>Enter the recording’s original frame rate, the number of elapsed frames and distance measured in the same plane as the movement.</p>
     <form id="measure-form">
-    <label>Performance test<select name="kind"><option value="speed">Video average speed</option><option value="vertical">Vertical jump (measured rise)</option>
+    <label>Performance test<select name="kind"><option value="speed">Video average speed</option><option value="vertical">Vertical jump (measured rise)</option><option value="broad">Standing broad jump</option>
       <option value="swing">Swing segment average speed</option><option value="medball">Medicine ball average speed</option>
       <option value="hip">Hip thrust bar average speed</option><option value="first">First-step segment average speed</option>
       <option value="leg">Leg-drive footage review</option></select></label>
@@ -312,7 +334,7 @@ function portal() {
 }
 function display() {
   return `<section class="hero"><div class="eyebrow">THE GRIT ATHLETE TRAINING PROGRAM</div>
-    <h1><small>WE ARE</small><span class="accent">BOLD. BUILT. BECOMING.</span></h1>
+    <h1><small>WE ARE</small><span class="accent">BOLD. BUILT. &amp; BECOMING.</span></h1>
     <div id="display-phase" class="eyebrow">Waiting for timer</div><div class="clock" id="clock">—</div>
     <h2 id="display-feedback"></h2><p id="display-status"></p></section>
     <div class="actions"><button id="fullscreen" class="secondary">Full screen</button><a class="button secondary" href="#home">Return to GRIT</a></div>`;
@@ -857,11 +879,13 @@ function bindAnatomy() {
     const [capacity, prevention] = muscleCapacity[id];
     $('muscle-info').innerHTML = `<div class="eyebrow">MUSCLE GROUP</div><h2>${escape(data[0])}</h2>
       <h3>${role ? 'Role in ' + escape(item.title.toLowerCase()) : 'What it does'}</h3><p>${escape(role || data[1])}</p>
+      <section class="muscle-key"><h3>How to engage it</h3><p>${escape(muscleEngagement[id])}</p></section>
+      <section class="muscle-key"><h3>What changes when it’s weak</h3><p>${escape(capacity)}</p><p>${escape(compensate)}</p>
+      <p class="field-help">These are possible signs. Movement alone cannot identify which muscle is weak.</p></section>
       <h3>Strengthen it</h3><p>${escape(data[2])}. ${escape(build)}</p>
       ${related.length ? '<ul class="list muscle-drills">' + related.map(ex =>
         `<li><a href="#library/${encodeURIComponent(ex.name)}">${escape(ex.name)} →</a></li>`).join('') + '</ul>' : ''}
-      <h3>When capacity is low</h3><p>${escape(capacity)}</p><p>${escape(compensate)}</p>
-      <h3>Injury prevention</h3><p>${escape(prevention)}</p>`;
+      <section class="muscle-risk"><h3>Injury prevention</h3><p>${escape(prevention)}</p></section>`;
     if (moveFocus) $('muscle-info').scrollIntoView({ block:'nearest' });
   };
   const showMovement = preferred => {
@@ -896,7 +920,7 @@ function bindAnatomy() {
 }
 function bindLab() {
   const video = $('video');
-  const measurementLabels = { speed:'Video average speed', vertical:'Vertical jump', swing:'Swing segment average speed',
+  const measurementLabels = { speed:'Video average speed', vertical:'Vertical jump', broad:'Standing broad jump', swing:'Swing segment average speed',
     medball:'Medicine ball average speed', hip:'Hip thrust bar average speed', first:'First-step segment average speed' };
   let calculation;
   listen('clip','change', () => {
@@ -926,18 +950,19 @@ function bindLab() {
     if (event.target.name !== 'kind') return;
     const kind = event.target.value;
     $('calculate').disabled = kind === 'leg';
-    $('calculate').textContent = kind === 'vertical' ? 'Calculate jump height' : 'Calculate average speed';
-    $('measure-form').elements.frames.required = kind !== 'vertical';
-    $('measure-form').elements.fps.required = kind !== 'vertical';
+    const jump = kind === 'vertical' || kind === 'broad';
+    $('calculate').textContent = jump ? (kind === 'broad' ? 'Use measured distance' : 'Calculate jump height') : 'Calculate average speed';
+    $('measure-form').elements.frames.required = !jump;
+    $('measure-form').elements.fps.required = !jump;
     if ($('metric-form')) $('metric-form').elements.test.value = measurementLabels[kind] || '';
     if (kind === 'leg') $('result').textContent = 'Review stance, push-off and first contact using playback and frame steps.';
   });
   formAction('measure-form', data => {
     if (data.kind === 'leg') return;
-    if (data.kind === 'vertical') {
+    if (data.kind === 'vertical' || data.kind === 'broad') {
       const inches = Number(data.distance);
-      if (!Number.isFinite(inches) || inches <= 0) throw new Error('Enter the measured vertical rise in inches.');
-      calculation = { result:{ value:inches, unit:'in' }, method:'Measured vertical rise' };
+      if (!Number.isFinite(inches) || inches <= 0) throw new Error('Enter the measured jump distance in inches.');
+      calculation = { result:{ value:inches, unit:'in' }, method:data.kind === 'vertical' ? 'Measured vertical rise' : 'Measured broad jump distance' };
       $('result').textContent = inches.toFixed(2) + ' in';
       if ($('save-metric')) { delete $('save-metric').dataset.locked; $('save-metric').disabled = false; }
       return;
@@ -949,6 +974,20 @@ function bindLab() {
     if ($('save-metric')) { delete $('save-metric').dataset.locked; $('save-metric').disabled = false; }
   });
   let measurementId;
+  bindJumpPhoto((kind,value,method) => {
+    const form = $('measure-form');
+    form.elements.kind.value = kind;
+    form.elements.kind.dispatchEvent(new Event('change',{ bubbles:true }));
+    form.elements.distance.value = value.toFixed(1);
+    calculation = { result:{ value,unit:'in' }, method };
+    measurementId = undefined;
+    $('result').textContent = measurementLabels[kind] + ' · ' + value.toFixed(1) + ' in estimated';
+    if ($('save-metric')) {
+      delete $('save-metric').dataset.locked;
+      $('save-metric').disabled = false;
+    }
+    $('result').scrollIntoView({block:'nearest'});
+  });
   listen('measure-form','input', () => { measurementId = undefined; });
   formAction('metric-form', async (data, form) => {
     if (!calculation || !data.test.trim()) throw new Error('Calculate a measurement and enter a test name first.');
@@ -1092,6 +1131,11 @@ let accessGeneration = 0;
 db.auth.onAuthStateChange((event, session) => {
   setTimeout(async () => {
     const next = session?.user || null;
+    if (!authReady && !next) {
+      authReady = true;
+      $('account').disabled = false;
+      return;
+    }
     if (authReady && next?.id === user?.id && next?.app_metadata?.role === user?.app_metadata?.role) return;
     const generation = ++accessGeneration;
     user = next;
@@ -1109,4 +1153,4 @@ db.auth.onAuthStateChange((event, session) => {
   }, 0);
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=9').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=10').catch(() => {});

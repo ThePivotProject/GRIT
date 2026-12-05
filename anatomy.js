@@ -18,16 +18,16 @@ export const muscles = {
 export const muscleLoad = {
   delts:['Build controlled pressing and reaching tolerance gradually.','Raising the shoulder toward the ear or leaning back may increase neck or upper-back effort.'],
   chest:['Progress pressing range and intensity gradually.','A flared rib cage or forward shoulder position can shift perceived work toward the front shoulder.'],
-  core:['Progress holds and rotation from controlled to fast.','An athlete may arch the low back or lose pelvic control as the trunk tires.'],
+  core:['Progress holds and rotation from controlled to fast.','The ribs may lift or the pelvis may tip forward as the trunk tires; the low back may feel like it is taking more of the load.'],
   arms:['Build elbow flexion and extension strength before adding aggressive volume.','Rushed elbow action can make the shoulder or forearm feel like it is doing more work.'],
-  quads:['Progress squatting, landing and braking from slow to fast at the athlete’s tolerance.','Avoiding knee bend can shift braking demands toward the hip or ankle.'],
+  quads:['Progress squatting, landing and braking from slow to fast at the athlete’s tolerance.','The knee may stay straighter while landing or braking. The hip or ankle may feel like it has to absorb more of the load.'],
   calves:['Progress calf raises, hops and running volume in separate steps.','Shortening push-off or rolling off the foot can make the shin, knee or hip feel more taxed.'],
   back:['Build rowing and shoulder-blade control before increasing high-intent volume.','Shrugging or bracing the neck can accompany fatigue around the shoulder blade.'],
-  glutes:['Train controlled single-leg loading before progressing to fast or reactive reps.','A drop in pelvic control can increase perceived effort in the outer hip, back or knee.'],
+  glutes:['Train controlled single-leg loading before progressing to fast or reactive reps.','The opposite hip may drop during single-leg loading, or the trunk may lean to keep balance. The outer hip, knee or low back may feel more taxed.'],
   hamstrings:['Progress hip hinges and running exposures, with recovery between fast sessions.','An athlete may shorten stride or shift extension toward the glutes or low back.'],
   adductors:['Build controlled lateral loading before adding deeper reach or sharper cuts.','Turning the foot or twisting the torso to avoid loading the hip may shift effort toward the knee or outer hip.'],
   hipflexors:['Progress marching toward fast thigh recovery without adding volume abruptly.','Arching the low back or hiking the hip can accompany difficulty lifting the thigh under control.'],
-  cuff:['Progress easy throwing and shoulder strength before repeated high-intent throws.','Shrugging, changing arm path or extra outer-shoulder effort can appear with fatigue.'],
+  cuff:['Progress easy throwing and shoulder strength before repeated high-intent throws.','The shoulder may hike or the arm path may change as it tires. The upper trap or outer shoulder may feel more taxed.'],
   forearms:['Build grip and wrist endurance and vary demands across batting, throwing and catching.','An athlete may overgrip or stiffen the elbow and feel more tension around the wrist or elbow.'],
   serratus:['Practice controlled shoulder-blade movement and progressively load overhead motion.','Excessive shrugging or rib flare can shift effort toward the neck or low back.'],
 };
@@ -58,4 +58,21 @@ export const muscleCapacity = {
   cuff:['The shoulder may fatigue earlier during repeated throws or arm elevation.','Increase throwing intensity and volume separately. Follow age-appropriate throwing limits and recovery.'],
   forearms:['Grip endurance or fine hand control may fade during repeated swings, catches or throws.','Build grip workload gradually and allow recovery between intensive batting and throwing sessions.'],
   serratus:['Repeated reaching can feel heavier as shoulder-blade control tires.','Build capacity with controlled shoulder-blade exercises before increasing repeated overhead loading.'],
+};
+
+export const muscleEngagement = {
+  delts:'In a light side raise, feel work on the outside of the shoulder. If the neck does most of the work, try a lighter load or shorter range.',
+  chest:'In a wall push-up, feel the front of the chest work as you push away. The front of the shoulder should not pinch.',
+  core:'In a dead bug, let out a slow breath and feel the abdomen firm up while you can still breathe.',
+  arms:'A light curl brings effort to the front of the upper arm. A close-grip wall push-up brings it to the back.',
+  quads:'In a supported split squat, feel effort across the front of the working thigh as you rise.',
+  calves:'In a supported calf raise, feel the lower leg tighten behind the shin as the heel lifts.',
+  back:'In a light supported row, feel effort between and below the shoulder blades, with little neck tension.',
+  glutes:'In a bridge, feel the backs of the hips tighten as you lift. Try a lower lift if the low back or hamstrings take over.',
+  hamstrings:'In a heel-dig bridge, feel the backs of the thighs work as you press the heels gently into the floor.',
+  adductors:'A light squeeze on a soft ball between the knees should feel like work along the inner thighs.',
+  hipflexors:'In a supported march, lifting one knee gently may bring effort to the front crease of that hip.',
+  cuff:'In low-effort external rotation with the elbow at your side, work may feel subtle at the back or side of the shoulder.',
+  forearms:'Hold a light carry and feel the muscles below the elbow firm as you maintain a steady grip.',
+  serratus:'In a wall press with a gentle extra reach, feel work along the side of the ribs under the arm.',
 };

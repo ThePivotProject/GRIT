@@ -377,3 +377,11 @@ body::after {
 .muscle-drills { margin-top: 0; }
 @media(max-width:700px) { .anatomy-layout { grid-template-columns: minmax(0,1fr); } }
 @media print { body::after { display: none; } }
+
+.brand-amp { color: var(--orange); font-family: var(--serif); font-size: .88em; }
+.muscle-key, .muscle-risk { border-left: 3px solid var(--orange); background: #29212b; padding: 11px 14px; margin: 11px 0; }
+.muscle-key h3, .muscle-risk h3 { color: #ffc3a3; font-weight: 900; }
+.muscle-risk { background: #252027; }
+.jump-photo-panel { margin-block: 14px; }
+#jump-photo-canvas { display: block; width: min(100%,790px); height: auto; cursor: crosshair; touch-action: manipulation; border: 1px solid var(--line); }
+#jump-photo-result { margin: 12px 0; }
