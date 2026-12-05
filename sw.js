@@ -1,18 +1,8 @@
-const cacheName = 'grit-shell-v8';
-const shell = ['./styles.css?v=7', './app.js?v=8', './training.js?v=7', './coach-exercises.js?v=7', './anatomy.js', './sports-anatomy.js',
+const cacheName = 'grit-shell-v9';
+const shell = ['./styles.css?v=9', './app.js?v=9', './training.js?v=7', './coach-exercises.js?v=7', './anatomy.js?v=9', './sports-anatomy.js?v=9',
   './calendar.js', './config.js', './vendor/supabase.js', './fonts/barlow-condensed.woff2', './fonts/dm-sans.woff2', './fonts/instrument-serif-italic.woff2',
-  './images/grit-collage.webp','./images/stadium.webp','./icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './manifest.webmanifest',
-  './images/movements/softball-pitching.webp',
-  './images/movements/softball-hitting.webp',
-  './images/movements/softball-fielding.webp',
-  './images/movements/softball-catching.webp',
-  './images/movements/baseball-pitching.webp',
-  './images/movements/baseball-hitting.webp',
-  './images/movements/baseball-fielding.webp',
-  './images/movements/baseball-catching.webp',
-  './images/movements/speed-acceleration.webp',
-  './images/movements/speed-sprint.webp',
-  './images/movements/speed-cutting.webp'];
+  './images/grit-collage-muted.webp','./images/athlete-front.webp','./images/athlete-back.webp',
+  './icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./manifest.webmanifest'];
 const allowed = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 self.addEventListener('install', event => {
   event.waitUntil((async () => {

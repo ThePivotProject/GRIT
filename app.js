@@ -1,8 +1,8 @@
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
 import { categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=7';
-import { muscles, muscleLoad } from './anatomy.js';
-import { sportAnatomy } from './sports-anatomy.js';
+import { muscles, muscleLoad, muscleCapacity, athleteRegions } from './anatomy.js?v=9';
+import { sportAnatomy } from './sports-anatomy.js?v=9';
 import { calendarConnect } from './calendar.js';
 
 const db = window.supabase.createClient(url, key, {
@@ -130,6 +130,10 @@ function program() {
   return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('Workout builder', 'Build a session for today or plan a full training block.')}<a href="#anatomy">Explore Performance Anatomy →</a></section>
   <div class="grid program-grid"><section class="panel build-panel"><h2>Workout setup</h2><form id="plan-form">
+    <section class="brief-panel"><h3>Workout brief</h3><label>Describe your workout<textarea id="workout-brief" maxlength="1000" placeholder="Focus on rotation, four weeks, two sessions per week, three sets."></textarea></label>
+    <div class="actions"><button id="dictate-brief" type="button" class="secondary">Dictate brief</button>
+    <button id="apply-brief" type="button" class="secondary">Apply brief</button></div>
+    <p class="field-help">On iPad, tap the field and use the microphone on the keyboard. Review the settings after applying the brief.</p></section>
     <div class="build-questions">
       <fieldset><legend>What’s your focus?</legend>
         <select name="focus" hidden aria-label="Training focus">${Object.entries(workoutFocus).map(([key,label]) =>
@@ -147,10 +151,7 @@ function program() {
           `<button type="button" class="secondary" data-choice="intensity" data-value="${value}" aria-pressed="${value === 'moderate'}">${label}</button>`).join('')}</div>
       </fieldset>
     </div>
-    <details class="brief-panel"><summary>Dictate or type a workout brief</summary><label>Workout brief<textarea id="workout-brief" maxlength="1000" placeholder="Focus on rotation, four weeks, two sessions per week, three sets."></textarea></label>
-    <div class="actions"><button id="dictate-brief" type="button" class="secondary">Dictate brief</button>
-    <button id="apply-brief" type="button" class="secondary">Apply brief</button></div>
-    <p class="field-help">On iPad, tap the field and use the microphone on the keyboard. Review the settings after applying the brief.</p></details>
+
     <div class="program-fields">
     <label>Athlete<select id="plan-athlete" name="athlete">${athletes()}</select></label>
     <p id="training-goal"></p>
@@ -262,14 +263,21 @@ function anatomyView() {
         `<option value="${id}">${escape(sport.title)}</option>`).join('')}</select></label>
       <label>Movement<select id="anatomy-movement"></select></label>
     </div>
+    <div class="anatomy-layout">
+      <section class="athlete-explorer" aria-label="Muscle regions">
+        <div class="row"><h3>Muscle regions</h3><div class="actions">
+          <button class="secondary" id="anatomy-front" type="button" aria-pressed="true">Front</button>
+          <button class="secondary" id="anatomy-back" type="button" aria-pressed="false">Back</button>
+        </div></div>
+        <div id="athlete-map" class="athlete-map"></div>
+      </section>
+      <section class="anatomy-detail" id="muscle-info" aria-live="polite"></section>
+    </div>
     <div id="movement-detail"></div>
   </section>
   <section class="muscle-browser"><div class="row"><h2>Explore by muscle</h2></div>
     <div id="muscle-buttons" class="muscle-cards" aria-label="Muscle groups">${Object.entries(muscles).map(([id, data]) =>
       `<button class="secondary" type="button" data-muscle="${id}" aria-label="Explore ${escape(data[0])}" aria-pressed="false"><strong>${escape(data[0])}</strong><span aria-hidden="true">↗</span></button>`).join('')}</div>
-  </section>
-  <section class="panel anatomy-detail" id="muscle-info" aria-live="polite"><h2>Explore a muscle group</h2>
-    <p>Select a muscle to see its role and related exercises.</p>
   </section>`;
 }
 function lab() {
@@ -815,63 +823,76 @@ function bindLibrary() {
   if (named) $('exercise-list').querySelector('details')?.setAttribute('open','');
 }
 function bindAnatomy() {
-  const pick = id => {
+  const movement = $('anatomy-movement');
+  const list = () => sportAnatomy[$('anatomy-sport').value].movements;
+  let selectedMuscle = '';
+  let viewpoint = 'front';
+  const paintMap = () => {
+    const targets = athleteRegions[viewpoint];
+    $('anatomy-front').setAttribute('aria-pressed', String(viewpoint === 'front'));
+    $('anatomy-back').setAttribute('aria-pressed', String(viewpoint === 'back'));
+    $('athlete-map').innerHTML = `<img src="./images/athlete-${viewpoint}.webp" width="720" height="1080"
+      alt="${viewpoint === 'front' ? 'Front' : 'Back'} view of a clothed athlete">
+      ${Object.entries(targets).map(([id,[x,y]]) => `<button type="button" class="muscle-point"
+        aria-label="Explore ${escape(muscles[id][0])} on athlete" title="${escape(muscles[id][0])}"
+        aria-pressed="${selectedMuscle === id}" data-muscle="${id}" style="--point-x:${x}%;--point-y:${y}%"><span aria-hidden="true">+</span></button>`).join('')}`;
+  };
+  const pick = (id, moveFocus = false) => {
     const data = muscles[id];
     if (!data) return;
+    selectedMuscle = id;
+    if (!Object.hasOwn(athleteRegions[viewpoint],id)) {
+      viewpoint = viewpoint === 'front' ? 'back' : 'front';
+      paintMap();
+    }
     for (const target of $('view').querySelectorAll('[data-muscle][aria-pressed]')) {
       target.setAttribute('aria-pressed', String(target.dataset.muscle === id));
     }
-    const drills = exercises.filter(item => item.anatomy === id || item.name === data[2]).slice(0,4);
-    const [build, compensate] = muscleLoad[id];
-    $('muscle-info').innerHTML = `<div class="eyebrow">MUSCLE GROUP</div><h2>${escape(data[0])}</h2><p>${escape(data[1])}</p>
-      <h3>Build capacity</h3><p>${escape(build)}</p>
-      <h3>When other areas may take on more work</h3><p>${escape(compensate)}</p>
-      <h3>Training example</h3><p>${escape(data[2])}</p>
-      ${drills.length ? '<h3>Related exercises</h3><ul class="list">' + drills.map(item =>
-        `<li><a href="#library/${encodeURIComponent(item.name)}">${escape(item.name)} →</a><small>${escape(item.equipment)}</small></li>`).join('') + '</ul>' : ''}`;
-  };
-  const explore = id => {
-    pick(id);
-    $('muscle-info').scrollIntoView({ block:'nearest' });
-  };
-  const initial = location.hash.split('/')[1];
-  if (Object.hasOwn(muscles, initial)) pick(initial);
-  listen('muscle-buttons','click', event => {
-    const hit = event.target.closest('[data-muscle]');
-    if (hit) explore(hit.dataset.muscle);
-  });
-
-  const movement = $('anatomy-movement');
-  const list = () => sportAnatomy[$('anatomy-sport').value].movements;
-  const showMovement = () => {
     const item = list()[movement.value];
-    const art = $('anatomy-sport').value + '-' + movement.value;
-    $('movement-detail').innerHTML = `<div class="movement-intro">
-      <div class="eyebrow">${escape(item.phase)}</div><h3>${escape(item.title)}</h3></div>
-      <figure class="movement-figure">
-        <img src="./images/movements/${art}.webp" alt="${escape(item.imageDescription)}" width="768" height="512">
-      </figure>
-      <div class="movement-roles">${item.roles.map(([id, role, cue]) => `<article>
-        <button class="secondary" type="button" data-sport-muscle="${id}">${escape(muscles[id][0])} <span aria-hidden="true">↗</span></button>
-        <p>${escape(role)}</p><p><strong>Coach it</strong> ${escape(cue)}</p>
-      </article>`).join('')}</div>
-      <div class="movement-guidance">
-        <div><h3>Manage load</h3><p>${escape(item.load)}</p></div>
-        <div><h3>Watch for compensation</h3><p>${escape(item.compensation)}</p></div>
-      </div>
-      <p class="field-help">A compensation pattern can have several causes. If pain persists or changes the athlete’s movement, pause the drill and consult a qualified clinician.</p>`;
+    const role = item.roles.find(([key]) => key === id)?.[1];
+    const example = exercises.find(ex => ex.name === data[2]);
+    const related = [example,...exercises.filter(ex => !ex.reviewRequired && ex.anatomy === id && ex.name !== data[2])]
+      .filter(Boolean).slice(0,4);
+    const [build, compensate] = muscleLoad[id];
+    const [capacity, prevention] = muscleCapacity[id];
+    $('muscle-info').innerHTML = `<div class="eyebrow">MUSCLE GROUP</div><h2>${escape(data[0])}</h2>
+      <h3>${role ? 'Role in ' + escape(item.title.toLowerCase()) : 'What it does'}</h3><p>${escape(role || data[1])}</p>
+      <h3>Strengthen it</h3><p>${escape(data[2])}. ${escape(build)}</p>
+      ${related.length ? '<ul class="list muscle-drills">' + related.map(ex =>
+        `<li><a href="#library/${encodeURIComponent(ex.name)}">${escape(ex.name)} →</a></li>`).join('') + '</ul>' : ''}
+      <h3>When capacity is low</h3><p>${escape(capacity)}</p><p>${escape(compensate)}</p>
+      <h3>Injury prevention</h3><p>${escape(prevention)}</p>`;
+    if (moveFocus) $('muscle-info').scrollIntoView({ block:'nearest' });
   };
-  const showSport = () => {
+  const showMovement = preferred => {
+    const item = list()[movement.value];
+    $('movement-detail').innerHTML = `<section class="movement-risk" aria-label="Movement injury prevention">
+      <div class="eyebrow">${escape(item.title)}</div><h3>Injury prevention</h3><p>${escape(item.load)}</p>
+      <h4>When fatigue shifts the load</h4><p>${escape(item.compensation)}</p>
+      <p class="field-help">These patterns have several possible causes. Pain that persists or changes how an athlete moves is a reason to pause and seek a qualified assessment.</p>
+    </section>
+    <div class="movement-muscles" aria-label="Muscles involved in this movement">
+      ${item.roles.map(([id]) => `<button class="secondary" type="button" data-muscle="${id}" aria-pressed="false">${escape(muscles[id][0])}</button>`).join('')}
+    </div>`;
+    const firstFront = item.roles.find(([id]) => Object.hasOwn(athleteRegions.front,id));
+    pick(Object.hasOwn(muscles,preferred) ? preferred : (firstFront || item.roles[0])[0]);
+  };
+  const showSport = preferred => {
     movement.innerHTML = Object.entries(list()).map(([id, item]) => `<option value="${id}">${escape(item.title)}</option>`).join('');
-    showMovement();
+    showMovement(preferred);
   };
-  listen('anatomy-sport','change',showSport);
-  listen('anatomy-movement','change',showMovement);
-  listen('movement-detail','click', event => {
-    const hit = event.target.closest('[data-sport-muscle]');
-    if (hit) explore(hit.dataset.sportMuscle);
-  });
-  showSport();
+  paintMap();
+  showSport(location.hash.split('/')[1]);
+  listen('anatomy-front','click', () => { viewpoint = 'front'; paintMap(); });
+  listen('anatomy-back','click', () => { viewpoint = 'back'; paintMap(); });
+  for (const container of ['athlete-map','muscle-buttons','movement-detail']) {
+    listen(container,'click', event => {
+      const hit = event.target.closest('[data-muscle]');
+      if (hit) pick(hit.dataset.muscle,true);
+    });
+  }
+  listen('anatomy-sport','change', () => showSport());
+  listen('anatomy-movement','change', () => showMovement());
 }
 function bindLab() {
   const video = $('video');
@@ -1088,4 +1109,4 @@ db.auth.onAuthStateChange((event, session) => {
   }, 0);
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=8').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=9').catch(() => {});
