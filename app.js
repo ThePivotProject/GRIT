@@ -58,6 +58,8 @@ let scoreAthlete = '';
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('grit-timer') : null;
 const isCoach = () => user?.app_metadata?.role === 'coach';
 const coached = () => isCoach() ? profiles.filter(profile => profile.coach_id === user.id) : [];
+const shareUrl = 'https://thepivotproject.github.io/GRIT/';
+const shareButton = '<button id="share-grit" class="secondary" type="button"><strong class="share-logo" aria-hidden="true">GRIT<span>.</span></strong> Share link</button>';
 const options = '<option value="strength">Strength</option><option value="speed">Speed and power</option><option value="movement">Movement quality</option><option value="rotation">Rotational power</option>';
 const heading = (title, text = '') => `<h1 class="page-title">${title}</h1>${text ? `<p>${text}</p>` : ''}`;
 const prompt = () => user ? 'No athletes are assigned to your coach account.' : 'Sign in with a coach account to save and manage athlete records.';
@@ -85,6 +87,7 @@ function roster() {
     <strong>${escape(a.display_name)}</strong>${a.sport ? `<small>${escape(a.sport)}</small>` : ''}</button>`).join('');
   return `<section class="feature-heading roster-heading"><div class="eyebrow">ATHLETE PROFILES</div>
     ${heading('Athlete roster', 'Manage profiles and prepare upcoming sessions.')}
+    ${shareButton}
   </section>
   <section class="panel athlete-switcher" aria-label="Athlete profiles">
     ${isCoach() ? '<button id="add-athlete" type="button">+ Add athlete</button>' : !user ? '<button id="roster-login" type="button">Sign in</button>' : ''}
@@ -96,7 +99,11 @@ function roster() {
       <label>Sport<input maxlength="100" name="sport"></label></div>
       <label>Shared training goals<textarea maxlength="1000" name="goals"></textarea></label>
       <div class="actions"><button>Save profile</button><button type="button" class="secondary" id="profile-dictate">Dictate goals</button></div></form>
-    </section>` : ''}
+    <form id="progress-link-form" hidden>
+      <h3>GRIT Progress Notes</h3><label>Google document link<input name="document" type="url" required></label>
+      <label class="visibility-check"><input name="visible" type="checkbox"> Show link to linked athletes and families</label>
+      <div id="coach-progress-link"></div><button type="submit" class="secondary">Save link settings</button>
+    </form></section>` : ''}
     <section class="panel"><h2>Google Calendar</h2><p>Read the next seven days from an authorized training calendar.</p>
       ${isCoach() ? `<form id="calendar-form"><label>Google OAuth client ID<input name="client" required placeholder="…apps.googleusercontent.com"></label>
       <label>Calendar ID<input name="calendar" type="text" required placeholder="Training calendar ID"></label><button>Load schedule</button></form>
@@ -228,7 +235,7 @@ function session() {
     </form>
     <p>${coached().length ? 'Choose an athlete to see their scheduled training and recent scores.' : prompt()}</p>
   </section></div>
-  <div class="grid"><section class="panel"><h2>Training schedule</h2><div id="session-plans"></div></section>
+  <div class="grid"><section class="panel"><h2>Training schedule</h2><div id="session-progress-link"></div><div id="session-plans"></div></section>
   <section class="panel"><h2>Recent sessions</h2><div id="session-logs"></div></section></div>`;
 }
 
@@ -289,9 +296,9 @@ function lab() {
 function portal() {
   return heading('Family portal', 'View training and performance measurements for profiles linked to your account.') + `
     <section class="panel">${profiles.length ? `<label>Athlete<select id="portal-athlete">${athletes(profiles)}</select></label>` :
-    `<p>${user ? 'There are no athlete profiles linked to this account.' : 'Sign in with an invited athlete or family account.'}</p>
+    `<p>${user ? 'There are no athlete profiles linked to this account.' : 'Sign in with your athlete or family account.'}</p>
     ${user ? '' : '<button id="portal-login">Sign in</button>'}`}</section>
-    <div class="grid"><section class="panel"><h2>Assigned training</h2><div id="portal-plans"></div></section>
+    <div class="grid"><section class="panel"><h2>Assigned training</h2><div id="portal-progress-link"></div><div id="portal-plans"></div></section>
     <section class="panel"><h2>Performance measurements</h2><div id="portal-metrics"></div></section>
     <section class="panel"><h2>GRIT progress</h2><div id="portal-scores"></div></section></div>`;
 }
@@ -347,6 +354,7 @@ async function showAthlete(id, mode) {
   const side = $(mode + (mode === 'session' ? '-logs' : '-metrics'));
   const progress = $('portal-scores');
   if (!target || !side) return;
+  void showProgressLink(id,$(mode + '-progress-link'));
   const placeholder = id ? 'Loading…' : 'Choose an athlete.';
   target.textContent = side.textContent = placeholder;
   if (progress) progress.textContent = placeholder;
@@ -365,12 +373,45 @@ async function showAthlete(id, mode) {
     side.innerHTML = rows.length ? `<ul class="list">${rows.join('')}</ul>` : '<p>No results recorded.</p>';
   } catch (error) { if (target.isConnected) target.textContent = side.textContent = explain(error); }
 }
+function progressAnchor(documentUrl) {
+  return /^https:\/\/docs[.]google[.]com\/document\/d\/[A-Za-z0-9_-]+\/edit$/.test(documentUrl)
+    ? `<a href="${escape(documentUrl)}" class="button secondary" rel="noopener noreferrer" target="_blank">Open GRIT Progress Notes ↗</a>`
+    : '';
+}
+async function readProgressLink(id) {
+  return get(db.from('grit_training_documents').select('document_url,visible_to_linked').eq('athlete_id',id).maybeSingle());
+}
+async function showProgressLink(id, target) {
+  if (!target) return;
+  target.replaceChildren();
+  target.dataset.athlete = id;
+  if (!id) return;
+  try {
+    const result = await readProgressLink(id);
+    if (target.isConnected && target.dataset.athlete === id && result) target.innerHTML = progressAnchor(result.document_url);
+  } catch { if (target.isConnected && target.dataset.athlete === id) target.textContent = 'Progress link unavailable.'; }
+}
+function bindShare() {
+  listen('share-grit','click', async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title:'GRIT Athlete Training',url:shareUrl });
+        return;
+      }
+      await navigator.clipboard.writeText(shareUrl);
+      announce('GRIT link copied. Paste it into a message when you’re ready.');
+    } catch (error) {
+      if (error?.name !== 'AbortError') announce('Copy this link to share GRIT: ' + shareUrl);
+    }
+  });
+}
 function setRosterSelection(id) {
   $('view').querySelectorAll('[data-profile]').forEach(button =>
     button.setAttribute('aria-pressed', String(button.dataset.profile === id)));
 }
 function bindRoster() {
   const coach = user?.id;
+  bindShare();
   formAction('profile-form', async (data, form) => {
     const display_name = data.name.trim();
     if (!display_name) throw new Error('Enter a display name.');
@@ -390,9 +431,37 @@ function bindRoster() {
     fields.sport.value = item.sport || '';
     fields.goals.value = item.goals || '';
     $('profile-title').textContent = item.display_name;
+    const progressForm = $('progress-link-form');
+    progressForm.dataset.athlete = item.id;
+    progressForm.hidden = true;
+    progressForm.reset();
+    $('coach-progress-link').replaceChildren();
+    readProgressLink(item.id).then(link => {
+      if (!progressForm.isConnected || progressForm.dataset.athlete !== item.id) return;
+      if (link) {
+        progressForm.elements.document.value = link.document_url;
+        progressForm.elements.visible.checked = link.visible_to_linked;
+        $('coach-progress-link').innerHTML = progressAnchor(link.document_url);
+      }
+      progressForm.hidden = false;
+    }).catch(error => { if (progressForm.isConnected) announce(explain(error)); });
     fields.name.focus();
   }));
+  formAction('progress-link-form', async (data, form) => {
+    const id = form.dataset.athlete;
+    const documentUrl = data.document.trim();
+    if (!progressAnchor(documentUrl)) throw new Error('Use a Google Docs editing link ending in /edit.');
+    await get(db.from('grit_training_documents').upsert({
+      athlete_id:id, document_url:documentUrl, visible_to_linked:data.visible === 'on',
+    }));
+    if (form.isConnected && form.dataset.athlete === id) {
+      $('coach-progress-link').innerHTML = progressAnchor(documentUrl);
+      announce('Progress link settings saved. Google Docs permissions still apply.');
+    }
+  });
   listen('add-athlete', 'click', () => {
+    $('progress-link-form').dataset.athlete = '';
+    $('progress-link-form').hidden = true;
     const form = $('profile-form');
     form.reset();
     form.elements.id.value = '';
@@ -873,6 +942,8 @@ function bindLab() {
   });
 }
 function bindPortal() {
+  bindShare();
+  if (profiles.length === 1) $('portal-athlete').value = profiles[0].id;
   listen('portal-login','click', () => $('login').showModal());
   const show = () => { selected = $('portal-athlete')?.value || ''; showAthlete(selected, 'portal'); };
   listen('portal-athlete','change', show);
@@ -1017,4 +1088,4 @@ db.auth.onAuthStateChange((event, session) => {
   }, 0);
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=8').catch(() => {});

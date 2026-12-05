@@ -56,7 +56,9 @@ export function individualAppointments(events) {
     const marker = description.search(/\bGRIT\b/i);
     const next = description.slice(marker).replace(/<\/?(?:div|p)\b[^>]*>|<br\s*\/?>/gi,'\n')
       .split(/\r?\n/).map(part => part.trim()).filter(Boolean);
-    const doc = next[1]?.match(/https:\/\/docs\.google\.com\/document\/d\/[\w-]+(?:\/edit|\/view)?(?=[?\s"'<>]|$)/)?.[0];
+    const notesLine = next.find(line => /\bGRIT\s+Progress\s+Notes\b/i.test(line)) || next[1];
+    const documentId = notesLine?.match(/https:\/\/docs\.google\.com\/document\/d\/([\w-]+)(?=[/?\s"'<>]|$)/)?.[1];
+    const doc = documentId ? 'https://docs.google.com/document/d/' + documentId + '/edit' : '';
     const normalized = name.toLowerCase();
     if (!groups.has(normalized)) groups.set(normalized, { name, appointments:[], doc });
     const group = groups.get(normalized);

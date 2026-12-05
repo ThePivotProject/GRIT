@@ -376,3 +376,9 @@ button, .button, input, select, textarea, dialog, .page-title, .feature-heading,
 .choice-list button, .choice-check span, .build-questions fieldset, .tv .hero, video {
   border-radius: 0;
 }
+.share-logo { font-weight: 900; letter-spacing: -.07em; font-size: 1.22em; }
+.share-logo span { color: var(--orange); }
+#progress-link-form { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 15px; }
+.visibility-check { display: flex; align-items: center; }
+.visibility-check input { width: 20px; min-height: 20px; accent-color: #ff9a6c; }
+[id$="-progress-link"]:not(:empty) { margin-bottom: 10px; }
