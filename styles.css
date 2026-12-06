@@ -338,6 +338,14 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
 .score-item meter::-webkit-meter-bar { background: #11131a; border-color: #ffffff22; }
 .score-item meter::-webkit-meter-optimum-value { background: linear-gradient(90deg,#e46d39,#ffbc82); }
 .score-item meter::-moz-meter-bar { background: #ff9a6c; }
+.voice-score-control {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  margin: 12px 0 4px; padding: 13px 15px; border-left: 3px solid var(--orange);
+  background: linear-gradient(100deg,#322119,#17181e);
+}
+.voice-score-control strong, .voice-score-control small { display: block; }
+.voice-score-control small { margin-top: 3px; color: var(--muted); }
+.voice-score-control button[aria-pressed="true"] { background: #e85b31; color: #fff5ed; }
 
 /* Squared edges across the working interface and landing page. */
 button, .button, input, select, textarea, dialog, .page-title, .feature-heading,
@@ -594,6 +602,7 @@ body[data-page="roster"] .athlete-switcher {
 @media(max-width:600px) {
   .athlete-profile-hero { grid-template-columns: minmax(92px,30%) minmax(0,1fr); gap: 14px; }
   .session-athlete-card .list { columns: 1; }
+  .voice-score-control { align-items: stretch; flex-direction: column; }
 }
 
 /* Phone training flow: one clean canvas, clear steps, and fewer nested cards. */

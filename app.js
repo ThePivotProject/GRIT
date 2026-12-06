@@ -78,6 +78,8 @@ let calendarEvents = [];
 let videoUrl = '';
 let profilePhotoPreviewUrl = '';
 let recognition;
+let scoringRecognition;
+let scoringActive = false;
 let displayRead = { token: '', lastRequest: 0, state: null };
 let timer = { phase:'rest', ends_at:null, seconds:45, feedback:'none' };
 const dimensions = {
@@ -146,7 +148,8 @@ function roster() {
     ${shareButton} ${isCoach() ? '<button type="button" class="secondary" id="enroll-coach-pin">Set or reset my PIN</button>' : ''}
   </section>
   ${isCoach() ? `<section class="panel athlete-switcher"><div class="row"><label>Choose athlete<select id="roster-athlete"><option value="">Choose an athlete</option>${options}<option value="__new">+ Add athlete</option></select></label>
-    <a class="button secondary" id="roster-open-session" href="#session" ${current?'':'hidden'}>Open Session Floor</a></div>
+    <div class="actions"><a class="button" id="roster-create-workout" href="#program" ${current?'':'hidden'}>Create workout for this athlete</a>
+    <a class="button secondary" id="roster-open-session" href="#session" ${current?'':'hidden'}>Open Session Floor</a></div></div>
   </section>
   <section class="panel athlete-profile-card" id="athlete-profile-card"><div class="athlete-profile-hero">
     <div class="athlete-photo-wrap"><img id="athlete-photo-preview" alt="Athlete profile photo" hidden><span id="athlete-photo-placeholder" aria-hidden="true">GRIT</span></div>
@@ -360,6 +363,10 @@ function session() {
   </section>
   <section class="panel"><h2>Log a session</h2>
     <form id="score-form"><label>Athlete<select id="score-athlete" name="athlete" required>${athletes()}</select></label>
+    ${isCoach() ? `<div class="voice-score-control"><div><strong>Live voice scoring</strong><small>Voice cues update the selected athlete’s score; save the session to keep them.</small></div>
+      <button id="voice-score-toggle" class="secondary" type="button" aria-pressed="false">Start listening</button></div>
+      <p id="voice-score-status" class="field-help" role="status">Microphone is off. Start it only when you’re ready.</p>
+      <p class="field-help">“Let’s go” awards +1 Effort point each time heard. “Give a point” / “take a point” adjusts Effort by 1; “effort up/down,” “attitude up/down,” or “resilience up/down” adjusts that category by your configured step. Select one athlete first. Recognition can’t identify the speaker, so any detected voice can trigger the selected athlete’s points. Your browser may process audio through its speech service; GRIT saves score values when you save the session, not audio.</p>` : ''}
     <div id="grit-scores"></div>
     <div class="actions"><button class="secondary" id="dock-resilience" type="button">Deduct resilience</button></div>
     <p class="field-help">Coach adjustment after encouragement. Pain, safety concerns and needed breaks are never a reason to deduct.</p>
@@ -937,6 +944,7 @@ function bindRoster() {
     image.dataset.athlete = item?.id || '';
     void profilePhoto(item,image,$('athlete-photo-placeholder'));
     $('roster-open-session').hidden = !item;
+    $('roster-create-workout').hidden = !item;
     void showPrivateNotes(item?.id || '');
     loadRosterRecords(item?.id || '');
     void showNextSession(item?.id || '',$('roster-next'));
@@ -974,6 +982,11 @@ function bindRoster() {
   },true));
   listen('homework-clear','click',() => { $('homework-text').value = ''; $('homework-form').requestSubmit(); });
   listen('roster-athlete','change',event => editRosterProfile(event.target.value === '__new' ? '' : event.target.value));
+  listen('roster-create-workout','click',event => {
+    const athlete = coached().find(profile => profile.id === selected);
+    if (!athlete) { event.preventDefault(); return announce('Choose an athlete before building a workout.'); }
+    selected = athlete.id;
+  });
   editRosterProfile(coached().some(a=>a.id===selected) ? selected : coached()[0]?.id || '');
   listen('athlete-photo-preview','error',event => { event.currentTarget.hidden = true; $('athlete-photo-placeholder').hidden = false; });
   listen('profile-form','change',event=>{
@@ -1056,8 +1069,15 @@ function bindProgram() {
   });
   const showGoal = () => {
     selected = $('plan-athlete').value;
-    const goal = coached().find(a => a.id === selected)?.goals;
+    const profile = coached().find(a => a.id === selected);
+    const goal = profile?.goals;
     $('training-goal').textContent = goal ? 'Athlete goals · ' + goal : '';
+    if (profile) {
+      const sport = [...setup.elements.sport.options].find(option => option.value.toLowerCase() === (profile.sport || '').toLowerCase());
+      if (sport) setup.elements.sport.value = sport.value;
+      setup.elements.position.value = (profile.position || '').slice(0,80);
+      setup.elements.development.value = (profile.development_focus || profile.goals || '').slice(0,120);
+    }
   };
   showGoal();
   listen('plan-athlete', 'change', showGoal);
@@ -1466,6 +1486,102 @@ function bindSession() {
     $('dock-resilience').textContent = 'Deduct resilience −' + scoreScale.step;
   };
   paintScores();
+  const changeScore = (dimension, delta, message) => {
+    scores[dimension] = Math.max(0, Math.min(scoreScale.max, scores[dimension] + delta));
+    recordId = undefined;
+    paintScores();
+    $('voice-score-status').textContent = message;
+  };
+  const voiceToggle = $('voice-score-toggle');
+  const voiceStatus = $('voice-score-status');
+  const beginVoiceScoring = () => {
+    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Speech) {
+      voiceStatus.textContent = 'Live speech recognition is not available in this browser. Try a current version of Chrome or Safari.';
+      return;
+    }
+    if (!$('score-athlete').value) {
+      voiceStatus.textContent = 'Select the athlete who will receive voice-scored points first.';
+      return;
+    }
+    try {
+      const request = new Speech();
+      scoringRecognition = request;
+      scoringActive = true;
+      request.lang = 'en-US';
+      request.continuous = true;
+      request.interimResults = true;
+      voiceToggle.textContent = 'Stop listening';
+      voiceToggle.setAttribute('aria-pressed','true');
+      voiceStatus.textContent = 'Listening for score cues for ' + (coached().find(a=>a.id === $('score-athlete').value)?.display_name || 'the selected athlete') + '…';
+      request.onresult = event => {
+        if (!scoringActive || !voiceStatus.isConnected) return;
+        const heard = [];
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) heard.push(event.results[i][0].transcript.trim());
+        }
+        for (const transcript of heard) applyVoiceScoreCue(transcript);
+      };
+      request.onerror = event => {
+        if (!scoringActive || scoringRecognition !== request) return;
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          stopLiveVoiceScoring();
+          voiceStatus.textContent = 'Microphone access was blocked. Allow microphone access for this site in your browser settings, then try again.';
+        } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+          stopLiveVoiceScoring();
+          voiceStatus.textContent = 'Speech recognition stopped: ' + event.error + '. You can try starting it again.';
+        }
+      };
+      request.onend = () => {
+        if (!scoringActive || scoringRecognition !== request) return;
+        scoringRecognition = null;
+        // Some browsers stop after silence; restart while the coach has opted in.
+        setTimeout(() => { if (scoringActive && voiceStatus.isConnected) beginVoiceScoring(); }, 350);
+      };
+      request.start();
+    } catch (error) {
+      stopLiveVoiceScoring();
+      voiceStatus.textContent = 'Could not start speech recognition. Check microphone permissions and try again.';
+    }
+  };
+  const applyVoiceScoreCue = transcript => {
+    let remaining = transcript.toLowerCase().replace(/[’]/g,"'");
+    const letsGoCount = [...remaining.matchAll(/\blet'?s\s+go\b/g)].length;
+    const messages = [];
+    if (letsGoCount) {
+      changeScore('effort', letsGoCount, '“Let’s go” heard · +' + letsGoCount + ' Effort point' + (letsGoCount === 1 ? '' : 's') + '.');
+      messages.push('“Let’s go” +' + letsGoCount + ' Effort');
+      remaining = remaining.replace(/\blet'?s\s+go\b/g,' ');
+    }
+    const categoryCue = remaining.match(/\b(effort|attitude|resilience|grit)\s+(up|down)\b|\blevel\s+(up|down)(?:\s+(effort|attitude|resilience))?\b/);
+    if (categoryCue) {
+      const spokenCategory = categoryCue[1] || categoryCue[4] || 'effort';
+      const category = spokenCategory === 'grit' ? 'effort' : spokenCategory;
+      const direction = categoryCue[2] || categoryCue[3];
+      const delta = direction === 'up' ? scoreScale.step : -scoreScale.step;
+      changeScore(category,delta,category[0].toUpperCase()+category.slice(1)+' '+direction+' · '+(delta > 0 ? '+' : '−')+Math.abs(delta)+'.');
+      messages.push(category+' '+direction);
+    } else {
+      const up = remaining.match(/\b(?:give|add|award)(?:\s+(?:them|her|him))?\s+(\d+|a|an|one)\s+points?\b/);
+      const down = remaining.match(/\b(?:take|remove|deduct)(?:\s+(?:away|from\s+(?:them|her|him)))?\s+(\d+|a|an|one)\s+points?\b/);
+      const cue = up || down;
+      if (cue) {
+        const amount = /^\d+$/.test(cue[1]) ? Math.min(10,Number(cue[1])) : 1;
+        const delta = up ? amount : -amount;
+        changeScore('effort',delta,(delta > 0 ? '+' : '−')+Math.abs(delta)+' Effort point'+(amount === 1 ? '' : 's')+'.');
+        messages.push((delta > 0 ? '+' : '−')+amount+' Effort');
+      }
+    }
+    if (messages.length) voiceStatus.textContent = transcript + ' · ' + messages.join(' · ');
+  };
+  listen('voice-score-toggle','click',() => {
+    if (scoringActive) {
+      stopLiveVoiceScoring();
+      voiceToggle.textContent = 'Start listening';
+      voiceToggle.setAttribute('aria-pressed','false');
+      voiceStatus.textContent = 'Voice scoring is off. Review the score and save the session when ready.';
+    } else beginVoiceScoring();
+  });
   listen('grit-scores','click', event => {
     const { dimension, direction } = event.target.dataset;
     if (!Object.hasOwn(dimensions, dimension)) return;
@@ -1489,6 +1605,7 @@ function bindSession() {
     announce('Scoring scale applied to the next saved session.');
   });
   listen('score-athlete','change', () => {
+    stopLiveVoiceScoring();
     selected = $('score-athlete').value;
     scoreAthlete = selected;
     scores = startingScores(); recordId = undefined; $('notes').value = ''; paintScores();
@@ -1510,6 +1627,22 @@ function bindSession() {
     }
   });
   listen('dictate','click', event => dictateInto($('notes'), event.currentTarget));
+}
+function stopLiveVoiceScoring() {
+  scoringActive = false;
+  const request = scoringRecognition;
+  scoringRecognition = null;
+  if (request) {
+    request.onresult = request.onerror = request.onend = null;
+    try { request.stop(); } catch {}
+  }
+  const button = $('voice-score-toggle');
+  if (button) {
+    button.textContent = 'Start listening';
+    button.setAttribute('aria-pressed','false');
+  }
+  const status = $('voice-score-status');
+  if (status) status.textContent = 'Voice scoring is off.';
 }
 function dictateInto(field, button, onTranscript, replace = false) {
   if (recognition) { recognition.stop(); return; }
@@ -1858,6 +1991,7 @@ const views = { home, roster, program, session, library, anatomy:anatomyView, la
 const bindings = { home:() => listen('home-login','click', () => openCoachPin()), roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
   anatomy:bindAnatomy, lab:() => {}, portal:bindPortal, display:bindDisplay };
 function render() {
+  stopLiveVoiceScoring();
   const page = route();
   document.body.classList.toggle('tv', page === 'display');
   document.body.classList.toggle('landing', page === 'home');
@@ -1904,6 +2038,7 @@ setInterval(() => {
 
 window.addEventListener('hashchange', () => {
   announce();
+  stopLiveVoiceScoring();
   if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = ''; }
   if (profilePhotoPreviewUrl) { URL.revokeObjectURL(profilePhotoPreviewUrl); profilePhotoPreviewUrl = ''; }
   recognition?.abort();
@@ -2102,4 +2237,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=27').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=28').catch(() => {});
