@@ -397,11 +397,11 @@ function anatomyView() {
   return `<section class="feature-heading anatomy-heading anatomy-feature">
     <div class="eyebrow">GRIT PERFORMANCE</div>
     <h1 class="page-title">Performance <em>anatomy</em></h1>
-    <p>Understanding your body and how and why it works is the catalyst to keep you moving. It’s the catalyst to keep you playing.</p>
+    <p>Understanding how you move is your next best step.</p>
     <a href="#program">Build a workout →</a>
   </section>
-  <section class="panel movement-panel" aria-labelledby="movement-heading">
-    <div class="eyebrow">SPORT ANATOMY</div><h2 id="movement-heading">Choose a movement</h2>
+  <section class="panel movement-panel" aria-label="Sport anatomy">
+    <div class="eyebrow">SPORT ANATOMY</div>
     <div class="movement-selectors">
       <label>Sport<select id="anatomy-sport">${Object.entries(sportAnatomy).map(([id, sport]) =>
         `<option value="${id}">${escape(sport.title)}</option>`).join('')}</select></label>
@@ -2237,4 +2237,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=28').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=29').catch(() => {});

@@ -374,8 +374,8 @@ body::after {
   background-size: 48px 48px;
 }
 .layout { position: relative; z-index: 1; }
-.anatomy-layout { display: grid; grid-template-columns: minmax(240px,.9fr) minmax(0,1fr); gap: 20px; align-items: start; }
-.athlete-map { position: relative; width: min(100%,350px); margin: 12px auto 0; border: 1px solid var(--line); }
+.anatomy-layout { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.9fr); gap: 20px; align-items: start; }
+.athlete-map { position: relative; width: min(100%,520px); margin: 12px auto 0; border: 1px solid var(--line); }
 .athlete-map img { width: 100%; height: auto; display: block; }
 .muscle-point {
   position: absolute; left: var(--point-x); top: var(--point-y); transform: translate(-50%,-50%);
@@ -465,9 +465,9 @@ body::after {
     z-index: -1;
     pointer-events: none;
     background-color: var(--canvas);
-    background-image: linear-gradient(180deg,#10131912 0%,#10131922 38%,#101319a8 78%,var(--canvas) 100%),var(--stadium-art);
-    background-size: 100% 100%,cover;
-    background-position: center,center 24%;
+    background-image: linear-gradient(180deg,#10131910 0%,#10131912 42%,#10131978 78%,var(--canvas) 100%),var(--stadium-art);
+    background-size: 100% 100%,100% auto;
+    background-position: center,center 92px;
     background-repeat: no-repeat;
   }
   body::after { position: fixed; }
