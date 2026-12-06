@@ -539,6 +539,11 @@ body::after {
 .workout-focus figure span { position: absolute; transform: translate(-50%,-50%); }
 .movement-why { font-size: .9rem; margin: 6px 0 12px; }
 .movement-why strong { color: #ffc29e; margin-right: 4px; }
+.injury-review-gate { margin: 16px 0; padding: 15px; border-left: 3px solid var(--orange); background: #252019; }
+.injury-review-gate small { display: block; color: var(--muted); margin-top: 7px; }
+.lab-coming-soon { display: grid; justify-items: start; gap: 12px; min-height: 260px; align-content: center;
+  background: linear-gradient(120deg,#24232be8,#141821f0); }
+.lab-coming-soon p { max-width: 58ch; }
 
 /* Keep the condensed brand type, with a calmer reading rhythm across the app. */
 .page-title, .feature-heading h1 { font-weight: 740; letter-spacing: -.04em; }
@@ -607,4 +612,65 @@ body[data-page="roster"] .athlete-switcher {
 @media(max-width:600px) {
   .athlete-profile-hero { grid-template-columns: minmax(92px,30%) minmax(0,1fr); gap: 14px; }
   .session-athlete-card .list { columns: 1; }
+}
+
+/* Phone training flow: one clean canvas, clear steps, and fewer nested cards. */
+@media(max-width:700px) {
+  body[data-page="program"]::before { background: var(--canvas); }
+  body[data-page="program"] .bg-athlete-layer { display: none; }
+  body[data-page="program"] main { padding-inline: 16px; }
+  body[data-page="program"] .feature-heading {
+    padding: 20px 0 17px; margin: 0; border: 0; border-bottom: 1px solid var(--line);
+    border-radius: 0; box-shadow: none; background: transparent;
+  }
+  body[data-page="program"] .feature-heading h1 { font-size: clamp(2.75rem,12vw,4rem); }
+  body[data-page="program"] .program-grid { display: block; margin: 0; }
+  body[data-page="program"] .build-panel,
+  body[data-page="program"] #workout-review,
+  body[data-page="program"] .home-builder {
+    padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent;
+  }
+  body[data-page="program"] .build-panel > h2 { margin: 17px 0 0; font: 800 1.7rem/1.05 var(--athletic); }
+  body[data-page="program"] .brief-entry {
+    margin: 14px 0 0; padding: 17px 0; border: 0; border-bottom: 1px solid var(--line);
+    background: transparent;
+  }
+  body[data-page="program"] .brief-entry .eyebrow { margin-bottom: 10px; }
+  body[data-page="program"] .brief-entry textarea { min-height: 82px; }
+  body[data-page="program"] .brief-entry .actions { display: grid; grid-template-columns: 1fr 1fr; }
+  body[data-page="program"] .brief-entry .actions button { width: 100%; min-height: 46px; padding-inline: 8px; }
+  body[data-page="program"] .build-questions { gap: 0; margin: 0; }
+  body[data-page="program"] .build-questions fieldset {
+    padding: 18px 0; margin: 0; border: 0; border-bottom: 1px solid var(--line);
+    border-radius: 0; background: transparent;
+  }
+  body[data-page="program"] .build-questions legend { font-size: 1.55rem; }
+  body[data-page="program"] .build-questions .field-help { margin: 6px 0 10px; }
+  body[data-page="program"] .choice-list { gap: 7px; }
+  body[data-page="program"] .choice-list button,
+  body[data-page="program"] .choice-check span { min-height: 40px; padding: 7px 11px; border-radius: 2px; }
+  body[data-page="program"] .injury-notes-label { margin: 10px 0 0; }
+  body[data-page="program"] .program-fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 11px; }
+  body[data-page="program"] #plan-form > .program-fields { padding: 8px 0 13px; }
+  body[data-page="program"] #training-goal { grid-column: 1 / -1; }
+  body[data-page="program"] .program-settings {
+    margin: 0; padding: 14px 0; border: 0; border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line); border-radius: 0; background: transparent;
+  }
+  body[data-page="program"] .program-settings .program-fields { padding-top: 8px; }
+  body[data-page="program"] #plan-form > .actions { display: grid; grid-template-columns: 1fr 1fr; margin: 17px 0; }
+  body[data-page="program"] #plan-form > .actions button { min-height: 54px; padding-inline: 9px; }
+  body[data-page="program"] .home-builder { margin: 24px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  body[data-page="program"] .home-builder > summary { display: grid; gap: 4px; padding: 16px 0; }
+  body[data-page="program"] .home-builder > summary strong { font: 800 1.5rem var(--athletic); }
+  body[data-page="program"] .home-builder > summary span:last-child { color: var(--muted); font-size: .9rem; }
+  body[data-page="program"] .home-builder[open] form { padding: 0 0 16px; }
+  body[data-page="program"] #workout-review { margin-top: 24px; border-top: 1px solid var(--line); }
+  body[data-page="program"] #workout-review > .row { align-items: start; gap: 12px; padding: 18px 0 6px; }
+  body[data-page="program"] #workout-review > .row .actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  body[data-page="program"] #workout-review > .row .actions button { min-height: 46px; padding-inline: 8px; }
+  body[data-page="program"] .workout-card { margin: 12px 0; padding: 14px 0; border: 0; border-top: 1px solid var(--line); background: transparent; }
+  body[data-page="program"] .exercise-edit { padding: 14px 0; border: 0; border-top: 1px solid var(--line); background: transparent; }
+  body[data-page="program"] .exercise-prescription { grid-template-columns: 1fr 1.4fr 1fr; }
+  body[data-page="program"] .injury-review-gate { padding: 13px; }
 }

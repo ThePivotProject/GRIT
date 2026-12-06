@@ -55,7 +55,7 @@ const today = (offset = 0) => {
   return date.toISOString().slice(0,10);
 };
 const names = { home:'Home', roster:'Athlete roster', program:'GRIT Training', session:'Session floor',
-  library:'Exercise library', anatomy:'GRIT Anatomy', lab:'Performance Metrics', portal:'Family portal', display:'Gym display' };
+  library:'Exercise library', anatomy:'GRIT Anatomy', lab:'Performance Lab', portal:'Family portal', display:'Gym display' };
 const route = () => {
   const name = location.hash.slice(1).split('/')[0];
   return Object.hasOwn(names, name) ? name : 'home';
@@ -208,7 +208,7 @@ const planRows = (items, allowTimer = false) => {
 function program() {
   return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('GRIT Training', 'Build a session for today or plan a full training block.')}<a href="#anatomy">Explore Performance Anatomy →</a></section>
-  <div class="grid program-grid"><section class="panel build-panel"><h2>Workout setup</h2>
+  <div class="grid program-grid"><section class="panel build-panel"><h2>Build your next session</h2>
   ${isCoach() ? `<form id="voice-note-form" class="brief-panel" hidden>
     <h3>Private progress note</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
     <label>Note<textarea name="note" required maxlength="4000"></textarea></label>
@@ -218,11 +218,12 @@ function program() {
     <h3>Review invoice draft</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
     ${invoiceFields()}<button>Save invoice draft</button></form>` : ''}
   <form id="plan-form">
-    <section class="brief-panel"><h3>Workout brief</h3><label>Describe your workout<textarea id="workout-brief" maxlength="1000" placeholder="30-minute workout tomorrow. Core, rotation and leg drive."></textarea></label>
+    <input type="hidden" name="intensity" value="moderate">
+    <div class="brief-entry"><div class="eyebrow">START WITH A BRIEF</div><label>Describe your workout<textarea id="workout-brief" maxlength="1000" placeholder="30-minute workout tomorrow. Core, rotation and leg drive."></textarea></label>
     <div class="actions"><button id="dictate-brief" type="button" class="secondary">Dictate brief</button>
     <button id="apply-brief" type="button" class="secondary">Apply brief</button>
     <button id="generate-brief" type="button">Build from brief</button><button id="view-workout-draft" type="button" class="secondary" ${preview.length ? '' : 'hidden'}>View draft</button></div>
-    <p class="field-help">On iPad, tap the field and use the microphone on the keyboard. Review the settings after applying the brief.</p></section>
+    <p class="field-help">Review the settings after applying the brief.</p></div>
     <div class="build-questions">
       <fieldset><legend>What’s your focus?</legend>
         <select name="focus" hidden aria-label="Training focus">${Object.entries(workoutFocus).map(([key,label]) =>
@@ -230,14 +231,9 @@ function program() {
         <div class="choice-list">${Object.entries(workoutFocus).map(([key,label]) =>
           `<button type="button" class="secondary" data-choice="focus" data-value="${key}" aria-pressed="${key === 'strength'}">${escape(label)}</button>`).join('')}</div>
       </fieldset>
-      <fieldset><legend>Which muscles need attention?</legend><p class="field-help">Choose up to two for optional accessory work.</p>
-        <div class="choice-list">${['core','glutes','quads','hamstrings','calves','adductors','hipflexors','back','delts','cuff','serratus'].map(key =>
-          `<label class="choice-check"><input type="checkbox" name="groups" value="${key}"><span>${escape(muscles[key][0])}</span></label>`).join('')}</div>
-      </fieldset>
-      <fieldset><legend>How hard should it be?</legend>
-        <select name="intensity" hidden aria-label="Intensity"><option value="low">Technique</option><option value="moderate" selected>Moderate</option><option value="power">High intent</option></select>
-        <div class="choice-list">${[['low','Technique'],['moderate','Moderate'],['power','High intent']].map(([value,label]) =>
-          `<button type="button" class="secondary" data-choice="intensity" data-value="${value}" aria-pressed="${value === 'moderate'}">${label}</button>`).join('')}</div>
+      <fieldset class="injury-question"><legend>Any injuries to consider?</legend>
+        <p class="field-help">Note restrictions, discomfort, or movements to work around. Leave blank if none.</p>
+        <label class="injury-notes-label">Coach note<textarea id="injury-notes" name="injuryNotes" maxlength="500" rows="2" placeholder="Optional training considerations"></textarea></label>
       </fieldset>
     </div>
 
@@ -247,10 +243,10 @@ function program() {
     <label>First session<input name="start" type="date" required value="${today()}"></label>
     <label>Start time <input name="time" type="time"></label>
     <label>Single-session length<select name="minutes"><option value="20">20 minutes</option><option value="25">25 minutes</option><option value="30" selected>30 minutes</option></select></label>
-    <label class="visibility-check"><input name="backFriendly" type="checkbox"> Back-friendly options</label>
     <label>Weeks<select name="weeks">${[2,3,4,5,6].map(n => `<option>${n}</option>`).join('')}</select></label>
     <label>Sessions per week<select name="frequency"><option>1</option><option selected>2</option><option>3</option></select></label>
     </div><details class="program-settings"><summary>Athlete and training settings</summary><div class="program-fields">
+      <label class="visibility-check"><input name="backFriendly" type="checkbox"> Back-friendly options</label>
       <label>Sport<select name="sport"><option>Diamond sports</option><option>Softball</option><option>Baseball</option><option>Football</option><option>Track</option><option>Multi-sport</option></select></label>
       <label>Position or event<input name="position" maxlength="80" placeholder="Catcher, outfield, 100 m"></label>
       <label>Age<input name="age" type="number" min="11" max="17" value="14" required></label>
@@ -266,16 +262,17 @@ function program() {
     </div></details>
     <div class="actions"><button name="mode" value="block">Generate block</button><button class="secondary" name="mode" value="single">Generate one workout</button></div>
   </form></section>
-  <section class="panel"><h2>At-home workout</h2><form id="home-form">
+  <details class="panel home-builder"><summary><span class="eyebrow">OPTIONAL ADD-ON</span><strong>At-home workout</strong><span>Coach-assigned training comes first.</span></summary><form id="home-form">
     <p>Follow coach-assigned training first. Add home work only on a day your coach has cleared.</p>
     <label>Training focus<select name="focus">${options}</select></label>
     <label>Recovery and workload<select name="readiness"><option value="low">Heavy training, low recovery, or unsure</option><option value="ready">Recovered and cleared for additional training</option></select></label>
     <label>Movements your coach has taught and cleared<select name="cleared" multiple size="5">${exercises.filter(item => item.home).map(item =>
       `<option>${escape(item.name)}</option>`).join('')}</select></label>
     <button>Generate workout</button></form>
-    <div id="home-result"></div></section></div>
+    <div id="home-result"></div></details></div>
   <section class="panel" id="workout-review"><div class="row"><h2>Workout preview</h2><div class="actions"><button id="print-plan" class="secondary" ${preview.length ? '' : 'disabled'}>Print workout</button><button id="publish-plan" ${isCoach() && preview.length && planOwner ? '' : 'disabled'}>Assign to athlete</button></div></div>
   <p id="plan-for">${planOwner ? 'Assign to ' + escape(coached().find(a => a.id === planOwner)?.display_name || '') : 'Generate and print a workout without signing in. Select an athlete before generating to assign it.'}</p>
+  <section id="injury-review-gate" class="injury-review-gate" hidden><div class="eyebrow">COACH REVIEW</div><p id="injury-review-text"></p><label class="visibility-check"><input id="confirm-injury-review" type="checkbox"> I reviewed this draft against the athlete’s restrictions.</label><small>The note stays on this device and is not shared with the athlete or family.</small></section>
   <div id="plan-preview">${preview.length ? editablePlan() : '<p>Generate a block to review and adjust the sessions here.</p>'}</div></section>`;
 }
 const workoutPicker = [...coachExercises,...addedCore];
@@ -413,66 +410,13 @@ function anatomyView() {
   </section>`;
 }
 function lab() {
-  return heading('Performance Metrics') + `<section class="panel jump-photo-panel">
-    <div class="eyebrow">JUMP TESTING</div><h2>Measure a jump from a photo</h2>
-    <div class="program-fields">
-      <label>Jump test<select id="jump-photo-kind"><option value="vertical">Vertical jump</option><option value="broad">Standing broad jump</option></select></label>
-      <label>Known distance between red markers (in)<input id="jump-reference" type="number" min="1" step="any" value="24"></label>
-    </div>
-    <p id="jump-photo-targets"></p>
-    <p>Place two bright red stickers a known distance apart on the same surface, along the jump’s measurement axis. Keep the four markers in frame and avoid an angled shot.</p>
-    <label>Take or choose jump photo<input id="jump-photo-file" type="file" accept="image/*"></label>
-    <div id="jump-photo-editor" hidden>
-      <canvas id="jump-photo-canvas" tabindex="0" aria-label="Jump photo with measurement markers"></canvas>
-      <div class="program-fields"><label>Point to adjust<select id="jump-point">
-      <option value="0">1 · Red reference</option><option value="1">2 · Red reference</option>
-      <option value="2">3 · Green jump mark</option><option value="3">4 · Green jump mark</option></select></label></div>
-      <p class="field-help">Tap the photo to correct the selected marker. With a keyboard, use Enter and the arrow keys.</p>
-      <div class="actions"><button id="jump-photo-detect" type="button" class="secondary">Detect markers again</button>
-        <button id="jump-photo-reset" type="button" class="secondary">Place markers manually</button></div>
-    </div>
-    <output id="jump-photo-result" aria-live="polite"></output>
-    <button id="jump-photo-use" type="button" disabled>Use this measurement</button>
-    <p class="field-help">Photos stay on this device. The estimate relies on the markers and camera angle.</p>
-  </section><div class="grid"><section class="panel"><h2>Slow-motion review</h2>
-    <label>Open a local video<input id="clip" type="file" accept="video/*"></label>
-    <video id="video" controls playsinline preload="metadata"></video>
-    <label>Playback speed<select id="rate"><option value="0.25">¼×</option><option value="0.5" selected>½×</option><option value="1">1×</option></select></label>
-    <details><summary>Frame review options</summary><div class="actions"><button id="frame-back" class="secondary">−1 frame</button><button id="frame-forward" class="secondary">+1 frame</button></div>
-    <p class="field-help">Set the playback FPS under Manual measurement.</p></details><p class="field-help">Footage stays on this device.</p>
-    <form id="motion-form" class="motion-form"><h3>Auto-measure from video</h3>
-      <label>Video test<select name="test">${Object.entries(motionTests).map(([key,test]) =>
-        `<option value="${key}">${escape(test.name)}</option>`).join('')}</select></label>
-      <p id="motion-target"></p>
-      <p>Use a steady side view. Place two red markers a known distance apart in the same plane as the green point. Show the point passing both gates during one attempt.</p>
-      <div class="program-fields">
-        <label>Distance between gates<input name="inches" type="number" min="0.1" step="any" value="24" required></label>
-        <label>Distance unit<select name="calibration_unit"><option value="in">Inches</option><option value="cm">Centimeters</option></select></label>
-        <label>Footage timing<select name="multiplier"><option value="1">Original or real-time export</option>
-          <option value=".5">Export slowed to ½ speed</option><option value=".25">Export slowed to ¼ speed</option>
-          <option value=".125">Export slowed to ⅛ speed</option></select></label>
-      </div>
-      <p class="field-help">Upload one attempt, up to 8 seconds. GRIT finds the gate crossings in the clip. Choose the footage timing if your export was slowed.</p>
-      <details id="motion-options"><summary>Clip options</summary><div class="program-fields">
-        <label>Start in clip (s)<input name="start" type="number" min="0" step=".01" placeholder="Beginning"></label>
-        <label>End in clip (s)<input name="end" type="number" min=".05" step=".01" placeholder="End of clip"></label>
-      </div></details>
-      <div class="actions"><button id="motion-run">Measure clip</button><button id="motion-stop" class="secondary" type="button" disabled>Stop</button>
-        <button id="motion-use" type="button" class="secondary" disabled>Use this measurement</button></div>
-      <output id="motion-result" aria-live="polite"></output>
-    </form></section>
-    <section class="panel"><h2>Record results</h2><details><summary>Manual measurement</summary><p>Enter the recording’s original frame rate, the number of elapsed frames and distance measured in the same plane as the movement.</p>
-    <form id="measure-form">
-    <label>Performance test<select name="kind"><option value="speed">Video average speed</option><option value="vertical">Vertical jump (measured rise)</option><option value="broad">Standing broad jump</option>
-      <option value="swing">Swing segment average speed</option><option value="medball">Medicine ball segment average speed</option>
-      <option value="first">First-step segment average speed</option></select></label>
-    <label>Recording FPS<input id="fps" name="fps" type="number" min=".01" step="any" required value="240"></label>
-    <label>Elapsed frames<input name="frames" type="number" min="1" step="1" required></label>
-    <label>Travel in inches<input name="distance" type="number" min=".001" step="any" required></label>
-    <button id="calculate">Calculate average speed</button></form></details><output id="result" aria-live="polite"></output>
-    ${coached().length ? `<form id="metric-form"><label>Athlete<select name="athlete" required>${athletes()}</select></label>
-    <label>Test name<input name="test" value="Video average speed" maxlength="100" required></label>
-    <button id="save-metric" disabled>Save measurement</button></form>` : ''}</section></div>`;
+  return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
+    ${heading('Performance Lab', 'Video first. Clear, useful measurements.')}</section>
+    <section class="panel lab-coming-soon"><div class="eyebrow">COMING SOON</div>
+      <h2>A better way to review performance.</h2>
+      <p>The video workflow is being rebuilt around importing a clip and making each measurement clear. Jump photos and manual measurement tools are temporarily offline.</p>
+      <a class="button secondary" href="#program">Back to GRIT Training</a>
+    </section>`;
 }
 function portal() {
   return heading('Family portal', 'View training and performance measurements for profiles linked to your account.') + `
@@ -1047,12 +991,20 @@ function bindProgram() {
     setup.elements[choice.dataset.choice].value = choice.dataset.value;
     paintChoices();
   });
-  listen('plan-form','change', event => {
-    if (event.target.name !== 'groups') return;
-    if (new FormData(setup).getAll('groups').length > 2) {
-      event.target.checked = false;
-      announce('Choose up to two muscle groups.');
-    }
+  let injuryReviewRequired = false;
+  const updateAssignment = () => {
+    $('publish-plan').disabled = !isCoach() || !planOwner ||
+      (injuryReviewRequired && !$('confirm-injury-review').checked);
+  };
+  listen('confirm-injury-review','change',updateAssignment);
+  listen('injury-notes','input', () => {
+    if (!preview.length) return;
+    const note = $('injury-notes').value.trim();
+    $('injury-review-text').textContent = note;
+    $('confirm-injury-review').checked = false;
+    injuryReviewRequired = Boolean(note);
+    $('injury-review-gate').hidden = !injuryReviewRequired;
+    updateAssignment();
   });
   const showGoal = () => {
     selected = $('plan-athlete').value;
@@ -1083,7 +1035,6 @@ function bindProgram() {
       $('plan-athlete').value = timed.athlete;
       showGoal();
     }
-    if (timed.core) setup.querySelector('input[name=groups][value=core]').checked = true;
     if (timed.focus) setup.elements.focus.value = timed.focus;
     if (timed.rotation) setup.elements.focus.value = 'rotation';
     else if (timed.drive) setup.elements.focus.value = 'legdrive';
@@ -1164,18 +1115,22 @@ function bindProgram() {
     const profile = coached().find(item => item.id === data.athlete);
     const goal = profile?.goals || '';
     const brief = timedBrief($('workout-brief').value);
-    const groups = new FormData(form).getAll('groups');
+    const injuryNotes = String(data.injuryNotes || '').trim();
     const settings = { ...data, weeks:+data.weeks, frequency:+data.frequency, age:+data.age, sets:+data.sets,
-      minutes:+data.minutes, backFriendly:data.backFriendly === 'on' || brief.caution, rotation:brief.rotation || data.focus === 'rotation',
-      core:brief.core || groups.includes('core'), drive:brief.drive, reps:+data.reps, speedReps:+data.speedReps,
-      development:data.development || goal, groups, seed:crypto.getRandomValues(new Uint32Array(1))[0] % 1000000,
+      minutes:+data.minutes, backFriendly:data.backFriendly === 'on' || brief.caution || /\b(back|lumbar)\b/i.test(injuryNotes), rotation:brief.rotation || data.focus === 'rotation',
+      core:brief.core, drive:brief.drive, reps:+data.reps, speedReps:+data.speedReps,
+      development:data.development || goal, groups:[], seed:crypto.getRandomValues(new Uint32Array(1))[0] % 1000000,
       position:data.position || profile?.position || '', sport:brief.sport || data.sport };
     if (brief.pain) throw new Error('The brief mentions pain or injury. Review readiness with the appropriate professional before prescribing. Edit the brief after review.');
     preview = data.mode === 'single' ? [makeTimedWorkout(settings,data.start)] : makePlan(settings);
     planOwner = data.athlete;
     $('print-plan').disabled = false;
     $('plan-preview').innerHTML = (preview[0]?.brief ? `<p class="field-help">${escape(preview[0].brief)}</p>` : '') + editablePlan();
-    $('publish-plan').disabled = !isCoach() || !planOwner;
+    injuryReviewRequired = Boolean(injuryNotes);
+    $('injury-review-gate').hidden = !injuryReviewRequired;
+    $('injury-review-text').textContent = injuryNotes;
+    $('confirm-injury-review').checked = false;
+    updateAssignment();
     $('plan-for').textContent = planOwner ? 'Assign to ' + coached().find(a => a.id === planOwner)?.display_name :
       'Generate and print a workout without signing in. Select an athlete before generating to assign it.';
     announce(preview.length === 1 ? 'Workout generated.' : preview.length + ' sessions generated.');
@@ -1852,7 +1807,7 @@ channel?.addEventListener('message', ({ data }) => {
 });
 const views = { home, roster, program, session, library, anatomy:anatomyView, lab, portal, display };
 const bindings = { home:() => listen('home-login','click', () => openCoachPin()), roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
-  anatomy:bindAnatomy, lab:bindLab, portal:bindPortal, display:bindDisplay };
+  anatomy:bindAnatomy, lab:() => {}, portal:bindPortal, display:bindDisplay };
 function render() {
   const page = route();
   document.body.classList.toggle('tv', page === 'display');
@@ -2098,4 +2053,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=24').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=26').catch(() => {});
