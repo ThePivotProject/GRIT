@@ -1,7 +1,7 @@
-const cacheName = 'grit-shell-v27';
-const shell = ['./styles.css?v=26', './app.js?v=26','./family-records.js?v=21', './training.js?v=20','./workout-focus.js?v=19','./appointments.js?v=18','./private-dictation.js?v=18','./timed-workout.js?v=20', './coach-exercises.js?v=7', './anatomy.js?v=16', './jump-photo.js?v=11','./motion-test.js?v=21', './sports-anatomy.js?v=16',
+const cacheName = 'grit-shell-v28';
+const shell = ['./styles.css?v=27', './app.js?v=26','./family-records.js?v=21', './training.js?v=20','./workout-focus.js?v=19','./appointments.js?v=18','./private-dictation.js?v=18','./timed-workout.js?v=20', './coach-exercises.js?v=7', './anatomy.js?v=16', './jump-photo.js?v=11','./motion-test.js?v=21', './sports-anatomy.js?v=16',
   './calendar.js', './config.js', './vendor/supabase.js', './fonts/barlow-condensed.woff2', './fonts/dm-sans.woff2', './fonts/instrument-serif-italic.woff2',
-  './images/grit-collage-updated.webp','./images/baseball-hitter-cutout.webp','./images/grit-collage-muted.webp','./images/athlete-front.webp','./images/athlete-back.webp',
+  './images/grit-stadium-clear-center.webp','./images/center-athlete-landmine.webp','./images/grit-collage-updated.webp','./images/baseball-hitter-cutout.webp','./images/grit-collage-muted.webp','./images/athlete-front.webp','./images/athlete-back.webp',
   './images/stances/pitching.webp','./images/stances/softball-pitching-mid.webp','./images/stances/hitting.webp','./images/stances/catching.webp','./images/stances/fielding.webp',
   './icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./manifest.webmanifest'];
 const allowed = new Set(shell.map(path => new URL(path, self.registration.scope).href));
