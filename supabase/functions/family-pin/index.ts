@@ -28,16 +28,20 @@ Deno.serve(async req => {
     if (raw.length > 2048) return respond({state:'invalid'},400);
     const input = JSON.parse(raw);
     const {action} = input;
-    if (action === 'issue') {
+    if (action === 'issue' || action === 'issue-coach') {
       const jwt = req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
       if (!jwt) return respond({state:'unauthorized'},401);
       const {data:{user:coach},error:authError} = await admin.auth.getUser(jwt);
       if (authError || coach?.app_metadata.role !== 'coach') return respond({state:'unauthorized'},403);
+      const token = hex(crypto.getRandomValues(new Uint8Array(32)));
+      if (action === 'issue-coach') {
+        const {error} = await admin.rpc('grit_enroll_coach_pin',{coach:coach.id,digest:await hash(token)});
+        return error ? respond({state:'unavailable'},503) : respond({state:'issued',token});
+      }
       if (typeof input.athlete !== 'string' || !uuid.test(input.athlete)) return respond({state:'invalid'},400);
       const {data:profile,error:lookupError} = await admin.from('grit_athletes').select('id')
         .eq('id',input.athlete).eq('coach_id',coach.id).maybeSingle();
       if (lookupError || !profile) return respond({state:'unauthorized'},403);
-      const token = hex(crypto.getRandomValues(new Uint8Array(32)));
       const email = hex(crypto.getRandomValues(new Uint8Array(16))) + '@family.grit.invalid';
       const password = await proofFor('auth:' + email);
       const {data:{user:member},error:createError} = await admin.auth.admin.createUser({
@@ -55,23 +59,34 @@ Deno.serve(async req => {
       return respond({state:'issued',token});
     }
     const {token,pin,confirm} = input;
+    const coachAccess = input.scope === 'coach';
+    const pinPattern = coachAccess ? /^\d{6}$/ : /^\d{4}$/;
+    const pinScope = coachAccess ? 'coach-pin:' : 'pin:';
     if (!['status','setup','login'].includes(action) || typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
       return respond({state:'invalid'},400);
     }
-    if (action !== 'status' && (typeof pin !== 'string' || !/^\d{4}$/.test(pin) || (action === 'setup' && pin !== confirm))) {
+    if (action !== 'status' && (typeof pin !== 'string' || !pinPattern.test(pin) || (action === 'setup' && pin !== confirm))) {
       return respond({state:'format'},400);
     }
-    const {data,error} = await admin.rpc('grit_verify_family_pin',{
-      digest:await hash(token),operation:action,proof:action === 'status' ? null : await proofFor('pin:' + token + ':' + pin),
+    const {data,error} = await admin.rpc(coachAccess ? 'grit_verify_coach_pin' : 'grit_verify_family_pin',{
+      digest:await hash(token),operation:action,proof:action === 'status' ? null : await proofFor(pinScope + token + ':' + pin),
     });
     if (error || !data) return respond({state:'unavailable'},503);
     if (data.state !== 'verified') return respond({state:data.state});
     const {data:{user:member}} = await admin.auth.admin.getUserById(data.member);
-    if (!member?.email || !member.app_metadata.grit_pin_family) return respond({state:'invalid'});
+    const verifiedRole = coachAccess ? member?.app_metadata.role === 'coach' : member?.app_metadata.grit_pin_family === true;
+    if (!member?.email || !verifiedRole) return respond({state:'invalid'});
     const verifier = createClient(url,publicKey,clientOptions);
-    const {data:{session},error:loginError} = await verifier.auth.signInWithPassword({
-      email:member.email,password:await proofFor('auth:' + member.email),
-    });
+    const signIn = async () => {
+      if (!coachAccess) return verifier.auth.signInWithPassword({
+        email:member.email,password:await proofFor('auth:' + member.email),
+      });
+      // Generate an internal single-use token and redeem it here. No email is sent.
+      const {data:link,error:linkError} = await admin.auth.admin.generateLink({type:'magiclink',email:member.email!});
+      if (linkError || !link.properties?.hashed_token) throw new Error('Could not create a coach session');
+      return verifier.auth.verifyOtp({token_hash:link.properties.hashed_token,type:'email'});
+    };
+    const {data:{session},error:loginError} = await signIn();
     if (loginError || !session) return respond({state:'unavailable'},503);
     return respond({state:'verified',access_token:session.access_token,refresh_token:session.refresh_token});
   } catch { return respond({state:'unavailable'},503); }

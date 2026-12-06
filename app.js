@@ -40,10 +40,8 @@ const authStorage = {
     safeStorage('localStorage','removeItem',key);
   },
 };
-let offerPassword = new URLSearchParams(location.hash.slice(1)).has('access_token');
-
 const db = window.supabase.createClient(url, key, {
-  auth: { storage:authStorage, storageKey:authSessionKey, flowType:'implicit', autoRefreshToken:true },
+  auth: { storage:authStorage, storageKey:authSessionKey, flowType:'implicit', detectSessionInUrl:false, autoRefreshToken:true },
   global: { fetch: (input, options) => fetch(input, { ...options, cache: 'no-store' }) },
 });
 const $ = (id) => document.getElementById(id);
@@ -56,7 +54,7 @@ const today = (offset = 0) => {
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
   return date.toISOString().slice(0,10);
 };
-const names = { home:'Command center', roster:'Athlete roster', program:'GRIT Training', session:'Session floor',
+const names = { home:'Home', roster:'Athlete roster', program:'GRIT Training', session:'Session floor',
   library:'Exercise library', anatomy:'Performance anatomy', lab:'Performance Metrics', portal:'Family portal', display:'Gym display' };
 const route = () => {
   const name = location.hash.slice(1).split('/')[0];
@@ -97,7 +95,6 @@ const channel = 'BroadcastChannel' in window ? new BroadcastChannel('grit-timer'
 const isCoach = () => user?.app_metadata?.role === 'coach';
 const coached = () => isCoach() ? profiles.filter(profile => profile.coach_id === user.id) : [];
 const shareUrl = 'https://thepivotproject.github.io/GRIT/';
-const passwordButton = () => user ? '<button class="secondary" type="button" data-open-password>Set password</button>' : '';
 const shareButton = '<button id="share-grit" class="secondary" type="button"><strong class="share-logo" aria-hidden="true">GRIT<span>.</span></strong> Share link</button>';
 const options = '<option value="strength">Strength</option><option value="speed">Speed and power</option><option value="movement">Movement quality</option><option value="rotation">Rotational power</option>';
 const heading = (title, text = '') => `<h1 class="page-title">${title}</h1>${text ? `<p>${text}</p>` : ''}`;
@@ -110,7 +107,10 @@ function home() {
   return `<section class="performance-hero">
     <h1><span class="grit-wordmark">GRIT<span>.</span></span>
       <span class="brand-line"><span>WE ARE</span> BOLD. BUILT. <em class="brand-amp">&amp;</em> BECOMING.</span></h1>
-    <p class="hero-motto">Discipline over motivation.</p>
+    <figure class="hero-quote">
+      <blockquote class="hero-motto">“To give anything less than your best is to sacrifice the gift.”</blockquote>
+      <figcaption>Steve Prefontaine</figcaption>
+    </figure>
     <div class="actions">${user ? '<a class="button" href="#session">Open session floor</a>' :
       '<button id="home-login">Sign in to GRIT</button>'}<a class="button secondary" href="#program">Build a workout →</a></div>
   </section>
@@ -126,7 +126,7 @@ function roster() {
     <strong>${escape(a.display_name)}</strong>${a.sport ? `<small>${escape(a.sport)}</small>` : ''}</button>`).join('');
   return `<section class="feature-heading roster-heading"><div class="eyebrow">ATHLETE PROFILES</div>
     ${heading('Athlete roster', 'Manage profiles and prepare upcoming sessions.')}
-    ${shareButton} ${passwordButton()}
+    ${shareButton} ${isCoach() ? '<button type="button" class="secondary" id="enroll-coach-pin">Set or reset my PIN</button>' : ''}
   </section>
   <section class="panel athlete-switcher" aria-label="Athlete profiles">
     ${isCoach() ? '<button id="add-athlete" type="button">+ Add athlete</button>' : !user ? '<button id="roster-login" type="button">Coach sign-in</button>' : ''}
@@ -457,7 +457,7 @@ function portal() {
   return heading('Family portal', 'View training and performance measurements for profiles linked to your account.') + `
     <section class="panel">${profiles.length ? `<label>Athlete<select id="portal-athlete">${athletes(profiles)}</select></label>` :
     `<p>${user ? 'There are no athlete profiles linked to this account.' : 'Open the private family link from your coach to set or enter your PIN.'}</p>
-${user ? '' : '<div id="family-pin-access"></div>'}`} ${passwordButton()}</section>
+${user ? '' : '<div id="family-pin-access"></div>'}`}</section>
     <section id="portal-next" class="panel next-session" hidden></section>
     <div class="grid"><section class="panel"><h2>Assigned training</h2><div id="portal-progress-link"></div><div id="portal-plans"></div></section>
     <section class="panel"><h2>Performance measurements</h2><div id="portal-metrics"></div></section>
@@ -652,7 +652,10 @@ function sharedNotesMarkup(notes,coach = false) {
 
 function invoiceMarkup(invoices,coach = false) {
   if (!invoices.length) return '<p>No invoices yet.</p>';
-  return '<ul class="list">' + invoices.map(row => `<li>
+  const unpaid = invoices.filter(row => row.published && !row.paid);
+  const total = unpaid.reduce((cents,row) => cents + row.amount_cents,0);
+  const summary = unpaid.length ? `<p class="invoice-balance"><strong>${invoiceAmount(total)} unpaid</strong> <span>· ${unpaid.length} ${unpaid.length === 1 ? 'invoice' : 'invoices'}</span></p>` : '';
+  return summary + '<ul class="list">' + invoices.map(row => `<li>
     <strong>${escape(row.description)} · ${invoiceAmount(row.amount_cents)}</strong>
     <small>${escape(row.session_on)} · ${row.paid ? 'Paid' : row.published ? 'Unpaid' : 'Draft'}</small>
     ${coach ? `<div class="actions">
@@ -918,7 +921,8 @@ function bindRoster() {
     setRosterSelection('');
     form.elements.name.focus();
   });
-  listen('roster-login','click', () => $('login').showModal());
+  listen('roster-login','click', () => openCoachPin());
+  listen('enroll-coach-pin','click', enrollCoachPin);
   listen('profile-dictate','click', event => dictateInto($('profile-form').elements.goals, event.currentTarget));
   listen('calendar-list', 'click', event => {
     const index = event.target.dataset.calendarAthlete;
@@ -1744,12 +1748,13 @@ channel?.addEventListener('message', ({ data }) => {
   if (route() !== 'display' && data?.request === 'timer') channel.postMessage(timer);
 });
 const views = { home, roster, program, session, library, anatomy:anatomyView, lab, portal, display };
-const bindings = { home:() => listen('home-login','click', () => $('login').showModal()), roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
+const bindings = { home:() => listen('home-login','click', () => openCoachPin()), roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
   anatomy:bindAnatomy, lab:bindLab, portal:bindPortal, display:bindDisplay };
 function render() {
   const page = route();
   document.body.classList.toggle('tv', page === 'display');
   document.body.classList.toggle('landing', page === 'home');
+  document.body.dataset.page = page;
   $('route-label').textContent = names[page].toUpperCase();
   $('account').textContent = user ? 'Sign out' : 'Sign in';
   $('account').disabled = !authReady;
@@ -1759,6 +1764,7 @@ function render() {
   });
   $('view').innerHTML = views[page]();
   bindings[page]?.();
+  if (!user && authReady && coachLinkToken()) void openCoachPin();
 }
 
 setInterval(() => {
@@ -1784,95 +1790,102 @@ window.addEventListener('hashchange', () => {
   recognition?.abort();
   render();
 });
-const authStatus = message => { $('auth-status').textContent = message; };
-const openPassword = () => {
-  if (!user || $('password-dialog').open) return;
-  $('password-form').reset();
-  $('password-form').elements.remember.checked = rememberDevice();
-  $('password-status').textContent = '';
-  $('password-dialog').showModal();
-};
-listen('view','click',event => { if (event.target.closest('[data-open-password]')) openPassword(); });
-listen('close-password','click',() => { $('password-dialog').close(); $('password-form').reset(); });
-formAction('password-form',async (data,form) => {
-  if (data.password !== data.confirm) throw new Error('The passwords must match.');
-  await get(db.auth.updateUser({password:data.password}));
-  const current = authStorage.getItem(authSessionKey);
-  setRemember(data.remember === 'on');
-  if (current) authStorage.setItem(authSessionKey,current);
-  form.reset();
-  $('password-dialog').close();
-  announce('Password set. You can sign in with email and password.');
-}, message => { $('password-status').textContent = message; });
+const coachDeviceKey = 'grit-coach-device-link';
+const coachLinkToken = () => location.hash.match(/^#roster\/coach\/([a-f0-9]{64})$/)?.[1] || '';
+
+async function openCoachPin(tokenOverride = '') {
+  const dialog = $('login'), target = $('coach-pin-content');
+  const token = tokenOverride || coachLinkToken() || safeStorage('sessionStorage','getItem',coachDeviceKey)
+    || safeStorage('localStorage','getItem',coachDeviceKey);
+  if (!dialog.open) dialog.showModal();
+  if (!token) {
+    target.innerHTML = '<p>Open your private coach setup link from Supabase on this device.</p>';
+    return;
+  }
+  const checked = token === safeStorage('localStorage','getItem',coachDeviceKey);
+  target.textContent = 'Checking your coach link…';
+  try {
+    const result = await familyPinRequest({scope:'coach',action:'status',token});
+    if (!dialog.open) return;
+    const setup = result.state === 'setup';
+    if (!setup && result.state !== 'login') {
+      target.textContent = result.state === 'invalid' ? 'This coach link expired or was replaced. Generate a new link in Supabase.' :
+        'The coach link could not be checked. Try again shortly.';
+      return;
+    }
+    const field = (name,label) => `<label>${label}<input name="${name}" type="password" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required></label>`;
+    target.innerHTML = `<form id="coach-pin-form">
+      ${field('pin',setup ? 'Create a six-digit PIN' : 'Six-digit PIN')}
+      ${setup ? field('confirm','Confirm PIN') : ''}
+      <label class="visibility-check"><input type="checkbox" name="remember" ${checked ? 'checked' : ''}> Remember this private link on this device</label>
+      <div class="actions"><button>${setup ? 'Save PIN and open roster' : 'Open roster'}</button>
+      <button type="button" id="copy-coach-link" class="secondary">Copy private sign-in link</button></div>
+      <p id="coach-pin-status" role="status"></p>
+    </form>`;
+    listen('copy-coach-link','click',async () => {
+      const link = new URL('#roster/coach/' + token,shareUrl).href;
+      const status = $('coach-pin-status');
+      try {
+        await navigator.clipboard.writeText(link);
+        status.textContent = 'Private sign-in link copied. Keep it somewhere only you can access.';
+      } catch { status.textContent = 'Clipboard is unavailable. Open your original private link again if needed.'; }
+    });
+    formAction('coach-pin-form',async data => {
+      if (setup && data.pin !== data.confirm) throw new Error('The PINs must match.');
+      const login = await familyPinRequest({scope:'coach',action:result.state,token,pin:data.pin,confirm:data.confirm});
+      if (login.state !== 'verified') {
+        const errors = {wrong:'That PIN did not match.',locked:'Too many attempts. Try again in 15 minutes.',
+          invalid:'This link expired or was replaced. Generate a new link in Supabase.',
+          login:'This link already has a PIN. Close and reopen the sign-in panel.'};
+        throw new Error(errors[login.state] || 'Could not sign in. Try again shortly.');
+      }
+      const trusted = data.remember === 'on';
+      setRemember(trusted);
+      await get(db.auth.setSession({access_token:login.access_token,refresh_token:login.refresh_token}));
+      safeStorage('sessionStorage','setItem',coachDeviceKey,token);
+      if (trusted) safeStorage('localStorage','setItem',coachDeviceKey,token);
+      else safeStorage('localStorage','removeItem',coachDeviceKey);
+      history.replaceState(null,'','#roster');
+      dialog.close();
+    },message => { const status = $('coach-pin-status'); if (status) status.textContent = message; });
+  } catch {
+    if (dialog.open) target.textContent = 'The coach link could not be checked. Try again shortly.';
+  }
+}
+
+async function enrollCoachPin(event) {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const {session} = await get(db.auth.getSession());
+    if (!session || !isCoach()) throw new Error('Sign in as a coach first.');
+    const result = await familyPinRequest({action:'issue-coach'},session.access_token);
+    if (result.state !== 'issued') throw new Error('The coach setup link could not be created.');
+    await openCoachPin(result.token);
+  } catch (error) { if (button.isConnected) announce(explain(error)); }
+  finally { button.disabled = false; }
+}
+
 listen('account','click', async () => {
-  if (!user) { $('auth-form').elements.remember.checked = rememberDevice(); authStatus(''); $('login').showModal(); return; }
+  if (!user) { void openCoachPin(); return; }
   $('account').disabled = true;
   try { await get(db.auth.signOut({ scope:'local' })); }
   catch (error) { announce(explain(error)); $('account').disabled = false; }
 });
 listen('close-login','click', () => $('login').close());
-formAction('auth-form', async data => {
-  setRemember(data.remember === 'on');
-  authStatus('Signing in…');
-  await get(db.auth.signInWithPassword({ email:data.email.trim(), password:data.password }));
-  $('login').close(); $('auth-form').reset(); authStatus('');
-}, authStatus);
-listen('recover-password','click', async event => {
-  const form = $('auth-form');
-  const field = form.elements.email;
-  if (!field.reportValidity()) return;
-  setRemember(form.elements.remember.checked);
-  const button = event.currentTarget;
-  button.disabled = true;
-  try {
-    await get(db.auth.resetPasswordForEmail(field.value.trim(), { redirectTo:new URL('./',location.href).href }));
-    authStatus('If this email has GRIT access, check your inbox for a password reset link.');
-  } catch (error) {
-    authStatus(error?.status === 429 ? 'Wait for the email cooldown before trying again.' :
-      'Could not send a reset link. Check your connection and try again.');
-  } finally { button.disabled = false; }
-});
-listen('otp','click', async event => {
-  const field = $('auth-form').elements.email;
-  if (!field.reportValidity()) return;
-  setRemember($('auth-form').elements.remember.checked);
-  const button = event.currentTarget;
-  button.disabled = true;
-  try {
-    await get(db.auth.signInWithOtp({ email:field.value.trim(), options:{
-      shouldCreateUser:false, emailRedirectTo:new URL('./',location.href).href,
-    } }));
-    authStatus('Check your email for a PIN or sign-in link.');
-  } catch (error) {
-    authStatus(error?.status === 429 ? 'Try again after the email cooldown.' : 'Email could not be sent. Check your invited account or contact GRIT.');
-  } finally { button.disabled = false; }
-});
-listen('verify','click', async event => {
-  const fields = $('auth-form').elements;
-  setRemember(fields.remember.checked);
-  if (!fields.email.reportValidity() || !/^[0-9]{6,10}$/.test(fields.token.value.trim())) return authStatus('Enter the PIN from your email.');
-  const button = event.currentTarget;
-  button.disabled = true;
-  try {
-    await get(db.auth.verifyOtp({ email:fields.email.value.trim(), token:fields.token.value.trim(), type:'email' }));
-    $('login').close(); $('auth-form').reset(); authStatus('');
-  } catch { authStatus('The PIN could not be verified. Check the code or request a new one.'); }
-  finally { button.disabled = false; }
-});
+$('login').addEventListener('close', () => $('coach-pin-content').replaceChildren());
 
 let accessGeneration = 0;
-db.auth.onAuthStateChange((event, session) => {
+db.auth.onAuthStateChange((_event, session) => {
   setTimeout(async () => {
     const next = session?.user || null;
     if (!authReady && !next) {
       authReady = true;
       $('account').disabled = false;
+      if (coachLinkToken()) void openCoachPin();
       return;
     }
-    if (authReady && next?.id === user?.id && next?.app_metadata?.role === user?.app_metadata?.role) {
-      if (next && event === 'PASSWORD_RECOVERY') openPassword();
-      return;
-    }
+    if (authReady && next?.id === user?.id && next?.app_metadata?.role === user?.app_metadata?.role) return;
     const generation = ++accessGeneration;
     user = next;
     profiles = []; selected = ''; pairing = ''; calendarEvents = []; preview = []; planOwner = ''; scores = startingScores();
@@ -1884,7 +1897,6 @@ db.auth.onAuthStateChange((event, session) => {
     recognition?.abort();
     authReady = true;
     render();
-    if (next && (offerPassword || event === 'PASSWORD_RECOVERY')) { offerPassword = false; openPassword(); }
     try {
       await reloadProfiles();
       if (generation === accessGeneration && route() !== 'display') render();
@@ -1951,4 +1963,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=22').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=23').catch(() => {});
