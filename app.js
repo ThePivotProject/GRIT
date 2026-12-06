@@ -2,7 +2,7 @@ import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=13';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
 import { categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=7';
-import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, stanceRegions, muscleLabels } from './anatomy.js?v=14';
+import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, stanceRegions, muscleLabels } from './anatomy.js?v=15';
 import { bindJumpPhoto } from './jump-photo.js?v=11';
 import { motionTests, scanMotion } from './motion-test.js?v=12';
 import { sportAnatomy } from './sports-anatomy.js?v=14';
@@ -996,7 +996,9 @@ function bindAnatomy() {
   const list = () => sportAnatomy[$('anatomy-sport').value].movements;
   let selectedMuscle = '';
   let viewpoint = 'front';
-  const getStance = () => Object.hasOwn(stanceRegions,movement.value) ? stanceRegions[movement.value] : null;
+  const stanceKey = () => $('anatomy-sport').value === 'softball' && movement.value === 'pitching'
+    ? 'softball-pitching' : movement.value;
+  const getStance = () => Object.hasOwn(stanceRegions,stanceKey()) ? stanceRegions[stanceKey()] : null;
   const mapPoints = () => {
     if (viewpoint !== 'stance') return athleteRegions[viewpoint];
     return Object.fromEntries(list()[movement.value].roles.map(([id]) => [id,getStance()[id]]).filter(([,point]) => point));
@@ -1008,8 +1010,10 @@ function bindAnatomy() {
     for (const view of ['stance','front','back']) $('anatomy-' + view).setAttribute('aria-pressed', String(viewpoint === view));
     const map = $('athlete-map');
     map.classList.toggle('stance-map',pose);
-    const art = pose ? './images/stances/' + movement.value : './images/athlete-' + viewpoint;
-    const alt = pose ? 'Clothed athlete in a ' + movement.value + ' stance' :
+    const art = pose ? './images/stances/' + stanceKey() : './images/athlete-' + viewpoint;
+    const alt = pose && stanceKey() === 'softball-pitching'
+      ? 'Softball athlete starting an underhand pitching load with the ball low by the throwing hip'
+      : pose ? 'Clothed athlete in a ' + movement.value + ' stance' :
       (viewpoint === 'front' ? 'Front' : 'Back') + ' view of a clothed athlete';
     map.innerHTML = `<img src="${art}.webp" width="${pose ? 768 : 720}" height="${pose ? 512 : 1080}" alt="${alt}">
       ${Object.entries(targets).map(([id,[x,y,lx,ly]]) => {
@@ -1367,4 +1371,4 @@ db.auth.onAuthStateChange((event, session) => {
   }, 0);
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=14').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=15').catch(() => {});

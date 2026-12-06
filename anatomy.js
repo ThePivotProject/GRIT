@@ -80,6 +80,11 @@ export const muscleEngagement = {
 // The first two values anchor the marker to the illustrated region.
 // The last two offset its text so adjacent labels remain legible.
 export const stanceRegions = {
+  'softball-pitching': {
+    cuff:[46,24,68,20], arms:[42,32,22,31], serratus:[45,36,69,34],
+    forearms:[37,45,16,45], core:[47,40,71,46], glutes:[40,48,17,56],
+    quads:[44,55,69,62], calves:[40,73,20,74],
+  },
   pitching: {
     glutes:[51,49,70,50], quads:[44,59,23,62], calves:[41,77,22,79], core:[46,41,23,42],
     cuff:[53,23,73,19], serratus:[51,36,74,34], arms:[52,31,68,27], forearms:[46,33,22,29],

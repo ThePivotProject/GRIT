@@ -1,8 +1,8 @@
-const cacheName = 'grit-shell-v14';
-const shell = ['./styles.css?v=14', './app.js?v=14', './training.js?v=7','./timed-workout.js?v=13', './coach-exercises.js?v=7', './anatomy.js?v=14', './jump-photo.js?v=11','./motion-test.js?v=12', './sports-anatomy.js?v=14',
+const cacheName = 'grit-shell-v15';
+const shell = ['./styles.css?v=14', './app.js?v=15', './training.js?v=7','./timed-workout.js?v=13', './coach-exercises.js?v=7', './anatomy.js?v=15', './jump-photo.js?v=11','./motion-test.js?v=12', './sports-anatomy.js?v=15',
   './calendar.js', './config.js', './vendor/supabase.js', './fonts/barlow-condensed.woff2', './fonts/dm-sans.woff2', './fonts/instrument-serif-italic.woff2',
   './images/grit-collage-muted.webp','./images/athlete-front.webp','./images/athlete-back.webp',
-  './images/stances/pitching.webp','./images/stances/hitting.webp','./images/stances/catching.webp','./images/stances/fielding.webp',
+  './images/stances/pitching.webp','./images/stances/softball-pitching.webp','./images/stances/hitting.webp','./images/stances/catching.webp','./images/stances/fielding.webp',
   './icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./manifest.webmanifest'];
 const allowed = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 self.addEventListener('install', event => {
