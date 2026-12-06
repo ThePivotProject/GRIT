@@ -1,3 +1,4 @@
+import { paymentLink, invoiceAmount, invoiceCents, invoiceDraft } from './family-records.js?v=21';
 import { movementFocus, sessionFocus } from './workout-focus.js?v=19';
 import { nextSession } from './appointments.js?v=18';
 import { startNativeDictation, startLocalDictation } from './private-dictation.js?v=18';
@@ -7,7 +8,7 @@ import { url, key } from './config.js';
 import { addedCore, categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=19';
 import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, stanceRegions, muscleLabels } from './anatomy.js?v=16';
 import { bindJumpPhoto } from './jump-photo.js?v=11';
-import { motionTests, scanMotion } from './motion-test.js?v=20';
+import { motionTests, scanMotion } from './motion-test.js?v=21';
 import { sportAnatomy } from './sports-anatomy.js?v=14';
 import { calendarConnect } from './calendar.js';
 
@@ -142,7 +143,18 @@ function roster() {
       <h3>GRIT Progress Notes</h3><label>Google document link<input name="document" type="url" required></label>
       <label class="visibility-check"><input name="visible" type="checkbox"> Show link to linked athletes and families</label>
       <div id="coach-progress-link"></div><button type="submit" class="secondary">Save link settings</button>
-    </form><section id="coach-progress-notes" hidden><h3>Private GRIT notes</h3><div id="coach-progress-note-list"></div></section></section>` : ''}
+    </form><section id="coach-progress-notes" hidden><h3>Private GRIT notes</h3><div id="coach-progress-note-list"></div></section>
+    <section id="coach-family-records" hidden>
+      <h3>Shared progress notes</h3><div id="coach-family-notes"></div>
+      <h3>Session invoices</h3><div id="coach-invoice-list"></div>
+      <form id="roster-invoice-form">${invoiceFields()}<button>Save invoice draft</button></form>
+    </section></section>` : ''}
+    ${isCoach() ? `<section class="panel"><h2>Family payment options</h2>
+      <form id="coach-payment-form">
+        <label>Public PayPal payment link<input name="paypal_url" type="url" placeholder="https://paypal.me/…"></label>
+        <label>Stripe Payment Link<input name="stripe_url" type="url" placeholder="https://buy.stripe.com/…"></label>
+        <button>Save payment links</button>
+      </form></section>` : ''}
     <section class="panel"><h2>Google Calendar</h2><p>Read the next seven days from an authorized training calendar.</p>
       ${isCoach() ? `<form id="calendar-form"><label>Google OAuth client ID<input name="client" required placeholder="…apps.googleusercontent.com"></label>
       <label>Calendar ID<input name="calendar" type="text" required placeholder="Training calendar ID"></label><button>Load schedule</button></form>
@@ -177,8 +189,11 @@ function program() {
   ${isCoach() ? `<form id="voice-note-form" class="brief-panel" hidden>
     <h3>Private progress note</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
     <label>Note<textarea name="note" required maxlength="4000"></textarea></label>
-    <div class="actions"><button>Save private note</button><button class="secondary" id="cancel-voice-note" type="button">Cancel</button></div>
-  </form>` : ''}
+    <div class="actions"><button name="visibility" value="private">Save private note</button>
+    <button name="visibility" value="family" class="secondary">Publish to family</button><button class="secondary" id="cancel-voice-note" type="button">Cancel</button></div>
+  </form><form id="voice-invoice-form" class="brief-panel" hidden>
+    <h3>Review invoice draft</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
+    ${invoiceFields()}<button>Save invoice draft</button></form>` : ''}
   <form id="plan-form">
     <section class="brief-panel"><h3>Workout brief</h3><label>Describe your workout<textarea id="workout-brief" maxlength="1000" placeholder="30-minute workout tomorrow. Core, rotation and leg drive."></textarea></label>
     <div class="actions"><button id="dictate-brief" type="button" class="secondary">Dictate brief</button>
@@ -403,7 +418,8 @@ function lab() {
       <p id="motion-target"></p>
       <p>Use a steady side view. Place two red markers a known distance apart in the same plane as the green point. Show the point passing both gates during one attempt.</p>
       <div class="program-fields">
-        <label>Distance between gates (in)<input name="inches" type="number" min="1" step="any" value="24" required></label>
+        <label>Distance between gates<input name="inches" type="number" min="0.1" step="any" value="24" required></label>
+        <label>Distance unit<select name="calibration_unit"><option value="in">Inches</option><option value="cm">Centimeters</option></select></label>
         <label>Footage timing<select name="multiplier"><option value="1">Original or real-time export</option>
           <option value=".5">Export slowed to ½ speed</option><option value=".25">Export slowed to ¼ speed</option>
           <option value=".125">Export slowed to ⅛ speed</option></select></label>
@@ -438,7 +454,9 @@ function portal() {
     <section id="portal-next" class="panel next-session" hidden></section>
     <div class="grid"><section class="panel"><h2>Assigned training</h2><div id="portal-progress-link"></div><div id="portal-plans"></div></section>
     <section class="panel"><h2>Performance measurements</h2><div id="portal-metrics"></div></section>
-    <section class="panel"><h2>GRIT progress</h2><div id="portal-scores"></div></section></div>`;
+    <section class="panel"><h2>GRIT progress</h2><div id="portal-scores"></div></section>
+    <section class="panel"><h2>Shared progress notes</h2><div id="portal-family-notes"></div></section>
+    <section class="panel"><h2>Payments</h2><div id="portal-invoices"></div><div id="portal-payment-links" class="actions"></div></section></div>`;
 }
 function display() {
   return `<section class="hero"><div class="eyebrow">THE GRIT ATHLETE TRAINING PROGRAM</div>
@@ -597,7 +615,145 @@ function setRosterSelection(id) {
   $('view').querySelectorAll('[data-profile]').forEach(button =>
     button.setAttribute('aria-pressed', String(button.dataset.profile === id)));
 }
+function invoiceFields() {
+  return `<label>Session date<input type="date" name="session_on" value="${today()}" required></label>
+    <label>Description<input name="description" maxlength="150" value="GRIT training session" required></label>
+    <label>Amount (USD)<input name="amount" inputmode="decimal" required placeholder="0.00"></label>`;
+}
+
+async function saveInvoice(athlete,data) {
+  const cents = invoiceCents(data.amount.trim());
+  if (!coached().some(profile => profile.id === athlete)) throw new Error('Choose an athlete.');
+  if (!cents || !data.session_on || !data.description.trim()) throw new Error('Enter a valid session date, description and dollar amount.');
+  await get(db.from('grit_invoices').insert({
+    athlete_id:athlete, session_on:data.session_on, description:data.description.trim(), amount_cents:cents,
+  }));
+}
+
+const familyNotesRequest = id => get(db.from('grit_family_notes').select('id,body,created_at')
+  .eq('athlete_id',id).order('created_at',{ascending:false}).limit(50));
+const invoiceRequest = id => get(db.from('grit_invoices').select('id,session_on,description,amount_cents,published,paid')
+  .eq('athlete_id',id).order('session_on',{ascending:false}).limit(75));
+const paymentRequest = id => get(db.from('grit_payment_options').select('paypal_url,stripe_url').eq('coach_id',id).maybeSingle());
+
+function sharedNotesMarkup(notes,coach = false) {
+  return notes.length ? '<ul class="list">' + notes.map(note =>
+    `<li><strong>${fmt(note.created_at)}</strong><p>${escape(note.body)}</p>
+      ${coach ? `<button type="button" class="secondary" data-unpublish-note="${escape(note.id)}">Remove from family portal</button>` : ''}</li>`).join('') + '</ul>'
+    : '<p>No shared notes yet.</p>';
+}
+
+function invoiceMarkup(invoices,coach = false) {
+  if (!invoices.length) return '<p>No invoices yet.</p>';
+  return '<ul class="list">' + invoices.map(row => `<li>
+    <strong>${escape(row.description)} · ${invoiceAmount(row.amount_cents)}</strong>
+    <small>${escape(row.session_on)} · ${row.paid ? 'Paid' : row.published ? 'Unpaid' : 'Draft'}</small>
+    ${coach ? `<div class="actions">
+      ${!row.published ? `<button type="button" data-invoice-action="publish" data-invoice="${escape(row.id)}">Publish to family</button>` :
+        `<button type="button" class="secondary" data-invoice-action="share" data-invoice="${escape(row.id)}">Share portal link</button>
+        <button type="button" class="secondary" data-invoice-action="${row.paid ? 'unpaid' : 'paid'}" data-invoice="${escape(row.id)}">${row.paid ? 'Mark unpaid' : 'Mark paid'}</button>`}
+      </div>` : ''}</li>`).join('') + '</ul>';
+}
+
+function loadRosterRecords(id) {
+  const section = $('coach-family-records');
+  if (!section) return;
+  section.dataset.athlete = id;
+  section.hidden = !id;
+  $('roster-invoice-form').reset();
+  const jobs = [
+    [$('coach-family-notes'),familyNotesRequest,notes => sharedNotesMarkup(notes,true)],
+    [$('coach-invoice-list'),invoiceRequest,invoices => invoiceMarkup(invoices,true)],
+  ];
+  for (const [target,load,renderList] of jobs) {
+    target.textContent = id ? 'Loading…' : '';
+    if (!id) continue;
+    load(id).then(rows => {
+      if (section.isConnected && section.dataset.athlete === id) target.innerHTML = renderList(rows);
+    }).catch(error => {
+      if (section.isConnected && section.dataset.athlete === id) target.textContent = explain(error);
+    });
+  }
+}
+
+async function loadPortalRecords(id) {
+  const notes = $('portal-family-notes'), invoices = $('portal-invoices'), links = $('portal-payment-links');
+  notes.textContent = invoices.textContent = id ? 'Loading…' : 'Choose an athlete.';
+  links.textContent = '';
+  const athlete = profiles.find(item => item.id === id);
+  if (!athlete) return;
+  const current = () => notes.isConnected && $('portal-athlete')?.value === id;
+  const show = (request,target,markup) => request
+    .then(result => { if (current()) target.innerHTML = markup(result); })
+    .catch(error => { if (current()) target.textContent = explain(error); });
+  await Promise.all([
+    show(familyNotesRequest(id),notes,sharedNotesMarkup),
+    show(invoiceRequest(id),invoices,rows => invoiceMarkup(rows.filter(row => row.published))),
+    show(paymentRequest(athlete.coach_id),links,options => [
+      ['paypal_url','Pay with PayPal'],['stripe_url','Pay with Stripe'],
+    ].map(([key,label]) => {
+      const url = paymentLink(key,options?.[key] || '');
+      return url ? `<a class="button secondary" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>` : '';
+    }).join('')),
+  ]);
+}
+
+function bindRosterRecords() {
+  const account = user?.id;
+  const payments = $('coach-payment-form');
+  if (payments) paymentRequest(account).then(options => {
+    if (options && payments.isConnected && account === user?.id) {
+      for (const field of ['paypal_url','stripe_url']) payments.elements[field].value = options[field] || '';
+    }
+  }).catch(error => { if (payments.isConnected) announce(explain(error)); });
+  formAction('coach-payment-form',async data => {
+    const values = { coach_id:account };
+    for (const field of ['paypal_url','stripe_url']) {
+      const value = data[field].trim();
+      if (value && !paymentLink(field,value)) throw new Error('Use a public PayPal.Me, PayPal payment, or Stripe Payment Link.');
+      values[field] = value || null;
+    }
+    await get(db.from('grit_payment_options').upsert(values));
+    if (payments.isConnected) announce('Family payment links saved.');
+  });
+  const section = $('coach-family-records');
+  if (!section) return;
+  formAction('roster-invoice-form',async (data,form) => {
+    const id = section.dataset.athlete;
+    await saveInvoice(id,data);
+    if (form.isConnected && section.dataset.athlete === id) {
+      loadRosterRecords(id);
+      announce('Invoice draft saved.');
+    }
+  });
+  section.addEventListener('click',async event => {
+    const button = event.target.closest('[data-invoice-action],[data-unpublish-note]');
+    const id = section.dataset.athlete;
+    if (!button || !id) return;
+    button.disabled = true;
+    try {
+      if (button.dataset.unpublishNote) {
+        await get(db.from('grit_family_notes').delete().eq('athlete_id',id).eq('id',button.dataset.unpublishNote));
+      } else {
+        const action = button.dataset.invoiceAction;
+        if (action === 'share') {
+          const url = new URL('#portal',shareUrl).href;
+          const text = 'A GRIT training invoice is available in your Family Portal.';
+          if (navigator.share) await navigator.share({title:'GRIT Family Portal',text,url});
+          else { await navigator.clipboard.writeText(text + ' ' + url); announce('Portal message copied. Choose the recipient in your messaging app.'); }
+          return;
+        }
+        const values = action === 'publish' ? { published:true } : { paid:action === 'paid' };
+        await get(db.from('grit_invoices').update(values).eq('athlete_id',id).eq('id',button.dataset.invoice));
+      }
+      if (section.isConnected && section.dataset.athlete === id) loadRosterRecords(id);
+    } catch (error) { if (error?.name !== 'AbortError' && section.isConnected) announce(explain(error)); }
+    finally { button.disabled = false; }
+  });
+}
+
 function bindRoster() {
+  bindRosterRecords();
   const coach = user?.id;
   bindShare();
   formAction('profile-form', async (data, form) => {
@@ -620,6 +776,7 @@ function bindRoster() {
     fields.goals.value = item.goals || '';
     $('profile-title').textContent = item.display_name;
     void showPrivateNotes(item.id);
+    loadRosterRecords(item.id);
     void showNextSession(item.id,$('roster-next'));
     $('roster-open-session').hidden = false;
     const progressForm = $('progress-link-form');
@@ -652,6 +809,7 @@ function bindRoster() {
   });
   listen('add-athlete', 'click', () => {
     void showPrivateNotes('');
+    loadRosterRecords('');
     void showNextSession('',$('roster-next'));
     $('roster-open-session').hidden = true;
     $('progress-link-form').dataset.athlete = '';
@@ -744,20 +902,34 @@ function bindProgram() {
   listen('generate-brief','click', () => {
     const text = $('workout-brief').value.trim();
     if (!text) return announce('Dictate or type a workout brief first.');
-    const noteCommand = /\b(?:add|save|write|record|log)\s+(?:a\s+)?(?:private\s+)?(?:progress|coach(?:ing)?)\s+notes?\b/i;
+    const bill = invoiceDraft(text);
+    if (bill) {
+      const invoice = $('voice-invoice-form');
+      if (!invoice) return announce('Sign in as a coach to draft an invoice.');
+      invoice.reset();
+      invoice.elements.athlete.value = timedBrief(text,coached()).athlete || '';
+      invoice.elements.amount.value = bill.amount;
+      const date = text.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0];
+      if (date) invoice.elements.session_on.value = date;
+      invoice.hidden = false;
+      invoice.scrollIntoView({block:'nearest'});
+      return;
+    }
+    const noteCommand = /\b(?:add|save|write|record|log)\s+(?:a\s+)?(?:private\s+)?(?:(?:progress|coach(?:ing)?)\s+)?notes?\s+(?:for|about|on)\b/i;
     if (noteCommand.test(text)) {
       const form = $('voice-note-form');
       if (!form) return announce('Sign in as a coach to save private progress notes.');
       const match = timedBrief(text,coached());
       const athlete = coached().find(item => item.id === match.athlete);
-      let note = text.slice(text.search(noteCommand)).replace(noteCommand,'').replace(/^\s*(?:for|about|on)\s+/i,'');
+      let note = text.slice(text.search(noteCommand)).replace(noteCommand,'').trimStart();
       if (athlete && note.toLowerCase().startsWith(athlete.display_name.toLowerCase())) {
         note = note.slice(athlete.display_name.length).replace(/^[\s,:.–-]+/,'');
       }
       form.elements.athlete.value = athlete?.id || '';
       form.elements.note.value = note.trim();
       form.hidden = false;
-      announce(athlete ? 'Private note drafted. Verify the athlete and save when ready.' : 'Choose the athlete before saving the note.');
+      announce(athlete ? 'Verify the athlete and choose who can see this note.' : 'Choose the athlete before saving the note.');
+      form.scrollIntoView({block:'nearest'});
       return;
     }
     const timed = applyBrief();
@@ -775,13 +947,18 @@ function bindProgram() {
     const athlete = coached().find(item => item.id === data.athlete);
     const body = data.note.trim();
     if (!athlete || !body) throw new Error('Choose the athlete and enter a note.');
-    await get(db.from('grit_coach_notes').insert({ athlete_id:athlete.id, body }));
+    const published = data.visibility === 'family';
+    await get(db.from(published ? 'grit_family_notes' : 'grit_coach_notes').insert({ athlete_id:athlete.id, body }));
     if (form.isConnected) {
       form.reset();
       form.hidden = true;
       $('workout-brief').value = '';
-      announce('Private progress note saved to the athlete profile.');
+      announce(published ? 'Progress note published to the family portal.' : 'Private progress note saved to the athlete profile.');
     }
+  });
+  formAction('voice-invoice-form', async (data,form) => {
+    await saveInvoice(data.athlete,data);
+    if (form.isConnected) { form.reset(); form.hidden = true; announce('Invoice draft saved. Open the athlete’s roster profile to publish it.'); }
   });
   formAction('plan-form', (data, form) => {
     const goal = coached().find(item => item.id === data.athlete)?.goals || '';
@@ -1386,10 +1563,11 @@ function bindLab() {
     try {
       const test = motionTests[data.test];
       const useWindow = $('motion-options').open;
+      const gateInches = data.calibration_unit === 'cm' ? +data.inches / 2.54 : +data.inches;
       const result = await scanMotion(source,{
         start:useWindow && data.start ? +data.start : undefined,
         end:useWindow && data.end ? +data.end : undefined,
-        inches:+data.inches, multiplier:+data.multiplier, rising:test.rising,
+        inches:gateInches, multiplier:+data.multiplier, rising:test.rising,
       },
         percent => { if (scan === revision) output.textContent = 'Reading clip · ' + percent + '%'; },
         () => scan === revision && run.isConnected);
@@ -1399,7 +1577,7 @@ function bindLab() {
       if (value === null) throw new Error('The marker did not stay visible long enough to estimate acceleration. Try a longer first-step segment.');
       const label = value.toFixed(test.timed ? 3 : 2) + ' ' + unit;
       chosen = {test:test.name,value,unit,label,
-        method:'Calibrated video gate estimate (' + data.inches + ' in; ' + data.multiplier + '× clip time)'};
+        method:'Calibrated video gate estimate (' + data.inches + ' ' + data.calibration_unit + '; ' + data.multiplier + '× clip time)'};
       output.textContent = label + ' estimated · gates at ' + result.start.toFixed(3) + ' s and ' + result.finish.toFixed(3) + ' s in the clip.';
       use.disabled = false;
     } catch (error) {
@@ -1426,7 +1604,7 @@ function bindPortal() {
   bindShare();
   if (profiles.length === 1) $('portal-athlete').value = profiles[0].id;
   listen('portal-login','click', () => $('login').showModal());
-  const show = () => { selected = $('portal-athlete')?.value || ''; showAthlete(selected, 'portal'); };
+  const show = () => { selected = $('portal-athlete')?.value || ''; showAthlete(selected, 'portal'); void loadPortalRecords(selected); };
   listen('portal-athlete','change', show);
   show();
 }
@@ -1676,4 +1854,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=21').catch(() => {});

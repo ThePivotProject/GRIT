@@ -3,12 +3,12 @@ import { findColorMarkers } from './jump-photo.js?v=11';
 export const motionTests = {
   hipthrust: {
     name:'Hip thrust bar rise average speed',
-    target:'Film the Smith machine bar from the side. Use one visible green point on the bar and align the red reference markers vertically within its upward travel.',
+    target:'Film the Smith machine bar from the side. Use one visible green point on the bar and align the red reference markers vertically within its upward travel. A measured plate diameter can serve as a ruler for setting the gate distance.',
     rising:true,
   },
   swing: {
     name:'Swing segment average speed',
-    target:'Use a single bright green point already visible on the bat, with a fixed side view of its travel.',
+    target:'Use a single bright green point already visible on the bat, with a fixed side view of its travel. A known bat length can serve as a ruler in a side-on calibration frame.',
   },
   medball: {
     name:'Medicine ball segment average speed',
