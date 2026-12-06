@@ -1,6 +1,11 @@
 import { findColorMarkers } from './jump-photo.js?v=11';
 
 export const motionTests = {
+  hipthrust: {
+    name:'Hip thrust bar rise average speed',
+    target:'Film the Smith machine bar from the side. Use one visible green point on the bar and align the red reference markers vertically within its upward travel.',
+    rising:true,
+  },
   swing: {
     name:'Swing segment average speed',
     target:'Use a single bright green point already visible on the bat, with a fixed side view of its travel.',
@@ -42,7 +47,7 @@ function crossed(samples, gate, direction, after) {
   return null;
 }
 
-export function gateMeasurement(samples, red, inches, timeMultiplier = 1) {
+export function gateMeasurement(samples, red, inches, timeMultiplier = 1, rising = false) {
   if (!Number.isFinite(inches) || inches <= 0) throw new Error('Enter the distance between the red gates.');
   if (!Number.isFinite(timeMultiplier) || timeMultiplier <= 0) throw new Error('Enter a valid footage time scale.');
   if (red.length !== 2) throw new Error('Place two visible red gate markers in the clip.');
@@ -55,7 +60,9 @@ export function gateMeasurement(samples, red, inches, timeMultiplier = 1) {
     u:((point.x-a.x)*dx + (point.y-a.y)*dy)/lengthSquared,
     v:((point.y-a.y)*dx - (point.x-a.x)*dy)/lengthSquared,
   }));
-  const passes = [1,-1].map(direction => {
+  if (rising && Math.abs(dy) < Math.abs(dx)) throw new Error('Align both red markers vertically along the bar’s path.');
+  const directions = rising ? [-Math.sign(dy)] : [1,-1];
+  const passes = directions.map(direction => {
     const start = crossed(projected,direction === 1 ? 0 : 1,direction,-Infinity);
     const finish = start === null ? null : crossed(projected,direction === 1 ? 1 : 0,direction,start);
     const middle = start === null ? null : crossed(projected,.5,direction,start);
@@ -91,15 +98,17 @@ function waitForMedia(video,event,action) {
   });
 }
 
-export async function scanMotion(source, { start, end, inches, multiplier }, update, shouldContinue) {
+export async function scanMotion(source, { start = 0, end, inches, multiplier, rising }, update, shouldContinue) {
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';
   try {
     await waitForMedia(video,'loadeddata',() => { video.src = source; });
-    const cap = Math.min(video.duration-.005, end);
-    if (start < 0 || cap <= start || cap-start > 3) throw new Error('Choose a window of up to 3 seconds containing the full test.');
+    const cap = Math.min(video.duration-.005, end ?? video.duration);
+    if (!Number.isFinite(cap) || start < 0 || cap <= start || cap-start > 8) {
+      throw new Error('Use a clip of up to 8 seconds or choose a shorter window under Clip options.');
+    }
     const width = Math.min(480,video.videoWidth);
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -107,7 +116,7 @@ export async function scanMotion(source, { start, end, inches, multiplier }, upd
     const context = canvas.getContext('2d',{willReadFrequently:true});
     const samples = [];
     let red = [];
-    const steps = Math.min(300,Math.ceil((cap-start)*120));
+    const steps = Math.ceil((cap-start)*120);
     for (let i=0;i<=steps;i++) {
       if (!shouldContinue()) throw new Error('Measurement stopped.');
       const time = start+(cap-start)*i/steps;
@@ -120,7 +129,7 @@ export async function scanMotion(source, { start, end, inches, multiplier }, upd
       if (markers.green.length===1) samples.push({t:time,point:markers.green[0]});
       if (i%12===0) update(Math.round(i/steps*100));
     }
-    return gateMeasurement(samples,red,inches,multiplier);
+    return gateMeasurement(samples,red,inches,multiplier,rising);
   } finally {
     video.removeAttribute('src');
     video.load();

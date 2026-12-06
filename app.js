@@ -7,7 +7,7 @@ import { url, key } from './config.js';
 import { addedCore, categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=19';
 import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, stanceRegions, muscleLabels } from './anatomy.js?v=16';
 import { bindJumpPhoto } from './jump-photo.js?v=11';
-import { motionTests, scanMotion } from './motion-test.js?v=12';
+import { motionTests, scanMotion } from './motion-test.js?v=20';
 import { sportAnatomy } from './sports-anatomy.js?v=14';
 import { calendarConnect } from './calendar.js';
 
@@ -55,8 +55,8 @@ const today = (offset = 0) => {
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
   return date.toISOString().slice(0,10);
 };
-const names = { home:'Command center', roster:'Athlete roster', program:'Programming', session:'Session floor',
-  library:'Exercise library', anatomy:'Performance anatomy', lab:'Video Lab', portal:'Family portal', display:'Gym display' };
+const names = { home:'Command center', roster:'Athlete roster', program:'GRIT Training', session:'Session floor',
+  library:'Exercise library', anatomy:'Performance anatomy', lab:'Performance Metrics', portal:'Family portal', display:'Gym display' };
 const route = () => {
   const name = location.hash.slice(1).split('/')[0];
   return Object.hasOwn(names, name) ? name : 'home';
@@ -128,7 +128,7 @@ function roster() {
     ${shareButton} ${passwordButton()}
   </section>
   <section class="panel athlete-switcher" aria-label="Athlete profiles">
-    ${isCoach() ? '<button id="add-athlete" type="button">+ Add athlete</button>' : !user ? '<button id="roster-login" type="button">Sign in</button>' : ''}
+    ${isCoach() ? '<button id="add-athlete" type="button">+ Add athlete</button>' : !user ? '<button id="roster-login" type="button">Coach sign-in</button>' : ''}
     ${rows || `<p>${escape(isCoach() ? 'No athlete profiles yet.' : prompt())}</p>`}
   </section>
   <div class="grid roster-grid">${isCoach() ? `<section class="panel"><h2 id="profile-title">New profile</h2><div id="roster-next" class="next-session" hidden></div>
@@ -172,7 +172,7 @@ const planRows = (items, allowTimer = false) => {
 };
 function program() {
   return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
-    ${heading('Workout builder', 'Build a session for today or plan a full training block.')}<a href="#anatomy">Explore Performance Anatomy →</a></section>
+    ${heading('GRIT Training', 'Build a session for today or plan a full training block.')}<a href="#anatomy">Explore Performance Anatomy →</a></section>
   <div class="grid program-grid"><section class="panel build-panel"><h2>Workout setup</h2>
   ${isCoach() ? `<form id="voice-note-form" class="brief-panel" hidden>
     <h3>Private progress note</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
@@ -370,7 +370,7 @@ function anatomyView() {
   </section>`;
 }
 function lab() {
-  return heading('Video Lab') + `<section class="panel jump-photo-panel">
+  return heading('Performance Metrics') + `<section class="panel jump-photo-panel">
     <div class="eyebrow">JUMP TESTING</div><h2>Measure a jump from a photo</h2>
     <div class="program-fields">
       <label>Jump test<select id="jump-photo-kind"><option value="vertical">Vertical jump</option><option value="broad">Standing broad jump</option></select></label>
@@ -395,35 +395,37 @@ function lab() {
     <label>Open a local video<input id="clip" type="file" accept="video/*"></label>
     <video id="video" controls playsinline preload="metadata"></video>
     <label>Playback speed<select id="rate"><option value="0.25">¼×</option><option value="0.5" selected>½×</option><option value="1">1×</option></select></label>
-    <div class="actions"><button id="frame-back" class="secondary">−1 frame</button><button id="frame-forward" class="secondary">+1 frame</button></div>
-    <p>Frame steps use the recording rate below. Footage stays on this device.</p>
-    <form id="motion-form" class="motion-form"><h3>Measure from video</h3>
+    <details><summary>Frame review options</summary><div class="actions"><button id="frame-back" class="secondary">−1 frame</button><button id="frame-forward" class="secondary">+1 frame</button></div>
+    <p class="field-help">Set the playback FPS under Manual measurement.</p></details><p class="field-help">Footage stays on this device.</p>
+    <form id="motion-form" class="motion-form"><h3>Auto-measure from video</h3>
       <label>Video test<select name="test">${Object.entries(motionTests).map(([key,test]) =>
         `<option value="${key}">${escape(test.name)}</option>`).join('')}</select></label>
       <p id="motion-target"></p>
       <p>Use a steady side view. Place two red markers a known distance apart in the same plane as the green point. Show the point passing both gates during one attempt.</p>
       <div class="program-fields">
         <label>Distance between gates (in)<input name="inches" type="number" min="1" step="any" value="24" required></label>
-        <label>Start in clip (s)<input name="start" type="number" min="0" step=".01" value="0" required></label>
-        <label>End in clip (s)<input name="end" type="number" min=".05" step=".01" value="2" required></label>
         <label>Footage timing<select name="multiplier"><option value="1">Original or real-time export</option>
           <option value=".5">Export slowed to ½ speed</option><option value=".25">Export slowed to ¼ speed</option>
           <option value=".125">Export slowed to ⅛ speed</option></select></label>
       </div>
-      <p class="field-help">Select a window of up to 3 seconds. Use a single fixed export speed and a single attempt for each measurement.</p>
+      <p class="field-help">Upload one attempt, up to 8 seconds. GRIT finds the gate crossings in the clip. Choose the footage timing if your export was slowed.</p>
+      <details id="motion-options"><summary>Clip options</summary><div class="program-fields">
+        <label>Start in clip (s)<input name="start" type="number" min="0" step=".01" placeholder="Beginning"></label>
+        <label>End in clip (s)<input name="end" type="number" min=".05" step=".01" placeholder="End of clip"></label>
+      </div></details>
       <div class="actions"><button id="motion-run">Measure clip</button><button id="motion-stop" class="secondary" type="button" disabled>Stop</button>
         <button id="motion-use" type="button" class="secondary" disabled>Use this measurement</button></div>
       <output id="motion-result" aria-live="polite"></output>
     </form></section>
-    <section class="panel"><h2>Performance measurement</h2><p>Enter the recording’s original frame rate, the number of elapsed frames and distance measured in the same plane as the movement.</p>
+    <section class="panel"><h2>Record results</h2><details><summary>Manual measurement</summary><p>Enter the recording’s original frame rate, the number of elapsed frames and distance measured in the same plane as the movement.</p>
     <form id="measure-form">
     <label>Performance test<select name="kind"><option value="speed">Video average speed</option><option value="vertical">Vertical jump (measured rise)</option><option value="broad">Standing broad jump</option>
       <option value="swing">Swing segment average speed</option><option value="medball">Medicine ball segment average speed</option>
       <option value="first">First-step segment average speed</option></select></label>
-    <label>Original recording FPS<input id="fps" name="fps" type="number" min=".01" step="any" required value="240"></label>
+    <label>Recording FPS<input id="fps" name="fps" type="number" min=".01" step="any" required value="240"></label>
     <label>Elapsed frames<input name="frames" type="number" min="1" step="1" required></label>
     <label>Travel in inches<input name="distance" type="number" min=".001" step="any" required></label>
-    <button id="calculate">Calculate average speed</button><output id="result" aria-live="polite"></output></form>
+    <button id="calculate">Calculate average speed</button></form></details><output id="result" aria-live="polite"></output>
     ${coached().length ? `<form id="metric-form"><label>Athlete<select name="athlete" required>${athletes()}</select></label>
     <label>Test name<input name="test" value="Video average speed" maxlength="100" required></label>
     <button id="save-metric" disabled>Save measurement</button></form>` : ''}</section></div>`;
@@ -1370,6 +1372,7 @@ function bindLab() {
   };
   resetMotion();
   listen('motion-form','input',resetMotion);
+  listen('motion-options','toggle',resetMotion);
   listen('clip','change',resetMotion);
   stop.addEventListener('click',()=>{ resetMotion(); output.textContent = 'Measurement stopped.'; });
   formAction('motion-form', async data => {
@@ -1381,11 +1384,16 @@ function bindLab() {
     stop.disabled = false;
     output.textContent = 'Reading clip…';
     try {
-      const result = await scanMotion(source,{start:+data.start,end:+data.end,inches:+data.inches,multiplier:+data.multiplier},
+      const test = motionTests[data.test];
+      const useWindow = $('motion-options').open;
+      const result = await scanMotion(source,{
+        start:useWindow && data.start ? +data.start : undefined,
+        end:useWindow && data.end ? +data.end : undefined,
+        inches:+data.inches, multiplier:+data.multiplier, rising:test.rising,
+      },
         percent => { if (scan === revision) output.textContent = 'Reading clip · ' + percent + '%'; },
         () => scan === revision && run.isConnected);
       if (scan !== revision || !run.isConnected) return;
-      const test = motionTests[data.test];
       const value = test.acceleration ? result.acceleration : test.timed ? result.seconds : result.speed;
       const unit = test.acceleration ? 'm/s²' : test.timed ? 's' : 'm/s';
       if (value === null) throw new Error('The marker did not stay visible long enough to estimate acceleration. Try a longer first-step segment.');
@@ -1534,6 +1542,21 @@ formAction('auth-form', async data => {
   await get(db.auth.signInWithPassword({ email:data.email.trim(), password:data.password }));
   $('login').close(); $('auth-form').reset(); authStatus('');
 }, authStatus);
+listen('recover-password','click', async event => {
+  const form = $('auth-form');
+  const field = form.elements.email;
+  if (!field.reportValidity()) return;
+  setRemember(form.elements.remember.checked);
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    await get(db.auth.resetPasswordForEmail(field.value.trim(), { redirectTo:new URL('./',location.href).href }));
+    authStatus('If this email has GRIT access, check your inbox for a password reset link.');
+  } catch (error) {
+    authStatus(error?.status === 429 ? 'Wait for the email cooldown before trying again.' :
+      'Could not send a reset link. Check your connection and try again.');
+  } finally { button.disabled = false; }
+});
 listen('otp','click', async event => {
   const field = $('auth-form').elements.email;
   if (!field.reportValidity()) return;
@@ -1571,7 +1594,10 @@ db.auth.onAuthStateChange((event, session) => {
       $('account').disabled = false;
       return;
     }
-    if (authReady && next?.id === user?.id && next?.app_metadata?.role === user?.app_metadata?.role) return;
+    if (authReady && next?.id === user?.id && next?.app_metadata?.role === user?.app_metadata?.role) {
+      if (next && event === 'PASSWORD_RECOVERY') openPassword();
+      return;
+    }
     const generation = ++accessGeneration;
     user = next;
     profiles = []; selected = ''; pairing = ''; calendarEvents = []; preview = []; planOwner = ''; scores = startingScores();
@@ -1583,7 +1609,7 @@ db.auth.onAuthStateChange((event, session) => {
     recognition?.abort();
     authReady = true;
     render();
-    if (next && offerPassword) { offerPassword = false; openPassword(); }
+    if (next && (offerPassword || event === 'PASSWORD_RECOVERY')) { offerPassword = false; openPassword(); }
     try {
       await reloadProfiles();
       if (generation === accessGeneration && route() !== 'display') render();
@@ -1650,4 +1676,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=19').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20').catch(() => {});

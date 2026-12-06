@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="./styles.css?v=19">
 <title>GRIT | Athlete Training Program</title>
 <script defer src="./vendor/supabase.js"></script>
-<script type="module" src="./app.js?v=19"></script>
+<script type="module" src="./app.js?v=20"></script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -29,11 +29,11 @@
 <nav aria-label="Training workspace">
 <a href="#home">Command center</a>
 <a href="#roster">Athlete roster</a>
-<a href="#program">Programming</a>
+<a href="#program">GRIT Training</a>
 <a href="#session">Session floor</a>
 <a href="#library">Exercise library</a>
 <a href="#anatomy">Anatomy</a>
-<a href="#lab">Video Lab</a>
+<a href="#lab">Performance Metrics</a>
 <a href="#portal">Family portal</a>
 </nav>
 
@@ -45,11 +45,11 @@
 </div>
 <dialog id="login"><form id="auth-form">
 <div class="row"><h2>GRIT access</h2><button type="button" class="secondary" id="close-login" aria-label="Close sign-in">×</button></div>
-<p>Sign in with your invited GRIT account.</p>
+<p>Use your invited email and password. If you forgot the password, enter your email and choose Reset password.</p>
 <label>Email<input required type="email" name="email" autocomplete="username"></label>
 <label>Password<input required type="password" name="password" autocomplete="current-password"></label>
 <label class="visibility-check"><input type="checkbox" name="remember"> Keep me signed in on this device</label>
-<button>Sign in</button> <button type="button" class="secondary" id="otp">Send email PIN or link</button>
+<button>Sign in</button> <button type="button" class="secondary" id="recover-password">Reset password</button> <button type="button" class="secondary" id="otp">Send email PIN or link</button>
 <label>Email PIN<input name="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}"></label>
 <button type="button" class="secondary" id="verify">Verify PIN</button>
 <p id="auth-status" role="status"></p>
