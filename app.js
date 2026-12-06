@@ -1,8 +1,8 @@
-import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=13';
+import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=16';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
 import { categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=7';
-import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, stanceRegions, muscleLabels } from './anatomy.js?v=15';
+import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, stanceRegions, muscleLabels } from './anatomy.js?v=16';
 import { bindJumpPhoto } from './jump-photo.js?v=11';
 import { motionTests, scanMotion } from './motion-test.js?v=12';
 import { sportAnatomy } from './sports-anatomy.js?v=14';
@@ -164,6 +164,7 @@ function program() {
     <label>Athlete<select id="plan-athlete" name="athlete">${athletes()}</select></label>
     <p id="training-goal"></p>
     <label>First session<input name="start" type="date" required value="${today()}"></label>
+    <label>Start time <input name="time" type="time"></label>
     <label>Single-session length<select name="minutes"><option value="25">25 minutes</option><option value="30" selected>30 minutes</option></select></label>
     <label class="visibility-check"><input name="backFriendly" type="checkbox"> Back-friendly options</label>
     <label>Weeks<select name="weeks">${[2,3,4,5,6].map(n => `<option>${n}</option>`).join('')}</select></label>
@@ -604,6 +605,7 @@ function bindProgram() {
     for (const [key, value] of Object.entries(settings)) setup.elements[key].value = value;
     if (timed.minutes) setup.elements.minutes.value = String(timed.minutes);
     if (timed.tomorrow) setup.elements.start.value = today(1);
+    if (timed.time) setup.elements.time.value = timed.time;
     if (timed.athlete) {
       $('plan-athlete').value = timed.athlete;
       showGoal();
@@ -932,7 +934,7 @@ function bindSession() {
   });
   listen('dictate','click', event => dictateInto($('notes'), event.currentTarget));
 }
-function dictateInto(field, button) {
+function dictateInto(field, button, onTranscript) {
   if (recognition) { recognition.stop(); return; }
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   const request = Speech ? new Speech() : null;
@@ -948,6 +950,7 @@ function dictateInto(field, button) {
     if (!field.isConnected) return;
     field.value = (field.value + ' ' + event.results[0][0].transcript).trim().slice(0, field.maxLength);
     field.dispatchEvent(new Event('input',{ bubbles:true }));
+    onTranscript?.();
   };
   request.onerror = () => {
     if (field.isConnected) {
@@ -1010,9 +1013,9 @@ function bindAnatomy() {
     for (const view of ['stance','front','back']) $('anatomy-' + view).setAttribute('aria-pressed', String(viewpoint === view));
     const map = $('athlete-map');
     map.classList.toggle('stance-map',pose);
-    const art = pose ? './images/stances/' + stanceKey() : './images/athlete-' + viewpoint;
+    const art = pose ? './images/stances/' + (stanceKey() === 'softball-pitching' ? 'softball-pitching-mid' : stanceKey()) : './images/athlete-' + viewpoint;
     const alt = pose && stanceKey() === 'softball-pitching'
-      ? 'Softball athlete starting an underhand pitching load with the ball low by the throwing hip'
+      ? 'Softball athlete mid-delivery with her throwing arm high, glove arm forward, and lead leg extended'
       : pose ? 'Clothed athlete in a ' + movement.value + ' stance' :
       (viewpoint === 'front' ? 'Front' : 'Back') + ' view of a clothed athlete';
     map.innerHTML = `<img src="${art}.webp" width="${pose ? 768 : 720}" height="${pose ? 512 : 1080}" alt="${alt}">
@@ -1370,5 +1373,14 @@ db.auth.onAuthStateChange((event, session) => {
     }
   }, 0);
 });
+listen('quick-mic','click', () => {
+  if (recognition) { recognition.stop(); return; }
+  if (route() !== 'program') {
+    history.pushState(null,'','#program');
+    render();
+  }
+  $('workout-brief').scrollIntoView({block:'nearest'});
+  dictateInto($('workout-brief'),$('dictate-brief'),() => $('apply-brief')?.click());
+});
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=15').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=16').catch(() => {});

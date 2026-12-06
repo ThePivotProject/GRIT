@@ -4,6 +4,19 @@ function nameKey(value) {
   return value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 }
 
+const spokenHours = ['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
+
+function briefTime(text) {
+  const clock = text.match(/\b(?:at\s+)?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?::(\d{2}))?\s*([ap])\s*\.?\s*m\b/i);
+  const military = text.match(/\bat\s+(\d{1,2}):(\d{2})\b/i);
+  if (!clock && !military) return null;
+  const match = clock || military;
+  const hour = Number(match[1]) || spokenHours.indexOf(match[1].toLowerCase()) + 1;
+  const minute = Number(match[2] || 0);
+  if (minute >= 60 || hour > (clock ? 12 : 23) || (clock && hour < 1)) return null;
+  const value = clock ? hour % 12 + (match[3].toLowerCase() === 'p' ? 12 : 0) : hour;
+  return String(value).padStart(2,'0') + ':' + String(minute).padStart(2,'0');
+}
 export function timedBrief(text, roster = []) {
   const normalized = nameKey(text);
   const durations = [...normalized.matchAll(/\b(25|30|twenty five|thirty)\s*(?:min(?:ute)?s?)\b/g)];
@@ -15,6 +28,7 @@ export function timedBrief(text, roster = []) {
   return {
     minutes:duration ? (/^(25|twenty five)$/.test(duration) ? 25 : 30) : null,
     tomorrow:/\btomorrow\b/.test(normalized),
+    time:briefTime(text),
     athlete:matches.length === 1 ? matches[0].id : null,
     ambiguous:matches.length > 1,
     core:/\bcore\b/.test(normalized),
@@ -62,5 +76,8 @@ export function makeTimedWorkout(settings, start) {
     return { ...exercise, name, section, minutes:time, sets, reps, rest, cue:cue || exercise?.cue || '' };
   }));
   if (cautious) rows[0].progressionNote = 'Use only comfortable, coach-cleared ranges. Build control before loaded rotation or fast cuts. Stop any drill that causes or increases symptoms.';
-  return { scheduled_on:start, title:minutes+' min · '+(settings.rotation ? 'Core & rotational work' : workoutFocus[settings.focus] || 'GRIT session'), exercises:rows };
+  const time = settings.time && /^([01]\d|2[0-3]):[0-5]\d$/.test(settings.time)
+    ? new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit'}).format(new Date(start+'T'+settings.time))
+    : '';
+  return { scheduled_on:start, title:(time ? time+' · ' : '')+minutes+' min · '+(settings.rotation ? 'Core & rotational work' : workoutFocus[settings.focus] || 'GRIT session'), exercises:rows };
 }

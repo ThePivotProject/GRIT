@@ -419,3 +419,22 @@ body::after {
 .stance-map .muscle-point { width: 32px; height: 32px; }
 .stance-map .muscle-point span { width: 17px; height: 17px; font-size: .75rem; }
 @media (max-width:700px) { .stance-map .muscle-point { width: 28px; height: 28px; } }
+
+#quick-mic { padding: 0; width: 44px; min-width: 44px; min-height: 44px; color: #ffc3a0; }
+.mic-glyph {
+  display: block;
+  position: relative;
+  width: 13px;
+  height: 15px;
+  border: 1px solid currentColor;
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+}
+.mic-glyph::before {
+  content: ""; position: absolute; left: 3px; top: -3px;
+  width: 5px; height: 11px; background: currentColor; border-radius: 5px;
+}
+.mic-glyph::after {
+  content: ""; position: absolute; left: 5px; bottom: -5px;
+  height: 4px; border-left: 1px solid currentColor;
+}

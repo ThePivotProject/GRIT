@@ -81,9 +81,9 @@ export const muscleEngagement = {
 // The last two offset its text so adjacent labels remain legible.
 export const stanceRegions = {
   'softball-pitching': {
-    cuff:[46,24,68,20], arms:[42,32,22,31], serratus:[45,36,69,34],
-    forearms:[37,45,16,45], core:[47,40,71,46], glutes:[40,48,17,56],
-    quads:[44,55,69,62], calves:[40,73,20,74],
+    cuff:[45,29,68,23], arms:[43,23,23,26], serratus:[50,39,72,42],
+    forearms:[41,14,20,12], core:[47,46,71,51], glutes:[41,53,18,48],
+    quads:[52,62,76,66], calves:[32,73,13,77],
   },
   pitching: {
     glutes:[51,49,70,50], quads:[44,59,23,62], calves:[41,77,22,79], core:[46,41,23,42],
