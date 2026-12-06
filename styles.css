@@ -15,7 +15,7 @@
   --ink: #f8f2e9;
   --muted: #c3c3cc;
   --canvas: #101319;
-  --stadium-art: url("./images/grit-stadium-clear-center.webp");
+  --stadium-art: url("./images/grit-stadium-no-runner.webp");
   --panel: #1a1a20ed;
   --field: #11131a;
   --line: #f5e5d328;
@@ -354,7 +354,7 @@ button, .button, input, select, textarea, dialog, .page-title, .feature-heading,
 .visibility-check input { width: 20px; min-height: 20px; accent-color: #ff9a6c; }
 [id$="-progress-link"]:not(:empty) { margin-bottom: 10px; }
 
-:root { --stadium-art: url("./images/grit-stadium-clear-center.webp"); }
+:root { --stadium-art: url("./images/grit-stadium-no-runner.webp"); }
 .bg-athlete-layer { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .bg-athlete-layer .bg-hitter {
   position: absolute; right: 1vw; bottom: 0; height: clamp(360px,65vh,680px); width: auto;
@@ -367,6 +367,12 @@ button, .button, input, select, textarea, dialog, .page-title, .feature-heading,
   opacity: .38; object-fit: contain; filter: saturate(.84) contrast(.96);
   -webkit-mask-image: linear-gradient(to bottom,transparent 0%,#000 8%,#000 91%,transparent 100%);
   mask-image: linear-gradient(to bottom,transparent 0%,#000 8%,#000 91%,transparent 100%);
+}
+.bg-athlete-layer .bg-pitcher {
+  position: absolute; left: 38vw; bottom: -2vh; height: clamp(540px,86vh,900px); width: auto;
+  opacity: .43; object-fit: contain; filter: saturate(.80) contrast(.96);
+  -webkit-mask-image: linear-gradient(to bottom,transparent 0%,#000 6%,#000 90%,transparent 100%);
+  mask-image: linear-gradient(to bottom,transparent 0%,#000 6%,#000 90%,transparent 100%);
 }
 body::after {
   content: "";
@@ -469,6 +475,9 @@ body::after {
   }
   .bg-athlete-layer .bg-strength-athlete {
     left: 12vw; height: 53vh; min-height: 350px; max-height: 520px; opacity: .31;
+  }
+  .bg-athlete-layer .bg-pitcher {
+    left: 28vw; height: 61vh; min-height: 400px; max-height: 600px; opacity: .36;
   }
   body::before {
     content: "";
