@@ -469,3 +469,27 @@ body::after {
 .fullscreen-movement strong { font-size: 1.1rem; }
 .fullscreen-movement small { display: block; color: var(--muted); margin-top: 2px; }
 .fullscreen-movement:has(input:checked) { border-color: #9db68d; }
+
+.workout-focus {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(100px,180px);
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 12px;
+  background: #131820;
+  border-left: 3px solid var(--orange);
+}
+.workout-focus h3 { margin: 0 0 8px; }
+.workout-focus ul { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; padding: 0; margin: 0; }
+.workout-focus li { display: inline-flex; gap: 4px; align-items: center; font-size: .8rem; border: 1px solid var(--line); padding: 2px 6px; }
+.workout-focus-figures { display: flex; justify-content: flex-end; }
+.workout-focus figure { position: relative; margin: 0; width: 50%; }
+.workout-focus img { display: block; width: 100%; height: auto; }
+.workout-focus li span, .workout-focus figure span {
+  display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%;
+  color: #191113; background: #ff9a68; font-size: 9px; font-weight: 800;
+}
+.workout-focus figure span { position: absolute; transform: translate(-50%,-50%); }
+.movement-why { font-size: .9rem; margin: 6px 0 12px; }
+.movement-why strong { color: #ffc29e; margin-right: 4px; }

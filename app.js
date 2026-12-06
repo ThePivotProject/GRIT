@@ -1,9 +1,10 @@
+import { movementFocus, sessionFocus } from './workout-focus.js?v=19';
 import { nextSession } from './appointments.js?v=18';
 import { startNativeDictation, startLocalDictation } from './private-dictation.js?v=18';
-import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=16';
+import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=19';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
-import { categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=7';
+import { addedCore, categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=19';
 import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, stanceRegions, muscleLabels } from './anatomy.js?v=16';
 import { bindJumpPhoto } from './jump-photo.js?v=11';
 import { motionTests, scanMotion } from './motion-test.js?v=12';
@@ -164,7 +165,8 @@ const exerciseRows = (items) => `<ul class="list">${items.map((item,index) =>
 const planRows = (items, allowTimer = false) => {
   const next = items.findIndex(item => item.scheduled_on >= today());
   const open = next < 0 ? items.length - 1 : next;
-  return items.map((item, index) => `<details name="assigned-sessions" ${index === open ? 'open' : ''}><summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>${exerciseRows(Array.isArray(item.exercises) ? item.exercises : [])}
+  return items.map((item, index) => `<details name="assigned-sessions" ${index === open ? 'open' : ''}><summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>
+    ${exerciseRows(Array.isArray(item.exercises) ? item.exercises : [])}
     ${allowTimer && Array.isArray(item.exercises) && item.exercises.length ? `<button type="button" data-open-assigned="${index}">Open fullscreen workout</button>` : ''}
     ${allowTimer && Array.isArray(item.exercises) && item.exercises.some(ex=>ex.minutes) ? `<button class="secondary" type="button" data-load-assigned="${index}">Load session timer</button>` : ''}</details>`).join('');
 };
@@ -238,9 +240,29 @@ function program() {
   <p id="plan-for">${planOwner ? 'Assign to ' + escape(coached().find(a => a.id === planOwner)?.display_name || '') : 'Generate and print a workout without signing in. Select an athlete before generating to assign it.'}</p>
   <div id="plan-preview">${preview.length ? editablePlan() : '<p>Generate a block to review and adjust the sessions here.</p>'}</div></section>`;
 }
+const workoutPicker = [...coachExercises,...addedCore];
+
+function muscleFocusGraphic(exercises) {
+  const groups = sessionFocus(exercises).filter(group => Object.hasOwn(muscleLabels,group));
+  if (!groups.length) return '';
+  return `<section class="workout-focus" aria-label="Muscle focus">
+    <div><h3>Muscle focus</h3><ul>${groups.map((group,index) => `<li><span aria-hidden="true">${index+1}</span>${escape(muscleLabels[group])}</li>`).join('')}</ul></div>
+    <div class="workout-focus-figures">${Object.entries(athleteRegions).map(([view,regions]) => {
+      const marked = groups.filter(group => Object.hasOwn(regions,group));
+      return marked.length ? `<figure aria-hidden="true"><img src="./images/athlete-${view}.webp" alt="" width="720" height="1080" loading="lazy">
+        ${marked.map(group => `<span style="left:${regions[group][0]}%;top:${regions[group][1]}%">${groups.indexOf(group)+1}</span>`).join('')}</figure>` : '';
+    }).join('')}</div></section>`;
+}
+
+function movementWhy(exercise) {
+  const { why } = movementFocus(exercise);
+  return why ? `<p class="movement-why"><strong>Why this movement</strong> ${escape(why)}</p>` : '';
+}
+
 function editablePlan(openIndex = 0) {
   return preview.map((item, index) => `<details class="workout-card" ${index === openIndex ? 'open' : ''}>
     <summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>
+    ${muscleFocusGraphic(item.exercises)}
     <div class="program-fields">
       <label>Session date<input data-period="${index}" data-field="scheduled_on" type="date" value="${escape(item.scheduled_on)}"></label>
       <label>Session title<input data-period="${index}" data-field="title" maxlength="120" value="${escape(item.title)}"></label>
@@ -250,6 +272,7 @@ function editablePlan(openIndex = 0) {
         ? `<h3 class="timed-section">${escape(ex.section)} · ${item.exercises.filter(row => row.section === ex.section).reduce((total,row) => total + (row.minutes || 0),0)} min</h3>` : '';
       const attrs = `data-period="${index}" data-step="${step}"`;
       return `${divider}<div class="exercise-edit"><div class="row"><h3>${escape(ex.name)}${ex.minutes ? ' · ' + escape(ex.minutes) + ' min' : ''}</h3>${ex.anatomy && !ex.reviewRequired ? `<a href="#anatomy/${escape(ex.anatomy)}">Anatomy →</a>` : ''}</div>
+      ${movementWhy(ex)}
       <div class="exercise-prescription">
       <label>Sets<input ${attrs} data-exercise="sets" type="number" min="1" max="10" value="${escape(ex.sets)}"></label>
       <label>Reps or time<input ${attrs} data-exercise="reps" maxlength="80" value="${escape(ex.reps)}"></label>
@@ -260,7 +283,7 @@ function editablePlan(openIndex = 0) {
     }).join('')}
     ${item.exercises.some(ex => ex.minutes) ? `<button type="button" data-load-session="${index}">Open session timer</button>` : ''}
     <div class="row">
-      <label>Coach vault exercise<select data-vault-pick><option value="">Choose an exercise</option>${coachExercises.map((exercise, i) =>
+      <label>Exercise library<select data-vault-pick><option value="">Choose an exercise</option>${workoutPicker.map((exercise, i) =>
         `<option value="${i}">${escape(exercise.name)}</option>`).join('')}</select></label>
       <button type="button" class="secondary" data-add-vault="${index}">Add to workout</button>
     </div>
@@ -761,10 +784,11 @@ function bindProgram() {
   formAction('plan-form', (data, form) => {
     const goal = coached().find(item => item.id === data.athlete)?.goals || '';
     const brief = timedBrief($('workout-brief').value);
+    const groups = new FormData(form).getAll('groups');
     const settings = { ...data, weeks:+data.weeks, frequency:+data.frequency, age:+data.age, sets:+data.sets,
       minutes:+data.minutes, backFriendly:data.backFriendly === 'on' || brief.caution, rotation:brief.rotation || data.focus === 'rotation',
-      drive:brief.drive, reps:+data.reps, speedReps:+data.speedReps,
-      development:data.development || goal, groups:new FormData(form).getAll('groups') };
+      core:brief.core || groups.includes('core'), drive:brief.drive, reps:+data.reps, speedReps:+data.speedReps,
+      development:data.development || goal, groups };
     if (brief.pain) throw new Error('The brief mentions pain or injury. Review readiness with the appropriate professional before prescribing. Edit the brief after review.');
     preview = data.mode === 'single' ? [makeTimedWorkout(settings,data.start)] : makePlan(settings);
     planOwner = data.athlete;
@@ -775,7 +799,7 @@ function bindProgram() {
       'Generate and print a workout without signing in. Select an athlete before generating to assign it.';
     announce(preview.length === 1 ? 'Workout generated.' : preview.length + ' sessions generated.');
     $('view-workout-draft').hidden = false;
-    if (matchMedia('(min-width:701px)').matches) $('workout-review').scrollIntoView({ block:'start' });
+    if (data.mode === 'single' || matchMedia('(min-width:701px)').matches) $('workout-review').scrollIntoView({ block:'start' });
   });
   listen('plan-preview', 'input', event => {
     const input = event.target;
@@ -804,8 +828,8 @@ function bindProgram() {
     if (add) {
       const index = Number(add.dataset.addVault);
       const choice = add.closest('details').querySelector('[data-vault-pick]').value;
-      const exercise = choice === '' ? null : coachExercises[Number(choice)];
-      if (!exercise) return announce('Choose a coach vault exercise first.');
+      const exercise = choice === '' ? null : workoutPicker[Number(choice)];
+      if (!exercise) return announce('Choose an exercise first.');
       const item = preview[index];
       if (item.exercises.some(existing => existing.name === exercise.name)) return announce('That exercise is already in this workout.');
       item.exercises.push({ ...exercise, sets:1, reps:'', rest:60, cue:exercise.reviewRequired ? '' : exercise.cue });
@@ -1626,4 +1650,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=18').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=19').catch(() => {});

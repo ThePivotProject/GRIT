@@ -1,4 +1,4 @@
-import { exercises, workoutFocus } from './training.js?v=7';
+import { exercises, workoutFocus } from './training.js?v=19';
 
 function nameKey(value) {
   return value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -52,7 +52,7 @@ export function makeTimedWorkout(settings, start) {
       ['Hip prep march',1,1,'Easy alternating steps',0,'Use this as a gentle warm-up and keep the range comfortable.'],
     ]],
     ['Core & rotation',[
-      ['Dead bug',3,2,'5 controlled reps per side',30],
+      [cautious ? 'Supine heel slide' : settings.core && settings.drive ? 'Wall press march' : 'Dead bug',3,2,'5 controlled reps per side',30],
       [settings.rotation && !cautious ? 'Half-kneeling rotation' : 'Bird dog',
         minutes === 25 ? 3 : 4,2,'5 controlled reps per side',30],
     ]],

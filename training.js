@@ -58,7 +58,18 @@ const stockExercises = groups.flatMap(group => group.drills.split('|').map((name
   };
 }));
 
-export const exercises = [...stockExercises, ...coachExercises];
+export const addedCore = [
+  ['Supine heel slide', 'Exhale and slide one heel away without letting the ribs lift.', 'reps'],
+  ['Wall press march', 'Press palms into a wall, then alternate slow knee lifts without arching.', 'reps'],
+  ['Kneeling side brace', 'Support yourself on one hand and both knees. Lift the free arm without letting your hips twist.', 'hold'],
+].map(([name,cue,dose]) => ({
+  name, cue, dose, category:'Core and stability', anatomy:'core', muscles:'Abdominals and obliques',
+  equipment:name === 'Wall press march' ? 'Wall' : 'Bodyweight', sport:'Multi-sport',
+  level:'Foundation', home:true, error:'Losing rib and pelvis position',
+  progression:'Begin with a shorter range or hold. Increase gradually with steady breathing.',
+}));
+
+export const exercises = [...stockExercises, ...coachExercises, ...addedCore];
 
 export const workoutFocus = {
   pitching:'Pitching-specific', hitting:'Hitting-specific', rotation:'Rotational work',
@@ -97,7 +108,7 @@ export function makePlan(settings) {
   const eligible = exercises.filter(item => {
     if (item.reviewRequired || (foundation && item.level !== 'Foundation')) return false;
     if (home) return item.home;
-    if (equipment === 'bodyweight' && !portable.has(item.equipment)) return false;
+    if (equipment === 'bodyweight' && !portable.has(item.equipment) && item.name !== 'Wall press march') return false;
     if (equipment === 'medball' && !portable.has(item.equipment) && !item.equipment.startsWith('Medicine ball')) return false;
     if (location === 'field' && !portable.has(item.equipment) && !item.equipment.startsWith('Cones and')) return false;
     return true;
@@ -117,7 +128,9 @@ export function makePlan(settings) {
       const roleDrills = skill ? candidates.filter(item => skill.test(item.name.toLowerCase())) : [];
       const specific = candidates.filter(item => (item.sport === sport && sport !== 'Multi-sport') ||
         (position && item.name.toLowerCase().includes(position.toLowerCase().trim())));
-      const choices = roleDrills.length ? roleDrills : specific.length ? specific : candidates;
+      const coreChoices = category === 3 && /core|stabil/.test(requested)
+        ? candidates.filter(item => addedCore.includes(item)) : [];
+      const choices = roleDrills.length ? roleDrills : specific.length ? specific : coreChoices.length ? coreChoices : candidates;
       const item = choices[day % choices.length];
       if (!item) return null;
       const speed = item.dose === 'speed' || item.dose === 'power' || category === 2 ||
