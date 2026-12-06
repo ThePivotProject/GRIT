@@ -2371,7 +2371,7 @@ function startCommandVoice(mode='commands') {
     commandListening=true;
     request.lang='en-US'; request.continuous=true; request.interimResults=true;
     updateCommandButton();
-    announce(mode==='workout'?'Listening for a workout brief. The selected athlete is already attached.':'Listening. Say “go to Performance Anatomy,” “open Athlete Roster,” or “create a workout.”');
+    announce(mode==='workout'?'Listening for a workout brief. The selected athlete is already attached.':'Listening. Say “go to Performance Anatomy,” “go to an athlete’s profile,” “open an athlete’s training session,” or “create a workout.”');
     request.onresult=event=>{
       if (!commandListening||commandRecognition!==request) return;
       for (let i=event.resultIndex;i<event.results.length;i++) {
@@ -2413,6 +2413,64 @@ function voiceRoute(transcript) {
   ];
   return routes.find(([,pattern])=>pattern.test(text))?.[0]||null;
 }
+function normalizeVoiceName(value) {
+  return String(value||'').toLocaleLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/['’]s\b/g,' ').replace(/['’]/g,' ').replace(/[^\p{L}\p{N}\s]/gu,' ')
+    .replace(/\s+/g,' ').trim();
+}
+function voiceWordNear(left,right) {
+  if (left===right) return true;
+  if (Math.min(left.length,right.length)<5 || Math.abs(left.length-right.length)>1) return false;
+  let i=0,j=0,edits=0;
+  while(i<left.length&&j<right.length) {
+    if(left[i]===right[j]) { i++; j++; continue; }
+    if(++edits>1) return false;
+    if(left.length===right.length) { i++; j++; }
+    else if(left.length>right.length) i++;
+    else j++;
+  }
+  if(i<left.length||j<right.length) edits++;
+  return edits<=1;
+}
+function voiceNamePhraseMatch(spoken,name,allowNear=false) {
+  if(!name.length||name.length>spoken.length) return false;
+  for(let start=0;start<=spoken.length-name.length;start++) {
+    let near=0,matched=true;
+    for(let i=0;i<name.length;i++) {
+      if(spoken[start+i]===name[i]) continue;
+      if(!allowNear||!voiceWordNear(spoken[start+i],name[i])||++near>1) { matched=false; break; }
+    }
+    if(matched) return true;
+  }
+  return false;
+}
+function voiceAthleteDestination(transcript) {
+  const normalized=normalizeVoiceName(transcript);
+  const spoken=normalized.split(' ').filter(Boolean);
+  const navigation=/\b(?:go to|open|show|navigate to|switch to|take me to|bring up|visit)\b/.test(normalized);
+  if(!navigation) return null;
+  const roster=coached().map(profile=>({profile,words:normalizeVoiceName(profile.display_name).split(' ').filter(Boolean)}));
+  if(!roster.length) return null;
+  let matched=roster.filter(item=>voiceNamePhraseMatch(spoken,item.words));
+  if(!matched.length) matched=roster.filter(item=>voiceNamePhraseMatch(spoken,item.words,true));
+  if(!matched.length) {
+    const owners=new Map();
+    for(const item of roster) for(const word of new Set(item.words)) if(word.length>=3) owners.set(word,(owners.get(word)||0)+1);
+    matched=roster.filter(item=>item.words.some(word=>word.length>=3&&owners.get(word)===1&&spoken.includes(word)));
+    if(!matched.length&&roster.some(item=>item.words.some(word=>word.length>=3&&spoken.includes(word)))) return {ambiguous:true};
+  }
+  if(matched.length>1) return {ambiguous:true};
+  if(!matched.length) return null;
+  const session=/\b(?:training\s+)?session(?:s)?\b|\bworkout floor\b/.test(normalized);
+  return { athlete:matched[0].profile, route:session?'session':'roster' };
+}
+function openVoiceAthlete(destination) {
+  selected=destination.athlete.id;
+  const target='#'+destination.route;
+  if(location.hash===target) render();
+  else location.hash=target;
+  announce('Opening '+destination.athlete.display_name+'’s '+(destination.route==='session'?'training session':'athlete profile')+'.');
+}
 function routeVoiceWorkout(transcript) {
   clearTimeout(commandWorkoutTimer);
   commandWorkoutBuffer='';
@@ -2437,6 +2495,18 @@ function handleVoiceCommand(transcript) {
   if (/\b(?:stop listening|turn off (?:the )?microphone|stop voice control|cancel voice control)\b/.test(text)) {
     if (commandMode==='workout') finishWorkoutVoice();
     stopCommandVoice('Voice control is off.');
+    return;
+  }
+  const athleteDestination=voiceAthleteDestination(transcript);
+  if(athleteDestination?.ambiguous) {
+    announce('More than one athlete matches. Say the athlete’s full name, then “profile” or “training session.”');
+    return;
+  }
+  if(athleteDestination) {
+    commandMode='commands';
+    commandWorkoutBuffer='';
+    clearTimeout(commandWorkoutTimer);
+    openVoiceAthlete(athleteDestination);
     return;
   }
   const page=voiceRoute(transcript);
@@ -2512,4 +2582,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=33').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=34').catch(() => {});
