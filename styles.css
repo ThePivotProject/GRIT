@@ -469,6 +469,13 @@ body::after {
 .next-session { margin: 12px 0; padding: 13px 16px; border-left: 3px solid var(--orange); background: #25202a; }
 .next-session h2 { margin: 4px 0; }
 .next-session p { margin: 0; }
+.homework-card {
+  margin: 12px 0; padding: 17px 20px; border: 1px solid #ff743f55;
+  border-left: 3px solid var(--orange); background: linear-gradient(110deg,#332017e8,#19191fee 58%);
+}
+.homework-card p { margin: 8px 0 0; white-space: pre-line; color: #f5eee9; font-size: 1.05rem; line-height: 1.55; }
+.homework-editor { margin: 12px 0 18px; padding: 18px; border: 1px solid var(--line); background: #121217c9; }
+.homework-editor textarea { min-height: 74px; }
 #dictation-dialog { width: min(92vw,560px); }
 #dictation-status { margin: 12px 0; color: #ffc29e; font-weight: 700; }
 #workout-fullscreen {

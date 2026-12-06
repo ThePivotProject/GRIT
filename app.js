@@ -154,6 +154,15 @@ function roster() {
       <p id="profile-identity">${escape([current?.sport,current?.position].filter(Boolean).join(' · ') || 'Sport and position')}</p>
       <blockquote id="profile-motto">${escape(current?.grit_motto||'Add a personal GRIT motto.')}</blockquote></div>
   </div><div id="roster-next" class="next-session" hidden></div>
+    <section id="roster-homework-card" class="homework-card" hidden>
+      <div class="eyebrow">ATHLETE HOMEWORK</div><p id="roster-homework-read"></p>
+    </section>
+    <form id="homework-form" class="homework-editor" hidden>
+      <input type="hidden" name="athlete_id">
+      <label for="homework-text">Homework movement or focus</label>
+      <textarea id="homework-text" name="homework" maxlength="1000" placeholder="Assign a movement, reps, or a short focus for the week."></textarea>
+      <div class="actions"><button type="submit">Save homework</button><button type="button" class="secondary" id="homework-dictate">Dictate homework</button><button type="button" class="secondary" id="homework-clear">Clear</button></div>
+    </form>
     <form id="profile-form"><input type="hidden" name="id" value="${escape(current?.id||'')}">
       <div class="program-fields"><label>Display name<input maxlength="100" name="name" required value="${escape(current?.display_name||'')}"></label>
       <label>Sport<input maxlength="100" name="sport" value="${escape(current?.sport||'')}"></label>
@@ -424,6 +433,7 @@ function portal() {
     `<p>${user ? 'There are no athlete profiles linked to this account.' : 'Open the private family link from your coach to set or enter your PIN.'}</p>
 ${user ? '' : '<div id="family-pin-access"></div>'}`}</section>
     <section id="portal-next" class="panel next-session" hidden></section>
+    <section id="portal-homework" class="panel homework-card" hidden></section>
     <div class="grid"><section class="panel"><h2>Assigned training</h2><div id="portal-progress-link"></div><div id="portal-plans"></div></section>
     <section class="panel"><h2>Performance measurements</h2><div id="portal-metrics"></div></section>
     <section class="panel"><h2>GRIT progress</h2><div id="portal-scores"></div></section>
@@ -459,7 +469,7 @@ function formAction(id, handler, status = announce) {
 }
 async function reloadProfiles() {
   const account = user?.id;
-  const result = account ? await get(db.from('grit_athletes').select('id,display_name,sport,position,grit_motto,goals,strengths,development_focus,photo_path,coach_id').order('display_name').limit(1000)) : [];
+  const result = account ? await get(db.from('grit_athletes').select('id,display_name,sport,position,grit_motto,goals,strengths,development_focus,photo_path,homework,coach_id').order('display_name').limit(1000)) : [];
   if (account === user?.id) profiles = result;
 }
 async function profilePhoto(profile, image, placeholder) {
@@ -545,6 +555,11 @@ async function showAthlete(id, mode) {
   if (!target || !side) return;
   void showProgressLink(id,$(mode + '-progress-link'));
   void showNextSession(id,$(mode + '-next'));
+  if (mode === 'portal') {
+    const homework = $('portal-homework');
+    if (homework) homework.dataset.athlete = id;
+    showHomework(id, homework);
+  }
   const placeholder = id ? 'Loading…' : 'Choose an athlete.';
   target.textContent = side.textContent = placeholder;
   if (progress) progress.textContent = placeholder;
@@ -575,6 +590,13 @@ async function showAthlete(id, mode) {
     const rows = extras.map(item => `<li><strong>${escape(item.test)}</strong><small>${escape(item.value)} ${escape(item.unit)} · ${fmt(item.measured_at)}</small></li>`);
     side.innerHTML = rows.length ? `<ul class="list">${rows.join('')}</ul>` : '<p>No results recorded.</p>';
   } catch (error) { if (target.isConnected) target.textContent = side.textContent = explain(error); }
+}
+function showHomework(id, target) {
+  if (!target) return;
+  const athlete = profiles.find(item => item.id === id);
+  const homework = athlete?.homework?.trim() || '';
+  target.hidden = !id || !homework;
+  target.innerHTML = homework ? `<div class="eyebrow">THIS WEEK’S HOMEWORK</div><p>${escape(homework).replace(/\n/g,'<br>')}</p>` : '';
 }
 function progressAnchor(documentUrl) {
   return /^https:\/\/docs[.]google[.]com\/document\/d\/[A-Za-z0-9_-]+\/edit$/.test(documentUrl)
@@ -899,6 +921,13 @@ function bindRoster() {
     fields.id.value = item?.id || '';
     for (const [field,key] of [['name','display_name'],['sport','sport'],['position','position'],['motto','grit_motto'],['goals','goals'],['strengths','strengths'],['development_focus','development_focus']]) fields[field].value = item?.[key] || '';
     fields.photo.value = '';
+    const homeworkForm = $('homework-form');
+    const homeworkCard = $('roster-homework-card');
+    homeworkForm.hidden = !item;
+    homeworkCard.hidden = !item?.homework?.trim();
+    homeworkForm.elements.athlete_id.value = item?.id || '';
+    homeworkForm.elements.homework.value = item?.homework || '';
+    $('roster-homework-read').textContent = item?.homework || '';
     $('profile-title').textContent = item?.display_name || 'New athlete';
     $('profile-identity').textContent = [item?.sport,item?.position].filter(Boolean).join(' · ') || 'Sport and position';
     $('profile-motto').textContent = item?.grit_motto || 'Add a personal GRIT motto.';
@@ -925,6 +954,25 @@ function bindRoster() {
       }
     }).catch(error => { if (progressForm.isConnected) announce(explain(error)); });
   };
+  formAction('homework-form', async (data, form) => {
+    const id = data.athlete_id;
+    const item = coached().find(profile => profile.id === id);
+    if (!item || selected !== id || form.elements.athlete_id.value !== id) throw new Error('Choose the athlete whose homework you’re updating.');
+    const homework = data.homework.trim();
+    await get(db.from('grit_athletes').update({homework: homework || null}).eq('id',id).select('id').single());
+    await reloadProfiles();
+    if (!form.isConnected || selected !== id || form.elements.athlete_id.value !== id) return;
+    $('roster-homework-read').textContent = homework;
+    $('roster-homework-card').hidden = !homework;
+    const portalHomework = $('portal-homework');
+    if (portalHomework?.dataset.athlete === id) showHomework(id,portalHomework);
+    announce(homework ? 'Athlete homework saved and shared to their training page.' : 'Athlete homework cleared.');
+  });
+  listen('homework-dictate','click',event => dictateInto($('homework-text'),event.currentTarget,text => {
+    const cleaned = text.trim().replace(/^(?:hey\s+)?add\s+homework(?:\s+as)?\s*[:,.-]?\s*/i,'');
+    $('homework-text').value = cleaned || text.trim();
+  },true));
+  listen('homework-clear','click',() => { $('homework-text').value = ''; $('homework-form').requestSubmit(); });
   listen('roster-athlete','change',event => editRosterProfile(event.target.value === '__new' ? '' : event.target.value));
   editRosterProfile(coached().some(a=>a.id===selected) ? selected : coached()[0]?.id || '');
   listen('athlete-photo-preview','error',event => { event.currentTarget.hidden = true; $('athlete-photo-placeholder').hidden = false; });
@@ -1477,9 +1525,10 @@ function dictateInto(field, button, onTranscript, replace = false) {
   request.lang = 'en-US';
   request.onresult = event => {
     if (!field.isConnected) return;
-    field.value = ((replace ? '' : field.value) + ' ' + event.results[0][0].transcript).trim().slice(0, field.maxLength);
+    const transcript = event.results[0][0].transcript;
+    field.value = ((replace ? '' : field.value) + ' ' + transcript).trim().slice(0, field.maxLength);
     field.dispatchEvent(new Event('input',{ bubbles:true }));
-    onTranscript?.();
+    onTranscript?.(transcript);
   };
   request.onerror = () => {
     if (field.isConnected) {
@@ -2053,4 +2102,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=26').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=27').catch(() => {});

@@ -4,7 +4,12 @@ alter table public.grit_athletes
   add column if not exists grit_motto text,
   add column if not exists strengths text,
   add column if not exists development_focus text,
-  add column if not exists photo_path text;
+  add column if not exists photo_path text,
+  add column if not exists homework text;
+
+alter table public.grit_athletes drop constraint if exists grit_athletes_homework_length;
+alter table public.grit_athletes add constraint grit_athletes_homework_length
+  check (homework is null or char_length(homework) <= 1000);
 commit;
 
 begin;
