@@ -457,9 +457,9 @@ body::after {
     z-index: -1;
     pointer-events: none;
     background-color: var(--canvas);
-    background-image: linear-gradient(180deg,transparent 0%,#10131942 35vw,var(--canvas) 78vw),var(--stadium-art);
-    background-size: 100% 100%,100% auto;
-    background-position: center,center top;
+    background-image: linear-gradient(180deg,#10131912 0%,#10131922 38%,#101319a8 78%,var(--canvas) 100%),var(--stadium-art);
+    background-size: 100% 100%,cover;
+    background-position: center,center 24%;
     background-repeat: no-repeat;
   }
   body::after { position: fixed; }
