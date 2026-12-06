@@ -44,7 +44,7 @@ p { color: var(--muted); }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid #ffb18d; outline-offset: 4px; }
 .skip {
-  position: fixed; top: 8px; left: 8px; z-index: 2; color: #160d0a;
+  position: fixed; top: 8px; left: 8px; z-index: 50; color: #160d0a;
   background: var(--action); padding: 10px 15px; transform: translateY(-160%);
 }
 .skip:focus { transform: none; }
@@ -54,6 +54,14 @@ p { color: var(--muted); }
   display: flex; justify-content: space-between; align-items: center; gap: 20px;
   padding: 11px var(--pad); background: #111217f6; border-bottom: 1px solid var(--line);
 }
+.grit-question {
+  position: sticky; top: 0; z-index: 30; min-height: 56px;
+  display: flex; align-items: center; justify-content: center; gap: 15px;
+  padding: 8px var(--pad); border-bottom: 1px solid #ff8b5880;
+  background: #111217f5; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.grit-question > span { color: var(--orange); font-size: .65rem; font-weight: 900; letter-spacing: .2em; white-space: nowrap; }
+.grit-question p { color: var(--ink); font: 700 clamp(1rem,1.7vw,1.38rem)/1.1 var(--athletic); letter-spacing: .025em; }
 .brand {
   display: flex; align-items: baseline; gap: 11px; white-space: nowrap; text-decoration: none;
   flex: none;
@@ -239,7 +247,7 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
 .tv::before { display: none !important; }
 .tv::after { display: none; }
 .tv .workspace { max-width: none; min-height: 100vh; }
-.tv main { height: 100vh; min-height: 100vh; padding: clamp(12px,1.8vw,28px); display: grid; align-items: stretch; }
+.tv main { height: calc(100vh - 56px); min-height: calc(100vh - 56px); padding: clamp(12px,1.8vw,28px); display: grid; align-items: stretch; }
 .tv #notice { display: none; }
 .tv-display {
   position: relative; isolation: isolate; overflow: hidden; min-height: 0; height: 100%;
@@ -284,14 +292,17 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
 @media(max-width:700px) {
   body { background-image: none; }
   .masthead nav a { padding: 9px 10px; }
+  .grit-question { min-height: 66px; display: grid; grid-template-columns: 1fr; justify-items: center; gap: 2px; padding: 7px 12px; text-align: center; }
+  .grit-question > span { font-size: .58rem; letter-spacing: .18em; }
+  .grit-question p { max-width: 38ch; font-size: clamp(.98rem,4.4vw,1.15rem); }
   .top strong { max-width: 43%; letter-spacing: .08em; }
   .program-grid,.anatomy,.landing-links { grid-template-columns: minmax(0,1fr); }
   .today-session { grid-template-columns: 1fr auto; }
   .today-session time { grid-column: 1 / -1; }
   .tv, .tv body { min-height: 100svh; }
   body.tv { background: #090b10 var(--stadium-art) center / contain no-repeat fixed; }
-  .tv main { height: 100svh; min-height: 100svh; padding: 0; }
-  .tv-display { height: 100svh; min-height: 100svh; padding: max(22px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom)); gap: 18px; background: linear-gradient(180deg,#080a0ebf,#080a0e74 54%,#080a0ebf); }
+  .tv main { height: calc(100svh - 66px); min-height: calc(100svh - 66px); padding: 0; }
+  .tv-display { height: 100%; min-height: 100%; padding: 18px 18px max(18px,env(safe-area-inset-bottom)); gap: 18px; background: linear-gradient(180deg,#080a0ebf,#080a0e74 54%,#080a0ebf); }
   .tv-live-grid { grid-template-columns: 1fr; gap: 18px; align-content: center; }
   .tv-current h2 { font-size: clamp(3.4rem,16vw,6.5rem); }
   .tv .clock { font-size: clamp(4rem,18vw,7rem); }
