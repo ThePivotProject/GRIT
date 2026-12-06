@@ -1,3 +1,4 @@
+import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=13';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
 import { categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=7';
@@ -15,8 +16,9 @@ const $ = (id) => document.getElementById(id);
 const escape = (value = '') => String(value ?? '').replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const fmt = (date) => new Intl.DateTimeFormat(undefined, { month:'short', day:'numeric', year:'numeric' }).format(new Date(date));
-const today = () => {
+const today = (offset = 0) => {
   const date = new Date();
+  date.setDate(date.getDate() + offset);
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
   return date.toISOString().slice(0,10);
 };
@@ -119,22 +121,26 @@ const calendarMarkup = () => calendarEvents.map((group, index) => {
     ${group.doc ? `<a href="${escape(group.doc)}" target="_blank" rel="noopener noreferrer">Open coaching document ↗</a>` : ''}</li>`;
 }).join('');
 
-const exerciseRows = (items) => `<ul class="list">${items.map(item =>
-  `<li><strong>${escape(item.name)}</strong><small>${escape(item.sets)} sets · ${escape(item.reps)} · ${escape(item.rest)} s rest</small>
+const exerciseRows = (items) => `<ul class="list">${items.map((item,index) =>
+  (item.section && item.section !== items[index-1]?.section ? `<li class="timed-section"><strong>${escape(item.section)}</strong></li>` : '') +
+
+  `<li><strong>${escape(item.name)}</strong><small>${item.minutes ? escape(item.minutes) + ' min · ' : ''}${escape(item.sets)} sets · ${escape(item.reps)} · ${escape(item.rest)} s rest</small>
   ${item.cue ? `<small>${escape(item.cue)}</small>` : ''}${item.progressionNote ? `<small>${escape(item.progressionNote)}</small>` : ''}</li>`
 ).join('')}</ul>`;
-const planRows = (items) => {
+const planRows = (items, allowTimer = false) => {
   const next = items.findIndex(item => item.scheduled_on >= today());
   const open = next < 0 ? items.length - 1 : next;
-  return items.map((item, index) => `<details name="assigned-sessions" ${index === open ? 'open' : ''}><summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>${exerciseRows(Array.isArray(item.exercises) ? item.exercises : [])}</details>`).join('');
+  return items.map((item, index) => `<details name="assigned-sessions" ${index === open ? 'open' : ''}><summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>${exerciseRows(Array.isArray(item.exercises) ? item.exercises : [])}
+    ${allowTimer && Array.isArray(item.exercises) && item.exercises.some(ex=>ex.minutes) ? `<button type="button" data-load-assigned="${index}">Load session timer</button>` : ''}</details>`).join('');
 };
 function program() {
   return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('Workout builder', 'Build a session for today or plan a full training block.')}<a href="#anatomy">Explore Performance Anatomy →</a></section>
   <div class="grid program-grid"><section class="panel build-panel"><h2>Workout setup</h2><form id="plan-form">
-    <section class="brief-panel"><h3>Workout brief</h3><label>Describe your workout<textarea id="workout-brief" maxlength="1000" placeholder="Focus on rotation, four weeks, two sessions per week, three sets."></textarea></label>
+    <section class="brief-panel"><h3>Workout brief</h3><label>Describe your workout<textarea id="workout-brief" maxlength="1000" placeholder="30-minute workout tomorrow. Core, rotation and leg drive."></textarea></label>
     <div class="actions"><button id="dictate-brief" type="button" class="secondary">Dictate brief</button>
-    <button id="apply-brief" type="button" class="secondary">Apply brief</button></div>
+    <button id="apply-brief" type="button" class="secondary">Apply brief</button>
+    <button id="generate-brief" type="button">Build from brief</button></div>
     <p class="field-help">On iPad, tap the field and use the microphone on the keyboard. Review the settings after applying the brief.</p></section>
     <div class="build-questions">
       <fieldset><legend>What’s your focus?</legend>
@@ -158,6 +164,8 @@ function program() {
     <label>Athlete<select id="plan-athlete" name="athlete">${athletes()}</select></label>
     <p id="training-goal"></p>
     <label>First session<input name="start" type="date" required value="${today()}"></label>
+    <label>Single-session length<select name="minutes"><option value="25">25 minutes</option><option value="30" selected>30 minutes</option></select></label>
+    <label class="visibility-check"><input name="backFriendly" type="checkbox"> Back-friendly options</label>
     <label>Weeks<select name="weeks">${[2,3,4,5,6].map(n => `<option>${n}</option>`).join('')}</select></label>
     <label>Sessions per week<select name="frequency"><option>1</option><option selected>2</option><option>3</option></select></label>
     </div><details class="program-settings"><summary>Athlete and training settings</summary><div class="program-fields">
@@ -196,8 +204,10 @@ function editablePlan(openIndex = 0) {
       <label>Session title<input data-period="${index}" data-field="title" maxlength="120" value="${escape(item.title)}"></label>
     </div>
     ${item.exercises.map((ex, step) => {
+      const divider = ex.section && ex.section !== item.exercises[step-1]?.section
+        ? `<h3 class="timed-section">${escape(ex.section)} · ${item.exercises.filter(row => row.section === ex.section).reduce((total,row) => total + (row.minutes || 0),0)} min</h3>` : '';
       const attrs = `data-period="${index}" data-step="${step}"`;
-      return `<div class="exercise-edit"><div class="row"><h3>${escape(ex.name)}</h3>${ex.anatomy && !ex.reviewRequired ? `<a href="#anatomy/${escape(ex.anatomy)}">Anatomy →</a>` : ''}</div>
+      return `${divider}<div class="exercise-edit"><div class="row"><h3>${escape(ex.name)}${ex.minutes ? ' · ' + escape(ex.minutes) + ' min' : ''}</h3>${ex.anatomy && !ex.reviewRequired ? `<a href="#anatomy/${escape(ex.anatomy)}">Anatomy →</a>` : ''}</div>
       <div class="exercise-prescription">
       <label>Sets<input ${attrs} data-exercise="sets" type="number" min="1" max="10" value="${escape(ex.sets)}"></label>
       <label>Reps or time<input ${attrs} data-exercise="reps" maxlength="80" value="${escape(ex.reps)}"></label>
@@ -206,6 +216,7 @@ function editablePlan(openIndex = 0) {
       <div class="actions"><button type="button" class="secondary" data-dictate-cue>Dictate cue</button>
       <button type="button" class="secondary" ${attrs} data-remove-exercise ${item.exercises.length <= 1 ? 'disabled' : ''}>Remove exercise</button></div></div>`;
     }).join('')}
+    ${item.exercises.some(ex => ex.minutes) ? `<button type="button" data-load-session="${index}">Open session timer</button>` : ''}
     <div class="row">
       <label>Coach vault exercise<select data-vault-pick><option value="">Choose an exercise</option>${coachExercises.map((exercise, i) =>
         `<option value="${i}">${escape(exercise.name)}</option>`).join('')}</select></label>
@@ -214,7 +225,15 @@ function editablePlan(openIndex = 0) {
   </details>`).join('');
 }
 function session() {
-  return heading('Session floor') + `<div class="grid">
+  return heading('Session floor') + `<section class="panel session-countdown">
+    <div class="row"><h2>Session timer</h2><label>Session length<select id="session-length">
+    <option value="25" ${sessionMinutes === 25 ? 'selected' : ''}>25 minutes</option>
+    <option value="30" ${sessionMinutes === 30 ? 'selected' : ''}>30 minutes</option></select></label></div>
+    <div class="clock" id="session-clock" aria-label="Session time remaining"></div>
+    <p id="session-stage" aria-live="polite"></p><ul id="session-segments" class="list"></ul>
+    <div class="actions"><button id="session-start">Start session</button>
+    <button id="session-pause" class="secondary">Pause session</button><button id="session-reset" class="secondary">Reset session</button></div>
+    </section><div class="grid">
   <section class="panel"><h2>Work / rest timer</h2><label>Phase<select id="phase"><option value="rest">Rest</option><option value="work">Work</option></select></label>
     <label>Duration in seconds<input id="duration" type="number" min="1" max="600" step="1" value="${timer.seconds || 45}"></label>
     <div id="clock" class="clock" aria-label="Time remaining">00:45</div>
@@ -414,8 +433,17 @@ async function showAthlete(id, mode) {
   try {
     const [plans, records, extras] = await Promise.all([readSchedule(id), get(scoring), get(other)]);
     if (!target.isConnected || $(mode === 'session' ? 'score-athlete' : 'portal-athlete')?.value !== id) return;
-    target.innerHTML = plans.length ? planRows(plans) : '<p>No sessions assigned.</p>';
-    if (mode === 'session') { side.innerHTML = scoreHistory(records, extras); return; }
+    target.innerHTML = plans.length ? planRows(plans,mode === 'session') : '<p>No sessions assigned.</p>';
+    if (mode === 'session') {
+      for (const button of target.querySelectorAll('[data-load-assigned]')) button.addEventListener('click', () => {
+        loadSessionStages(plans[Number(button.dataset.loadAssigned)].exercises);
+        $('session-length').value = String(sessionMinutes);
+        paintSessionStages();
+        $('session-clock').scrollIntoView({block:'nearest'});
+      });
+      side.innerHTML = scoreHistory(records, extras);
+      return;
+    }
     progress.innerHTML = scoreHistory(records);
     const rows = extras.map(item => `<li><strong>${escape(item.test)}</strong><small>${escape(item.value)} ${escape(item.unit)} · ${fmt(item.measured_at)}</small></li>`);
     side.innerHTML = rows.length ? `<ul class="list">${rows.join('')}</ul>` : '<p>No results recorded.</p>';
@@ -568,18 +596,51 @@ function bindProgram() {
   showGoal();
   listen('plan-athlete', 'change', showGoal);
   listen('dictate-brief','click', event => dictateInto($('workout-brief'), event.currentTarget));
-  listen('apply-brief','click', () => {
-    const settings = workoutBrief($('workout-brief').value);
+  const applyBrief = () => {
+    const text = $('workout-brief').value;
+    const settings = workoutBrief(text);
+    const timed = timedBrief(text,coached());
     for (const [key, value] of Object.entries(settings)) setup.elements[key].value = value;
+    if (timed.minutes) setup.elements.minutes.value = String(timed.minutes);
+    if (timed.tomorrow) setup.elements.start.value = today(1);
+    if (timed.athlete) {
+      $('plan-athlete').value = timed.athlete;
+      showGoal();
+    }
+    if (timed.core) setup.querySelector('input[name=groups][value=core]').checked = true;
+    if (timed.rotation) setup.elements.focus.value = 'rotation';
+    else if (timed.drive) setup.elements.focus.value = 'legdrive';
+    if (timed.caution) {
+      setup.elements.backFriendly.checked = true;
+      setup.elements.intensity.value = 'low';
+    }
     paintChoices();
-    announce(Object.keys(settings).length ? 'Brief applied. Review the settings, then generate your workout.' :
-      'Try saying “focus on rotation, four weeks, two sessions per week, three sets.”');
+    return timed;
+  };
+  listen('apply-brief','click', () => {
+    const timed = applyBrief();
+    announce(timed.ambiguous ? 'More than one roster match. Choose the athlete before assigning.' :
+      'Brief applied. Review the settings, then generate your workout.');
+  });
+  listen('generate-brief','click', () => {
+    if (!$('workout-brief').value.trim()) return announce('Dictate or type a workout brief first.');
+    const timed = applyBrief();
+    if (!timed.athlete) {
+      $('plan-athlete').value = '';
+      showGoal();
+    }
+    if (timed.ambiguous) return announce('More than one roster match. Choose the athlete, then generate your workout.');
+    setup.requestSubmit(setup.querySelector('[value=single]'));
   });
   formAction('plan-form', (data, form) => {
     const goal = coached().find(item => item.id === data.athlete)?.goals || '';
-    preview = makePlan({ ...data, weeks:+data.weeks, frequency:+data.frequency, age:+data.age, sets:+data.sets,
-      reps:+data.reps, speedReps:+data.speedReps, development:data.development || goal, groups:new FormData(form).getAll('groups') });
-    if (data.mode === 'single') preview = [{ ...preview[0], title:'Coaching session · ' + workoutFocus[data.focus] }];
+    const brief = timedBrief($('workout-brief').value);
+    const settings = { ...data, weeks:+data.weeks, frequency:+data.frequency, age:+data.age, sets:+data.sets,
+      minutes:+data.minutes, backFriendly:data.backFriendly === 'on' || brief.caution, rotation:brief.rotation || data.focus === 'rotation',
+      drive:brief.drive, reps:+data.reps, speedReps:+data.speedReps,
+      development:data.development || goal, groups:new FormData(form).getAll('groups') };
+    if (brief.pain) throw new Error('The brief mentions pain or injury. Review readiness with the appropriate professional before prescribing. Edit the brief after review.');
+    preview = data.mode === 'single' ? [makeTimedWorkout(settings,data.start)] : makePlan(settings);
     planOwner = data.athlete;
     $('print-plan').disabled = false;
     $('plan-preview').innerHTML = editablePlan();
@@ -603,6 +664,13 @@ function bindProgram() {
     }
   });
   listen('plan-preview','click', event => {
+    const load = event.target.closest('[data-load-session]');
+    if (load) {
+      loadSessionStages(preview[Number(load.dataset.loadSession)].exercises);
+      selected = planOwner;
+      location.hash = '#session';
+      return;
+    }
     const button = event.target.closest('[data-dictate-cue]');
     if (button) dictateInto(button.closest('.exercise-edit').querySelector('textarea'), button);
     const add = event.target.closest('[data-add-vault]');
@@ -625,6 +693,10 @@ function bindProgram() {
     const item = preview[index];
     if (!item || item.exercises.length <= 1) return;
     const [exercise] = item.exercises.splice(Number(remove.dataset.step), 1);
+    if (exercise.minutes) {
+      const remaining = item.exercises.find(step => step.section === exercise.section) || item.exercises.find(step => step.minutes);
+      if (remaining) remaining.minutes += exercise.minutes;
+    }
     $('plan-preview').innerHTML = editablePlan(index);
     $('plan-preview').querySelector('details[open] summary')?.focus();
     announce(exercise.name + ' removed from this workout.');
@@ -700,7 +772,63 @@ function validDuration() {
   const seconds = Number($('duration')?.value);
   return Number.isInteger(seconds) && seconds >= 1 && seconds <= 600 ? seconds : null;
 }
+let sessionMinutes = 30;
+let sessionStages = defaultStages(sessionMinutes);
+let sessionTime = {seconds:1800,ends_at:null};
+
+function defaultStages(minutes) {
+  return [['Stretch & prep',2],['Core & rotation',minutes === 25 ? 6 : 7],
+    ['Main lift & leg drive',minutes === 25 ? 9 : 11],['Movement, speed & agility',minutes === 25 ? 8 : 10]];
+}
+function resetSessionClock() {
+  sessionTime = {seconds:sessionMinutes * 60,ends_at:null};
+}
+function paintSessionClock() {
+  const output = $('session-clock');
+  if (!output) return;
+  const time = left(sessionTime);
+  output.textContent = Math.floor(time/60) + ':' + String(time%60).padStart(2,'0');
+  let elapsed = sessionMinutes*60-time;
+  const stage = time > 0 ? sessionStages.find(([,minutes]) => (elapsed -= minutes*60) < 0)?.[0] : 'Session complete';
+  if ($('session-stage').textContent !== stage) $('session-stage').textContent = stage || '';
+}
+function loadSessionStages(exercises) {
+  const segments = new Map();
+  for (const item of exercises) {
+    if (item.section && item.minutes) segments.set(item.section,(segments.get(item.section) || 0) + item.minutes);
+  }
+  if (!segments.size) return;
+  sessionStages = [...segments];
+  sessionMinutes = sessionStages.reduce((sum,[,minutes]) => sum + minutes,0);
+  resetSessionClock();
+}
+function paintSessionStages() {
+  $('session-segments').innerHTML = sessionStages.map(([label,minutes]) =>
+    `<li>${escape(label)} · ${minutes} min</li>`).join('');
+  paintSessionClock();
+}
+function bindSessionClock() {
+  paintSessionStages();
+  listen('session-length','change', () => {
+    sessionMinutes = Number($('session-length').value);
+    sessionStages = defaultStages(sessionMinutes);
+    resetSessionClock();
+    paintSessionStages();
+  });
+  listen('session-start','click', () => {
+    if (sessionTime.ends_at && left(sessionTime) > 0) return;
+    if (!left(sessionTime)) resetSessionClock();
+    sessionTime.ends_at = new Date(Date.now()+sessionTime.seconds*1000).toISOString();
+    paintSessionClock();
+  });
+  listen('session-pause','click', () => {
+    sessionTime = {seconds:left(sessionTime),ends_at:null};
+    paintSessionClock();
+  });
+  listen('session-reset','click', () => { resetSessionClock(); paintSessionClock(); });
+}
 function bindSession() {
+  bindSessionClock();
   paintClock(timer);
   $('phase').value = timer.phase;
   $('feedback').value = timer.feedback;
@@ -1131,7 +1259,7 @@ function render() {
 }
 
 setInterval(() => {
-  if (route() === 'session') paintClock(timer);
+  if (route() === 'session') { paintClock(timer); paintSessionClock(); }
   if (route() === 'display' && displayRead.token) {
     if (displayRead.state) paintClock(displayRead.state);
     void pollDisplay();
@@ -1218,4 +1346,4 @@ db.auth.onAuthStateChange((event, session) => {
   }, 0);
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=12').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=13').catch(() => {});

@@ -388,3 +388,9 @@ body::after {
 
 .motion-form { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 #motion-result:not(:empty) { margin-top: 10px; }
+
+.session-countdown { margin-bottom: 16px; }
+.session-countdown .clock { margin: 10px 0; }
+#session-stage, .timed-section { color: #ffbd98; }
+.timed-section { margin-top: 14px; }
+#session-segments { display: grid; gap: 4px 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); }
