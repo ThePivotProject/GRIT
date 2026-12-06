@@ -89,6 +89,7 @@ let videoUrl = '';
 let profilePhotoPreviewUrl = '';
 let recognition;
 let commandRecognition;
+let commandLocalHandle;
 let commandListening = false;
 let commandMode = 'commands';
 let commandWorkoutBuffer = '';
@@ -2322,6 +2323,9 @@ function stopCommandVoice(message='Voice control is off.') {
   clearTimeout(commandWorkoutTimer);
   commandWorkoutBuffer='';
   commandListening=false;
+  const local=commandLocalHandle;
+  commandLocalHandle=null;
+  local?.cancel();
   const request=commandRecognition;
   commandRecognition=null;
   if (request) {
@@ -2340,7 +2344,25 @@ function startCommandVoice(mode='commands') {
   }
   const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
   if (!Speech) {
-    announce('Hands-free voice control is unavailable in this browser. Try current Safari or Chrome, or use the workout dictation button.');
+    commandListening=true;
+    updateCommandButton();
+    let transcript='';
+    try {
+      commandLocalHandle=startLocalDictation({
+        status:message=>announce(message),
+        transcript:value=>{ transcript=value; },
+        complete:()=>{
+          commandLocalHandle=null;
+          if (!commandListening) return;
+          if (transcript.trim()) handleVoiceCommand(transcript.trim());
+          if (commandListening) setTimeout(()=>startCommandVoice(commandMode),250);
+        },
+        error:message=>{ commandLocalHandle=null; if (commandListening) stopCommandVoice(message); },
+      });
+      announce('Loading GRIT’s on-device voice control. First use downloads a speech model; keep this page open.');
+    } catch {
+      stopCommandVoice('Hands-free voice control is unavailable. Allow microphone access or use the workout dictation button.');
+    }
     return;
   }
   try {
@@ -2490,4 +2512,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=30').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=31').catch(() => {});
