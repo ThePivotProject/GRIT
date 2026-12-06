@@ -8,8 +8,38 @@ import { motionTests, scanMotion } from './motion-test.js?v=12';
 import { sportAnatomy } from './sports-anatomy.js?v=14';
 import { calendarConnect } from './calendar.js';
 
+const rememberKey = 'grit-remember-device';
+const authSessionKey = 'sb-' + new URL(url).hostname.split('.')[0] + '-auth-token';
+const safeStorage = (store,method,...args) => {
+  try { return window[store][method](...args); } catch { return null; }
+};
+const rememberDevice = () => safeStorage('localStorage','getItem',rememberKey) === 'yes';
+const setRemember = value => safeStorage('localStorage',value ? 'setItem' : 'removeItem',rememberKey,'yes');
+const authStorage = {
+  getItem(key) {
+    return (rememberDevice() && safeStorage('localStorage','getItem',key)) ||
+      safeStorage('sessionStorage','getItem',key);
+  },
+  setItem(key,value) {
+    if (rememberDevice()) {
+      safeStorage('localStorage','setItem',key,value);
+      if (safeStorage('localStorage','getItem',key) === value) {
+        safeStorage('sessionStorage','removeItem',key);
+        return;
+      }
+    }
+    safeStorage('sessionStorage','setItem',key,value);
+    safeStorage('localStorage','removeItem',key);
+  },
+  removeItem(key) {
+    safeStorage('sessionStorage','removeItem',key);
+    safeStorage('localStorage','removeItem',key);
+  },
+};
+let offerPassword = new URLSearchParams(location.hash.slice(1)).has('access_token');
+
 const db = window.supabase.createClient(url, key, {
-  auth: { storage: sessionStorage, flowType: 'implicit' },
+  auth: { storage:authStorage, storageKey:authSessionKey, flowType:'implicit', autoRefreshToken:true },
   global: { fetch: (input, options) => fetch(input, { ...options, cache: 'no-store' }) },
 });
 const $ = (id) => document.getElementById(id);
@@ -63,6 +93,7 @@ const channel = 'BroadcastChannel' in window ? new BroadcastChannel('grit-timer'
 const isCoach = () => user?.app_metadata?.role === 'coach';
 const coached = () => isCoach() ? profiles.filter(profile => profile.coach_id === user.id) : [];
 const shareUrl = 'https://thepivotproject.github.io/GRIT/';
+const passwordButton = () => user ? '<button class="secondary" type="button" data-open-password>Set password</button>' : '';
 const shareButton = '<button id="share-grit" class="secondary" type="button"><strong class="share-logo" aria-hidden="true">GRIT<span>.</span></strong> Share link</button>';
 const options = '<option value="strength">Strength</option><option value="speed">Speed and power</option><option value="movement">Movement quality</option><option value="rotation">Rotational power</option>';
 const heading = (title, text = '') => `<h1 class="page-title">${title}</h1>${text ? `<p>${text}</p>` : ''}`;
@@ -91,7 +122,7 @@ function roster() {
     <strong>${escape(a.display_name)}</strong>${a.sport ? `<small>${escape(a.sport)}</small>` : ''}</button>`).join('');
   return `<section class="feature-heading roster-heading"><div class="eyebrow">ATHLETE PROFILES</div>
     ${heading('Athlete roster', 'Manage profiles and prepare upcoming sessions.')}
-    ${shareButton}
+    ${shareButton} ${passwordButton()}
   </section>
   <section class="panel athlete-switcher" aria-label="Athlete profiles">
     ${isCoach() ? '<button id="add-athlete" type="button">+ Add athlete</button>' : !user ? '<button id="roster-login" type="button">Sign in</button>' : ''}
@@ -107,7 +138,7 @@ function roster() {
       <h3>GRIT Progress Notes</h3><label>Google document link<input name="document" type="url" required></label>
       <label class="visibility-check"><input name="visible" type="checkbox"> Show link to linked athletes and families</label>
       <div id="coach-progress-link"></div><button type="submit" class="secondary">Save link settings</button>
-    </form></section>` : ''}
+    </form><section id="coach-progress-notes" hidden><h3>Private GRIT notes</h3><div id="coach-progress-note-list"></div></section></section>` : ''}
     <section class="panel"><h2>Google Calendar</h2><p>Read the next seven days from an authorized training calendar.</p>
       ${isCoach() ? `<form id="calendar-form"><label>Google OAuth client ID<input name="client" required placeholder="…apps.googleusercontent.com"></label>
       <label>Calendar ID<input name="calendar" type="text" required placeholder="Training calendar ID"></label><button>Load schedule</button></form>
@@ -136,11 +167,17 @@ const planRows = (items, allowTimer = false) => {
 function program() {
   return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('Workout builder', 'Build a session for today or plan a full training block.')}<a href="#anatomy">Explore Performance Anatomy →</a></section>
-  <div class="grid program-grid"><section class="panel build-panel"><h2>Workout setup</h2><form id="plan-form">
+  <div class="grid program-grid"><section class="panel build-panel"><h2>Workout setup</h2>
+  ${isCoach() ? `<form id="voice-note-form" class="brief-panel" hidden>
+    <h3>Private progress note</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
+    <label>Note<textarea name="note" required maxlength="4000"></textarea></label>
+    <div class="actions"><button>Save private note</button><button class="secondary" id="cancel-voice-note" type="button">Cancel</button></div>
+  </form>` : ''}
+  <form id="plan-form">
     <section class="brief-panel"><h3>Workout brief</h3><label>Describe your workout<textarea id="workout-brief" maxlength="1000" placeholder="30-minute workout tomorrow. Core, rotation and leg drive."></textarea></label>
     <div class="actions"><button id="dictate-brief" type="button" class="secondary">Dictate brief</button>
     <button id="apply-brief" type="button" class="secondary">Apply brief</button>
-    <button id="generate-brief" type="button">Build from brief</button></div>
+    <button id="generate-brief" type="button">Build from brief</button><button id="view-workout-draft" type="button" class="secondary" ${preview.length ? '' : 'hidden'}>View draft</button></div>
     <p class="field-help">On iPad, tap the field and use the microphone on the keyboard. Review the settings after applying the brief.</p></section>
     <div class="build-questions">
       <fieldset><legend>What’s your focus?</legend>
@@ -366,7 +403,7 @@ function portal() {
   return heading('Family portal', 'View training and performance measurements for profiles linked to your account.') + `
     <section class="panel">${profiles.length ? `<label>Athlete<select id="portal-athlete">${athletes(profiles)}</select></label>` :
     `<p>${user ? 'There are no athlete profiles linked to this account.' : 'Sign in with your athlete or family account.'}</p>
-    ${user ? '' : '<button id="portal-login">Sign in</button>'}`}</section>
+    ${user ? '' : '<button id="portal-login">Sign in</button>'}`} ${passwordButton()}</section>
     <div class="grid"><section class="panel"><h2>Assigned training</h2><div id="portal-progress-link"></div><div id="portal-plans"></div></section>
     <section class="panel"><h2>Performance measurements</h2><div id="portal-metrics"></div></section>
     <section class="panel"><h2>GRIT progress</h2><div id="portal-scores"></div></section></div>`;
@@ -483,6 +520,24 @@ function bindShare() {
     }
   });
 }
+async function showPrivateNotes(id) {
+  const section = $('coach-progress-notes');
+  const list = $('coach-progress-note-list');
+  if (!section || !list) return;
+  section.dataset.athlete = id;
+  section.hidden = !id;
+  list.textContent = id ? 'Loading notes…' : '';
+  if (!id) return;
+  try {
+    const notes = await get(db.from('grit_coach_notes').select('body,created_at')
+      .eq('athlete_id',id).is('session_id',null).order('created_at',{ascending:false}).limit(20));
+    if (!section.isConnected || section.dataset.athlete !== id) return;
+    list.innerHTML = notes.length ? '<ul class="list">' + notes.map(note =>
+      `<li><strong>${fmt(note.created_at)}</strong><p>${escape(note.body)}</p></li>`).join('') + '</ul>' : '<p>No private progress notes yet.</p>';
+  } catch (error) {
+    if (section.isConnected && section.dataset.athlete === id) list.textContent = explain(error);
+  }
+}
 function setRosterSelection(id) {
   $('view').querySelectorAll('[data-profile]').forEach(button =>
     button.setAttribute('aria-pressed', String(button.dataset.profile === id)));
@@ -509,6 +564,7 @@ function bindRoster() {
     fields.sport.value = item.sport || '';
     fields.goals.value = item.goals || '';
     $('profile-title').textContent = item.display_name;
+    void showPrivateNotes(item.id);
     const progressForm = $('progress-link-form');
     progressForm.dataset.athlete = item.id;
     progressForm.hidden = true;
@@ -523,7 +579,7 @@ function bindRoster() {
       }
       progressForm.hidden = false;
     }).catch(error => { if (progressForm.isConnected) announce(explain(error)); });
-    fields.name.focus();
+    if (matchMedia('(pointer:fine)').matches) fields.name.focus();
   }));
   formAction('progress-link-form', async (data, form) => {
     const id = form.dataset.athlete;
@@ -538,6 +594,7 @@ function bindRoster() {
     }
   });
   listen('add-athlete', 'click', () => {
+    void showPrivateNotes('');
     $('progress-link-form').dataset.athlete = '';
     $('progress-link-form').hidden = true;
     const form = $('profile-form');
@@ -600,7 +657,7 @@ function bindProgram() {
   listen('dictate-brief','click', event => dictateInto($('workout-brief'), event.currentTarget));
   const applyBrief = () => {
     const text = $('workout-brief').value;
-    const settings = workoutBrief(text);
+    const settings = workoutBrief(text.replace(/-/g,' '));
     const timed = timedBrief(text,coached());
     for (const [key, value] of Object.entries(settings)) setup.elements[key].value = value;
     if (timed.minutes) setup.elements.minutes.value = String(timed.minutes);
@@ -626,14 +683,46 @@ function bindProgram() {
       'Brief applied. Review the settings, then generate your workout.');
   });
   listen('generate-brief','click', () => {
-    if (!$('workout-brief').value.trim()) return announce('Dictate or type a workout brief first.');
+    const text = $('workout-brief').value.trim();
+    if (!text) return announce('Dictate or type a workout brief first.');
+    const noteCommand = /\b(?:add|save|write|record|log)\s+(?:a\s+)?(?:private\s+)?(?:progress|coach(?:ing)?)\s+notes?\b/i;
+    if (noteCommand.test(text)) {
+      const form = $('voice-note-form');
+      if (!form) return announce('Sign in as a coach to save private progress notes.');
+      const match = timedBrief(text,coached());
+      const athlete = coached().find(item => item.id === match.athlete);
+      let note = text.slice(text.search(noteCommand)).replace(noteCommand,'').replace(/^\s*(?:for|about|on)\s+/i,'');
+      if (athlete && note.toLowerCase().startsWith(athlete.display_name.toLowerCase())) {
+        note = note.slice(athlete.display_name.length).replace(/^[\s,:.–-]+/,'');
+      }
+      form.elements.athlete.value = athlete?.id || '';
+      form.elements.note.value = note.trim();
+      form.hidden = false;
+      announce(athlete ? 'Private note drafted. Verify the athlete and save when ready.' : 'Choose the athlete before saving the note.');
+      return;
+    }
     const timed = applyBrief();
     if (!timed.athlete) {
       $('plan-athlete').value = '';
       showGoal();
     }
     if (timed.ambiguous) return announce('More than one roster match. Choose the athlete, then generate your workout.');
-    setup.requestSubmit(setup.querySelector('[value=single]'));
+    const mode = workoutBrief(text.replace(/-/g,' ')).weeks ? 'block' : 'single';
+    setup.requestSubmit(setup.querySelector('[value="' + mode + '"]'));
+  });
+  listen('view-workout-draft','click',() => $('workout-review').scrollIntoView({block:'start'}));
+  listen('cancel-voice-note','click',() => { $('voice-note-form').reset(); $('voice-note-form').hidden = true; });
+  formAction('voice-note-form', async (data,form) => {
+    const athlete = coached().find(item => item.id === data.athlete);
+    const body = data.note.trim();
+    if (!athlete || !body) throw new Error('Choose the athlete and enter a note.');
+    await get(db.from('grit_coach_notes').insert({ athlete_id:athlete.id, body }));
+    if (form.isConnected) {
+      form.reset();
+      form.hidden = true;
+      $('workout-brief').value = '';
+      announce('Private progress note saved to the athlete profile.');
+    }
   });
   formAction('plan-form', (data, form) => {
     const goal = coached().find(item => item.id === data.athlete)?.goals || '';
@@ -651,7 +740,8 @@ function bindProgram() {
     $('plan-for').textContent = planOwner ? 'Assign to ' + coached().find(a => a.id === planOwner)?.display_name :
       'Generate and print a workout without signing in. Select an athlete before generating to assign it.';
     announce(preview.length === 1 ? 'Workout generated.' : preview.length + ' sessions generated.');
-    $('workout-review').scrollIntoView({ block:'start' });
+    $('view-workout-draft').hidden = false;
+    if (matchMedia('(min-width:701px)').matches) $('workout-review').scrollIntoView({ block:'start' });
   });
   listen('plan-preview', 'input', event => {
     const input = event.target;
@@ -934,7 +1024,7 @@ function bindSession() {
   });
   listen('dictate','click', event => dictateInto($('notes'), event.currentTarget));
 }
-function dictateInto(field, button, onTranscript) {
+function dictateInto(field, button, onTranscript, replace = false) {
   if (recognition) { recognition.stop(); return; }
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   const request = Speech ? new Speech() : null;
@@ -948,7 +1038,7 @@ function dictateInto(field, button, onTranscript) {
   request.lang = 'en-US';
   request.onresult = event => {
     if (!field.isConnected) return;
-    field.value = (field.value + ' ' + event.results[0][0].transcript).trim().slice(0, field.maxLength);
+    field.value = ((replace ? '' : field.value) + ' ' + event.results[0][0].transcript).trim().slice(0, field.maxLength);
     field.dispatchEvent(new Event('input',{ bubbles:true }));
     onTranscript?.();
   };
@@ -1058,7 +1148,7 @@ function bindAnatomy() {
       ${related.length ? '<ul class="list muscle-drills">' + related.map(ex =>
         `<li><a href="#library/${encodeURIComponent(ex.name)}">${escape(ex.name)} →</a></li>`).join('') + '</ul>' : ''}
       <section class="muscle-risk"><h3>Injury prevention</h3><p>${escape(prevention)}</p></section>`;
-    if (moveFocus) $('muscle-info').scrollIntoView({ block:'nearest' });
+    if (moveFocus && matchMedia('(min-width:701px)').matches) $('muscle-info').scrollIntoView({ block:'nearest' });
   };
   const showMovement = preferred => {
     const item = list()[movement.value];
@@ -1310,14 +1400,34 @@ window.addEventListener('hashchange', () => {
   render();
 });
 const authStatus = message => { $('auth-status').textContent = message; };
+const openPassword = () => {
+  if (!user || $('password-dialog').open) return;
+  $('password-form').reset();
+  $('password-form').elements.remember.checked = rememberDevice();
+  $('password-status').textContent = '';
+  $('password-dialog').showModal();
+};
+listen('view','click',event => { if (event.target.closest('[data-open-password]')) openPassword(); });
+listen('close-password','click',() => { $('password-dialog').close(); $('password-form').reset(); });
+formAction('password-form',async (data,form) => {
+  if (data.password !== data.confirm) throw new Error('The passwords must match.');
+  await get(db.auth.updateUser({password:data.password}));
+  const current = authStorage.getItem(authSessionKey);
+  setRemember(data.remember === 'on');
+  if (current) authStorage.setItem(authSessionKey,current);
+  form.reset();
+  $('password-dialog').close();
+  announce('Password set. You can sign in with email and password.');
+}, message => { $('password-status').textContent = message; });
 listen('account','click', async () => {
-  if (!user) { authStatus(''); $('login').showModal(); return; }
+  if (!user) { $('auth-form').elements.remember.checked = rememberDevice(); authStatus(''); $('login').showModal(); return; }
   $('account').disabled = true;
   try { await get(db.auth.signOut({ scope:'local' })); }
   catch (error) { announce(explain(error)); $('account').disabled = false; }
 });
 listen('close-login','click', () => $('login').close());
 formAction('auth-form', async data => {
+  setRemember(data.remember === 'on');
   authStatus('Signing in…');
   await get(db.auth.signInWithPassword({ email:data.email.trim(), password:data.password }));
   $('login').close(); $('auth-form').reset(); authStatus('');
@@ -1325,6 +1435,7 @@ formAction('auth-form', async data => {
 listen('otp','click', async event => {
   const field = $('auth-form').elements.email;
   if (!field.reportValidity()) return;
+  setRemember($('auth-form').elements.remember.checked);
   const button = event.currentTarget;
   button.disabled = true;
   try {
@@ -1338,6 +1449,7 @@ listen('otp','click', async event => {
 });
 listen('verify','click', async event => {
   const fields = $('auth-form').elements;
+  setRemember(fields.remember.checked);
   if (!fields.email.reportValidity() || !/^[0-9]{6,10}$/.test(fields.token.value.trim())) return authStatus('Enter the PIN from your email.');
   const button = event.currentTarget;
   button.disabled = true;
@@ -1365,6 +1477,7 @@ db.auth.onAuthStateChange((event, session) => {
     recognition?.abort();
     authReady = true;
     render();
+    if (next && offerPassword) { offerPassword = false; openPassword(); }
     try {
       await reloadProfiles();
       if (generation === accessGeneration && route() !== 'display') render();
@@ -1378,9 +1491,10 @@ listen('quick-mic','click', () => {
   if (route() !== 'program') {
     history.pushState(null,'','#program');
     render();
+    window.scrollTo(0,0);
   }
-  $('workout-brief').scrollIntoView({block:'nearest'});
-  dictateInto($('workout-brief'),$('dictate-brief'),() => $('apply-brief')?.click());
+  if (matchMedia('(min-width:701px)').matches) $('workout-brief').scrollIntoView({block:'nearest'});
+  dictateInto($('workout-brief'),$('dictate-brief'),() => $('generate-brief')?.click(),true);
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=16').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=17').catch(() => {});

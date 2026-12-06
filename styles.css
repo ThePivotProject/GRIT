@@ -438,3 +438,9 @@ body::after {
   content: ""; position: absolute; left: 5px; bottom: -5px;
   height: 4px; border-left: 1px solid currentColor;
 }
+
+@media (max-width: 700px) {
+  body { position: relative; }
+  body::after { position: absolute; background-attachment: scroll; }
+  .workspace { min-width: 0; }
+}

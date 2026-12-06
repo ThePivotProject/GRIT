@@ -16,10 +16,10 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./styles.css?v=16">
+<link rel="stylesheet" href="./styles.css?v=17">
 <title>GRIT | Athlete Training Program</title>
 <script defer src="./vendor/supabase.js"></script>
-<script type="module" src="./app.js?v=16"></script>
+<script type="module" src="./app.js?v=17"></script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -39,7 +39,7 @@
 
 </header>
 <div class="workspace">
-<header class="top"><strong>PERFORMANCE / <span id="route-label">COMMAND CENTER</span></strong><div><a class="button secondary" href="#display" target="_blank" rel="noopener">Gym display</a> <button id="quick-mic" class="secondary" type="button" aria-label="Dictate a workout" title="Dictate a workout"><span class="mic-glyph" aria-hidden="true"></span></button> <button id="account" class="secondary">Sign in</button></div></header>
+<header class="top"><strong>PERFORMANCE / <span id="route-label">COMMAND CENTER</span></strong><div><a class="button secondary" href="#display" target="_blank" rel="noopener">Gym display</a> <button id="quick-mic" class="secondary" type="button" aria-label="Dictate to GRIT" title="Dictate to GRIT"><span class="mic-glyph" aria-hidden="true"></span></button> <button id="account" class="secondary">Sign in</button></div></header>
 <main id="content" tabindex="-1"><p id="notice" role="status"></p><div id="view"></div></main>
 </div>
 </div>
@@ -48,10 +48,19 @@
 <p>Sign in with your invited GRIT account.</p>
 <label>Email<input required type="email" name="email" autocomplete="username"></label>
 <label>Password<input required type="password" name="password" autocomplete="current-password"></label>
+<label class="visibility-check"><input type="checkbox" name="remember"> Keep me signed in on this device</label>
 <button>Sign in</button> <button type="button" class="secondary" id="otp">Send email PIN or link</button>
 <label>Email PIN<input name="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}"></label>
 <button type="button" class="secondary" id="verify">Verify PIN</button>
 <p id="auth-status" role="status"></p>
+</form></dialog>
+<dialog id="password-dialog"><form id="password-form">
+<div class="row"><h2>Set a password</h2><button type="button" class="secondary" id="close-password" aria-label="Close password setup">×</button></div>
+<p>Use your email and this password next time you sign in.</p>
+<label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+<label>Confirm password<input name="confirm" type="password" autocomplete="new-password" minlength="8" required></label>
+<label class="visibility-check"><input type="checkbox" name="remember"> Keep me signed in on this device</label>
+<button>Save password</button><p id="password-status" role="status"></p>
 </form></dialog>
 <noscript>Enable JavaScript to use GRIT.</noscript>
 </body>
