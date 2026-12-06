@@ -546,14 +546,31 @@ async function profilePhoto(profile, image, placeholder) {
   if (!profile?.photo_path) return;
   const id = profile.id;
   try {
-    const {data} = await get(db.storage.from('grit-athlete-photos').createSignedUrl(profile.photo_path,3600));
+    const {signedUrl} = await get(db.storage.from('grit-athlete-photos').createSignedUrl(profile.photo_path,3600));
     if (!image.isConnected || image.dataset.athlete !== id) return;
     image.onload = () => { if (image.dataset.athlete !== id) return; image.hidden = false; if (placeholder) placeholder.hidden = true; };
     image.onerror = () => { if (image.dataset.athlete !== id) return; image.hidden = true; if (placeholder) placeholder.hidden = false; };
-    image.src = data.signedUrl;
+    image.src = signedUrl;
   } catch {
     if (image.isConnected && image.dataset.athlete === id) image.alt = 'Private profile photo unavailable';
   }
+}
+function clearAthleteLoginBackdrop() {
+  document.body.classList.remove('athlete-login-backdrop');
+  document.body.style.removeProperty('--athlete-login-art');
+  delete document.body.dataset.athleteBackdrop;
+}
+async function applyAthleteLoginBackdrop(profile) {
+  clearAthleteLoginBackdrop();
+  if (isCoach() || !user || !profile?.photo_path || !profiles.some(item=>item.id===profile.id)) return;
+  const athleteId=profile.id, accountId=user.id;
+  document.body.dataset.athleteBackdrop=athleteId;
+  try {
+    const {signedUrl}=await get(db.storage.from('grit-athlete-photos').createSignedUrl(profile.photo_path,3600));
+    if (user?.id!==accountId || document.body.dataset.page!=='portal' || document.body.dataset.athleteBackdrop!==athleteId) return;
+    document.body.style.setProperty('--athlete-login-art',`url("${signedUrl}")`);
+    document.body.classList.add('athlete-login-backdrop');
+  } catch { /* The portal remains readable if this profile has no available photo. */ }
 }
 function readSchedule(id) {
   return get(db.from('grit_training').select('scheduled_on,title,exercises').eq('athlete_id', id)
@@ -2072,7 +2089,12 @@ function bindPortal() {
   bindCoachPayments();
   if (profiles.length === 1) $('portal-athlete').value = profiles[0].id;
   void bindFamilyPin();
-  const show = () => { selected = $('portal-athlete')?.value || ''; showAthlete(selected, 'portal'); void loadPortalRecords(selected); };
+  const show = () => {
+    selected = $('portal-athlete')?.value || '';
+    void applyAthleteLoginBackdrop(profiles.find(profile=>profile.id===selected));
+    showAthlete(selected, 'portal');
+    void loadPortalRecords(selected);
+  };
   listen('portal-athlete','change', show);
   show();
 }
@@ -2121,6 +2143,7 @@ const bindings = { home:bindHome, roster:bindRoster, program:bindProgram, sessio
 function render() {
   stopLiveVoiceScoring();
   const page = route();
+  if (page!=='portal' || isCoach()) clearAthleteLoginBackdrop();
   document.body.classList.toggle('tv', page === 'display');
   document.body.classList.toggle('landing', page === 'home');
   document.body.dataset.page = page;
@@ -2286,6 +2309,7 @@ db.auth.onAuthStateChange((_event, session) => {
     if (authReady && next?.id === user?.id && next?.app_metadata?.role === user?.app_metadata?.role) return;
     const generation = ++accessGeneration;
     stopCommandVoice('Voice control stopped because the account changed.');
+    clearAthleteLoginBackdrop();
     user = next;
     if (next?.app_metadata?.role !== 'coach' && next) {
       const isFamilyLink = location.hash.startsWith('#portal/access/');
@@ -2582,4 +2606,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=34').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=35').catch(() => {});

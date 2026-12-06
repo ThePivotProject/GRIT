@@ -529,6 +529,29 @@ body::after {
   .workspace { min-width: 0; }
 }
 
+body.athlete-login-backdrop { position: relative; background-image: none; }
+body.athlete-login-backdrop::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-color: var(--canvas);
+  background-image:
+    linear-gradient(90deg,#101319e8 0%,#101319b8 40%,#10131955 82%,#101319a8 100%),
+    linear-gradient(0deg,#101319e6 0%,#10131928 48%,#101319a8 100%),
+    var(--athlete-login-art),var(--stadium-art);
+  background-size: 100% 100%,100% 100%,min(42vw,600px) auto,cover;
+  background-position: center,center,right 5% center,center top;
+  background-repeat: no-repeat;
+}
+@media (max-width: 700px) {
+  body.athlete-login-backdrop::before {
+    background-image:
+      linear-gradient(180deg,#10131960 0%,#101319a8 42%,#101319e6 100%),
+      linear-gradient(90deg,#101319d8 0%,#10131970 62%,#1013193a 100%),
+      var(--athlete-login-art),var(--stadium-art);
+    background-size: 100% 100%,100% 100%,min(82vw,420px) auto,100% auto;
+    background-position: center,center,right 2% center,center 92px;
+  }
+}
+
 .next-session { margin: 12px 0; padding: 13px 16px; border-left: 3px solid var(--orange); background: #25202a; }
 .next-session h2 { margin: 4px 0; }
 .next-session p { margin: 0; }
