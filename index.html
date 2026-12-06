@@ -16,10 +16,10 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./styles.css?v=23">
+<link rel="stylesheet" href="./styles.css?v=24">
 <title>GRIT | Athlete Training Program</title>
 <script defer src="./vendor/supabase.js"></script>
-<script type="module" src="./app.js?v=23"></script>
+<script type="module" src="./app.js?v=25"></script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -27,15 +27,12 @@
 <header class="masthead">
 <a class="brand" href="#home"><strong>GRIT<span>.</span></strong><small>Athlete training</small></a>
 <nav aria-label="Training workspace">
-<a href="#home">Home</a>
-<a href="#roster">Athlete roster</a>
-<a href="#program">GRIT Training</a>
-<a href="#session">Session floor</a>
-<a href="#library">Exercise library</a>
-<a href="#anatomy">Anatomy</a>
-<a href="#lab">Performance Metrics</a>
-<a href="#portal">Family portal</a>
-</nav>
+<button type="button" class="nav-toggle secondary" aria-expanded="false" aria-controls="primary-links">Menu</button>
+<div id="primary-links" class="nav-links">
+<a href="#home">Home</a><a href="#roster">Athlete roster</a><a href="#program">GRIT Training</a>
+<a href="#session">Session floor</a><a href="#library">Exercise library</a><a href="#anatomy">Anatomy</a>
+<a href="#lab">Performance Metrics</a><a href="#portal">Family portal</a>
+</div></nav>
 
 </header>
 <div class="workspace">

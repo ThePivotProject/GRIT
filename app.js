@@ -55,7 +55,7 @@ const today = (offset = 0) => {
   return date.toISOString().slice(0,10);
 };
 const names = { home:'Home', roster:'Athlete roster', program:'GRIT Training', session:'Session floor',
-  library:'Exercise library', anatomy:'Performance anatomy', lab:'Performance Metrics', portal:'Family portal', display:'Gym display' };
+  library:'Exercise library', anatomy:'GRIT Anatomy', lab:'Performance Metrics', portal:'Family portal', display:'Gym display' };
 const route = () => {
   const name = location.hash.slice(1).split('/')[0];
   return Object.hasOwn(names, name) ? name : 'home';
@@ -115,7 +115,7 @@ function home() {
       '<button id="home-login">Sign in to GRIT</button>'}<a class="button secondary" href="#program">Build a workout →</a></div>
   </section>
   <div class="landing-links">
-    <a class="panel landing-card" href="#program"><span class="eyebrow">TRAINING PROGRAM</span><h2>Build your next workout</h2><span>Open workout builder →</span></a>
+    <a class="panel landing-card" href="#program"><span class="eyebrow">GRIT TRAINING</span><h2>Your week in GRIT</h2><span>Open your training plan →</span></a>
     <a class="panel landing-card" href="${isCoach() ? '#roster' : '#portal'}"><span class="eyebrow">ATHLETE PROFILES</span>
       <h2>${isCoach() ? 'Manage your roster' : 'Training and progress'}</h2><span>${isCoach() ? 'Open athlete roster' : 'Open family portal'} →</span></a>
     <a class="panel landing-card" href="#anatomy"><span class="eyebrow">GRIT ANATOMY</span><h2>Know what powers it</h2><span>Open movement guides →</span></a>
@@ -125,7 +125,7 @@ function roster() {
   const rows = coached().map(a => `<button type="button" class="secondary profile-chip" data-profile="${escape(a.id)}" aria-pressed="false">
     <strong>${escape(a.display_name)}</strong>${a.sport ? `<small>${escape(a.sport)}</small>` : ''}</button>`).join('');
   return `<section class="feature-heading roster-heading"><div class="eyebrow">ATHLETE PROFILES</div>
-    ${heading('Athlete roster', 'Manage profiles and prepare upcoming sessions.')}
+    ${heading('Athlete roster', 'Select an athlete to manage their profile and upcoming sessions.')}
     ${shareButton} ${isCoach() ? '<button type="button" class="secondary" id="enroll-coach-pin">Set or reset my PIN</button>' : ''}
   </section>
   <section class="panel athlete-switcher" aria-label="Athlete profiles">
@@ -1755,13 +1755,24 @@ function render() {
   document.body.classList.toggle('tv', page === 'display');
   document.body.classList.toggle('landing', page === 'home');
   document.body.dataset.page = page;
+  document.body.dataset.page = page;
   $('route-label').textContent = names[page].toUpperCase();
   $('account').textContent = user ? 'Sign out' : 'Sign in';
   $('account').disabled = !authReady;
   document.querySelectorAll('nav a').forEach(link => {
+    link.onclick = () => { document.querySelector('.nav-toggle').setAttribute('aria-expanded','false'); document.querySelector('.nav-links').classList.remove('is-open'); };
     if (link.hash === '#' + page) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   });
+  const navToggle = document.querySelector('.nav-toggle');
+  const navLinks = document.querySelector('.nav-links');
+  navToggle.setAttribute('aria-expanded','false');
+  navToggle.onclick = () => {
+    const open = navToggle.getAttribute('aria-expanded') !== 'true';
+    navToggle.setAttribute('aria-expanded',String(open));
+    navLinks.classList.toggle('is-open',open);
+  };
+  navLinks.classList.remove('is-open');
   $('view').innerHTML = views[page]();
   bindings[page]?.();
   if (!user && authReady && coachLinkToken()) void openCoachPin();
@@ -1799,7 +1810,23 @@ async function openCoachPin(tokenOverride = '') {
     || safeStorage('localStorage','getItem',coachDeviceKey);
   if (!dialog.open) dialog.showModal();
   if (!token) {
-    target.innerHTML = '<p>Open your private coach setup link from Supabase on this device.</p>';
+    const signedInCoach = isCoach();
+    target.innerHTML = signedInCoach
+      ? '<p>Set up or reset your PIN for this device.</p><button type="button" id="enroll-this-device">Set PIN on this device</button><p id="coach-pin-status" role="status"></p>'
+      : '<p>This device needs a one-time coach sign-in. Use your coach account to set up a PIN here. No email link is required.</p><form id="coach-password-form"><label>Coach email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><label class="visibility-check"><input name="remember" type="checkbox" checked> Keep me signed in on this device</label><button>Sign in and set PIN</button><p id="coach-pin-status" role="status"></p></form>';
+    listen('enroll-this-device','click',enrollCoachPin);
+    formAction('coach-password-form',async data => {
+      setRemember(data.remember === 'on');
+      await get(db.auth.signInWithPassword({email:data.email.trim(),password:data.password}));
+      const {session} = await get(db.auth.getSession());
+      if (!session || session.user.app_metadata.role !== 'coach') {
+        await get(db.auth.signOut({scope:'local'}));
+        throw new Error('This account does not have coach access.');
+      }
+      const issued = await familyPinRequest({action:'issue-coach'},session.access_token);
+      if (issued.state !== 'issued') throw new Error('Could not prepare a PIN for this device.');
+      await openCoachPin(issued.token);
+    },message => { const status = $('coach-pin-status'); if (status) status.textContent = message; });
     return;
   }
   const checked = token === safeStorage('localStorage','getItem',coachDeviceKey);
@@ -1888,6 +1915,10 @@ db.auth.onAuthStateChange((_event, session) => {
     if (authReady && next?.id === user?.id && next?.app_metadata?.role === user?.app_metadata?.role) return;
     const generation = ++accessGeneration;
     user = next;
+    if (next?.app_metadata?.role !== 'coach' && next) {
+      const isFamilyLink = location.hash.startsWith('#portal/access/');
+      if (!isFamilyLink && !['#portal','#program'].includes(location.hash)) history.replaceState(null,'','#portal');
+    }
     profiles = []; selected = ''; pairing = ''; calendarEvents = []; preview = []; planOwner = ''; scores = startingScores();
     completedMovements.clear();
     openWorkout = null;
@@ -1963,4 +1994,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=23').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=24').catch(() => {});

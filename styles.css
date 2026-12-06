@@ -529,3 +529,33 @@ body[data-page="portal"] :is(button,.button,input,select,textarea),
   body { overflow-x: clip; }
   .workspace, #content, #view { min-width: 0; }
 }
+.masthead nav { flex: 1; justify-content: flex-end; }
+.nav-toggle { display: none; }
+.nav-links { display: flex; flex-wrap: nowrap; align-items: center; gap: 3px; }
+@media(max-width:1100px) {
+  .masthead { grid-template-columns: 1fr auto; align-items: center; }
+  .masthead nav { justify-content: flex-end; overflow: visible; }
+  .nav-toggle { display: inline-flex; }
+  .nav-links { display: none; }
+  .nav-links.is-open {
+    display: flex; flex-direction: column; align-items: stretch;
+    position: absolute; right: var(--pad); top: calc(100% - 1px); z-index: 5;
+    width: min(270px,calc(100vw - 2 * var(--pad))); padding: 8px;
+    background: #13151df7; border: 1px solid var(--line); box-shadow: 0 18px 38px #0009;
+  }
+  .masthead .nav-links a { border-radius: 3px; }
+}
+@media(max-width:700px) {
+  .landing .performance-hero {
+    min-height: min(690px,calc(100svh - 98px));
+    padding: clamp(125px,34svh,260px) 18px 28px;
+    background: linear-gradient(180deg,#10131900 0%,#1013191c 34%,#101319e8 72%,#101319 100%),
+      linear-gradient(90deg,#10131938,#10131900 70%);
+    border-radius: 0; background-size: cover; background-position: center;
+  }
+  .landing .hero-quote .hero-motto { max-width: 22ch; font-size: clamp(1.3rem,6vw,1.75rem); }
+}
+body[data-page="roster"] .athlete-switcher {
+  display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,180px),1fr)); gap: 8px;
+}
+body[data-page="roster"] .athlete-switcher > p { grid-column: 1/-1; }
