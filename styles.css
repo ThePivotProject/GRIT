@@ -251,26 +251,46 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
 .tv #notice { display: none; }
 .tv-display {
   position: relative; isolation: isolate; overflow: hidden; min-height: 0; height: 100%;
-  display: grid; grid-template-rows: auto minmax(0,1fr) auto auto; gap: clamp(12px,2vh,24px);
-  padding: clamp(18px,3vw,46px); border: 1px solid #f1e5d431; background: linear-gradient(90deg,#080a0edb 0%,#080a0eaa 54%,#080a0e52 100%);
+  display: grid; grid-template-rows: auto minmax(0,1fr) auto auto; gap: clamp(10px,1.3vh,20px);
+  padding: clamp(14px,2.1vw,34px); border: 1px solid #f1e5d431; background: linear-gradient(90deg,#080a0edb 0%,#080a0eb8 54%,#080a0e9e 100%);
   box-shadow: 0 30px 110px #0008;
 }
-.tv-branding { border-bottom: 1px solid #f1e5d440; padding-bottom: clamp(10px,1.8vw,24px); }
+.tv-branding { display:flex; align-items:center; justify-content:space-between; gap:14px; border-bottom: 1px solid #f1e5d440; padding-bottom: clamp(8px,1vw,16px); }
 .tv-branding .eyebrow { color: var(--orange); font-size: clamp(.8rem,1.4vw,1.2rem); letter-spacing: .34em; }
-.tv-branding h1 { margin-top: 3px; max-width: 17ch; font: 800 clamp(2.5rem,6vw,6rem)/.9 var(--athletic); letter-spacing: .025em; }
+.tv-branding h1 { margin-top: 3px; max-width: 17ch; font: 800 clamp(1.8rem,3.6vw,4.2rem)/.9 var(--athletic); letter-spacing: .025em; }
 .tv-branding h1 em { color: var(--orange); font: italic 400 .65em/1 var(--serif); }
-.tv-live-grid { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(250px,.8fr); gap: clamp(24px,5vw,80px); align-items: center; }
-.tv-current,.tv-next { min-width: 0; }
-.tv-current .eyebrow,.tv-next .eyebrow { color: var(--orange); letter-spacing: .2em; }
-.tv-current h2 { margin: 8px 0; font: 800 clamp(3rem,7vw,7rem)/.88 var(--athletic); letter-spacing: .01em; text-wrap: balance; }
-.tv-current > p { color: #fff4e9; font-size: clamp(1.1rem,2.4vw,2.5rem); }
-.tv-phase { margin-top: 12px; color: #ffc09b; font-weight: 850; letter-spacing: .22em; }
-.tv .clock { margin: 4px 0 0; font-size: clamp(4rem,9vw,8rem); text-shadow: 0 6px 32px #000; }
-.tv-next { align-self: end; border-left: 2px solid var(--orange); padding: 14px 0 14px 22px; background: linear-gradient(90deg,#0b0d12b0,transparent); }
-.tv-next p { margin-top: 10px; color: var(--ink); font: 700 clamp(1.25rem,2.8vw,2.7rem)/1.1 var(--athletic); }
-.tv-encouragement { border-top: 1px solid #f1e5d440; padding-top: 18px; }
-.tv-encouragement > p:first-child { color: var(--orange); font: 800 clamp(1.15rem,2.4vw,2.3rem)/1 var(--athletic); letter-spacing: .12em; }
-.tv-encouragement h2 { margin-top: 8px; font: 700 clamp(1.1rem,2vw,1.9rem)/1.1 var(--athletic); }
+.tv-live-tag { color:#f6e8dc; font-size:clamp(.65rem,.9vw,.95rem); font-weight:850; letter-spacing:.16em; white-space:nowrap; }
+.tv-live-tag i { display:inline-block; width:9px; height:9px; margin-right:7px; border-radius:50%; background:#ff5a39; box-shadow:0 0 14px #ff5a39; }
+.tv-live-grid { display:grid; grid-template-columns:minmax(190px,.72fr) minmax(320px,1.35fr) minmax(250px,.95fr); gap:clamp(12px,1.7vw,26px); align-items:stretch; min-height:0; }
+.tv-athlete,.tv-workout,.tv-scores { min-width:0; min-height:0; overflow:hidden; padding:clamp(12px,1.4vw,22px); background:#101319bd; border:1px solid #f1e5d426; }
+.tv-athlete { display:flex; flex-direction:column; align-items:flex-start; }
+.tv-photo-wrap { position:relative; width:clamp(100px,13vw,210px); aspect-ratio:1; margin:0 auto clamp(10px,1.2vw,18px); overflow:hidden; border-radius:50%; border:2px solid #ff8b5880; background:radial-gradient(circle,#64361e,#0d1016 70%); }
+.tv-photo-wrap img { width:100%; height:100%; object-fit:cover; }
+.tv-photo-wrap span { position:absolute; inset:0; display:grid; place-items:center; color:#f5a174; font:800 2rem var(--athletic); }
+.tv-athlete .eyebrow,.tv-workout .eyebrow,.tv-scores>.eyebrow,.tv-next .eyebrow { color:var(--orange); letter-spacing:.18em; }
+.tv-athlete h2 { margin:6px 0; font:800 clamp(2rem,3.4vw,4rem)/.88 var(--athletic); text-wrap:balance; }
+.tv-athlete>p { color:#fff4e9; font-size:clamp(.85rem,1.15vw,1.2rem); }
+.tv-phase { margin-top:auto; padding-top:10px; color:#ffc09b; font-weight:850; letter-spacing:.2em; }
+.tv .clock { margin:0; font-size:clamp(3rem,5vw,5.6rem); line-height:.95; text-shadow:0 6px 32px #000; }
+.tv-workout h3 { margin:6px 0 8px; font:800 clamp(1.4rem,2.2vw,2.6rem)/.94 var(--athletic); }
+.tv-workout-list { list-style:none; counter-reset:none; padding:0; margin:0; overflow:hidden; }
+.tv-workout-list li { display:grid; grid-template-columns:2.1rem minmax(0,1fr) auto; align-items:center; gap:9px; padding:clamp(5px,.65vw,9px) 0; border-top:1px solid #ffffff1c; }
+.tv-workout-index { color:var(--orange); font:800 1.4rem var(--athletic); }
+.tv-workout-list strong { display:block; color:#fff7ef; font-size:clamp(.8rem,1.15vw,1.25rem); line-height:1.15; }
+.tv-workout-list small { display:block; color:#c7c2c0; font-size:clamp(.65rem,.85vw,.9rem); }
+.tv-workout-list em { color:#ffc09b; font-size:clamp(.55rem,.7vw,.75rem); font-style:normal; text-align:right; }
+.tv-total { display:flex; align-items:center; justify-content:space-between; margin:8px 0; padding:6px 0; border-bottom:1px solid #fff2; }
+.tv-total span { color:#d5c7be; font-size:.72rem; font-weight:800; letter-spacing:.1em; }
+.tv-total strong { color:var(--ink); font:800 clamp(1.8rem,3vw,3.2rem)/1 var(--athletic); }
+.tv-score-row { display:grid; grid-template-columns:5.4rem minmax(25px,1fr) 2.3rem; align-items:center; gap:8px; padding:4px 0; font-size:clamp(.7rem,.9vw,.95rem); }
+.tv-score-row meter { width:100%; height:12px; accent-color:var(--orange); }
+.tv-score-row b { text-align:right; font-variant-numeric:tabular-nums; }
+.tv-next { margin-top:10px; padding-top:8px; border-top:1px solid #ffffff2a; }
+.tv-next p { margin-top:4px; color:var(--ink); font:700 clamp(.9rem,1.15vw,1.25rem)/1.05 var(--athletic); }
+.tv-encouragement { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 18px; border-top:1px solid #f1e5d440; padding-top:9px; }
+.tv-encouragement > p:first-child { color:var(--orange); font:800 clamp(.9rem,1.3vw,1.45rem)/1 var(--athletic); letter-spacing:.12em; }
+.tv-encouragement h2 { font:700 clamp(.85rem,1.1vw,1.15rem)/1.1 var(--athletic); }
+.tv-encouragement > p:last-child { margin-left:auto; font-size:.7rem; }
 .tv-encouragement > p:last-child { margin-top: 6px; font-size: .8rem; }
 .tv-controls { display: flex; justify-content: flex-end; gap: 10px; }
 .tv-controls > * { min-height: 40px; }
@@ -303,11 +323,20 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
   body.tv { background: #090b10 var(--stadium-art) center / contain no-repeat fixed; }
   .tv main { height: calc(100svh - 66px); min-height: calc(100svh - 66px); padding: 0; }
   .tv-display { height: 100%; min-height: 100%; padding: 18px 18px max(18px,env(safe-area-inset-bottom)); gap: 18px; background: linear-gradient(180deg,#080a0ebf,#080a0e74 54%,#080a0ebf); }
-  .tv-live-grid { grid-template-columns: 1fr; gap: 18px; align-content: center; }
-  .tv-current h2 { font-size: clamp(3.4rem,16vw,6.5rem); }
-  .tv .clock { font-size: clamp(4rem,18vw,7rem); }
-  .tv-next { align-self: auto; }
-  .tv-controls { justify-content: flex-start; flex-wrap: wrap; }
+  .tv main { height:auto; min-height:100svh; }
+  .tv-display { min-height:100svh; height:auto; }
+  .tv-branding { align-items:flex-start; flex-direction:column; }
+  .tv-live-grid { grid-template-columns:1fr; gap:10px; align-content:start; }
+  .tv-athlete { display:grid; grid-template-columns:82px minmax(0,1fr); column-gap:14px; align-items:center; }
+  .tv-photo-wrap { grid-row:1 / span 4; width:82px; margin:0; }
+  .tv-athlete .eyebrow { align-self:end; }
+  .tv-athlete h2 { font-size:clamp(2rem,10vw,3.5rem); }
+  .tv-phase { margin-top:8px; }
+  .tv .clock { font-size:clamp(3rem,15vw,5rem); }
+  .tv-workout-list li { grid-template-columns:2rem minmax(0,1fr) auto; }
+  .tv-workout-list strong { font-size:1rem; }
+  .tv-score-row { grid-template-columns:5.5rem minmax(25px,1fr) 2.5rem; font-size:.85rem; }
+  .tv-controls { justify-content:flex-start; flex-wrap:wrap; }
   .landing { background-image: none; }
   .performance-hero {
     min-height: 0; padding: clamp(170px,53vw,320px) 16px 25px;
@@ -317,6 +346,20 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
   .landing .grit-wordmark { font-size: clamp(5.1rem,19vw,8rem); }
   .muscle-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .muscle-cards button { padding: 10px; }
+}
+@media(min-width:701px) and (max-height:650px) {
+  .tv main { height:100vh; min-height:100vh; padding:10px; }
+  .tv-display { gap:7px; padding:11px 18px; }
+  .tv-branding h1 { font-size:clamp(1.6rem,3vw,2.8rem); }
+  .tv-live-grid { grid-template-columns:minmax(160px,.68fr) minmax(280px,1.3fr) minmax(230px,.9fr); gap:10px; }
+  .tv-athlete,.tv-workout,.tv-scores { padding:9px 12px; }
+  .tv-photo-wrap { width:clamp(70px,10vh,110px); margin-bottom:6px; }
+  .tv-athlete h2 { font-size:clamp(1.8rem,3.3vw,3rem); }
+  .tv .clock { font-size:clamp(2.5rem,6vh,4rem); }
+  .tv-workout-list li { padding:3px 0; }
+  .tv-total { margin:4px 0; }
+  .tv-next { margin-top:4px; padding-top:4px; }
+  .tv-encouragement { padding-top:5px; }
 }
 @media print {
   :root { color-scheme: light; }

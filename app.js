@@ -96,7 +96,7 @@ let commandWorkoutBuffer = '';
 let commandWorkoutTimer;
 let scoringRecognition;
 let scoringActive = false;
-let displayIdentity = { athlete_name:'', session_title:'', next_session:'' };
+let displayIdentity = { athlete_name:'', athlete_context:'', athlete_photo_url:'', session_title:'', next_session:'', workout_display:[] };
 let displayRead = { token: '', lastRequest: 0, state: null };
 let timer = { phase:'rest', ends_at:null, seconds:45, feedback:'none' };
 const dimensions = {
@@ -507,13 +507,20 @@ ${user ? '' : '<div id="family-pin-access"></div>'}`}</section>
 }
 function display() {
   return `<section class="tv-display">
-    <header class="tv-branding"><div class="eyebrow">WE ARE</div><h1>BOLD. BUILT. <em>&amp;</em> BECOMING.</h1></header>
-    <div class="tv-live-grid"><section class="tv-current"><div class="eyebrow">CURRENT SESSION</div>
-      <h2 id="display-athlete">GRIT Athlete</h2><p id="display-session-title">Ready for today’s work.</p>
-      <div id="display-phase" class="tv-phase">Waiting for timer</div><div class="clock" id="clock">—</div></section>
-      <aside class="tv-next"><div class="eyebrow">NEXT SESSION</div><p id="display-next">Schedule will appear when the coach pairs a session.</p></aside></div>
-    <footer class="tv-encouragement"><p id="display-encouragement">BETTER THAN YESTERDAY.</p><h2 id="display-feedback"></h2>
-      <p id="display-status">Waiting for coach connection</p></footer>
+    <header class="tv-branding"><div><div class="eyebrow">WE ARE</div><h1>BOLD. BUILT. <em>&amp;</em> BECOMING.</h1></div><div class="tv-live-tag"><i></i> LIVE GRIT SESSION</div></header>
+    <div class="tv-live-grid">
+      <section class="tv-athlete"><div class="tv-photo-wrap"><img id="display-photo" alt="" hidden><span id="display-photo-placeholder">GRIT</span></div>
+        <div class="eyebrow">ON THE FLOOR</div><h2 id="display-athlete">GRIT Athlete</h2><p id="display-context">Ready for today’s work.</p>
+        <div class="tv-phase" id="display-phase">Waiting for timer</div><div class="clock" id="clock">—</div></section>
+      <section class="tv-workout"><div class="eyebrow">TODAY’S WORK</div><h3 id="display-session-title">Select an athlete on the Session Floor</h3>
+        <ol id="display-workout" class="tv-workout-list"><li>Assigned workout will appear here.</li></ol></section>
+      <section class="tv-scores"><div class="eyebrow">GRIT IN ACTION</div><div class="tv-total"><span>SESSION SCORE</span><strong id="display-score-total">—</strong></div>
+        <div class="tv-score-row"><span>Effort</span><meter id="display-score-effort" min="0" max="100" value="0"></meter><b id="display-value-effort">—</b></div>
+        <div class="tv-score-row"><span>Attitude</span><meter id="display-score-attitude" min="0" max="100" value="0"></meter><b id="display-value-attitude">—</b></div>
+        <div class="tv-score-row"><span>Resilience</span><meter id="display-score-resilience" min="0" max="100" value="0"></meter><b id="display-value-resilience">—</b></div>
+        <aside class="tv-next"><div class="eyebrow">UP NEXT</div><p id="display-next">Next session will appear here</p></aside></section>
+    </div>
+    <footer class="tv-encouragement"><p id="display-encouragement">BETTER THAN YESTERDAY.</p><h2 id="display-feedback"></h2><p id="display-status">Waiting for coach connection</p></footer>
     <div class="tv-controls"><button id="fullscreen" class="secondary">Full screen</button><a class="button secondary" href="#home">Return to GRIT</a></div>
   </section>`;
 }
@@ -648,9 +655,17 @@ function showSessionIdentity(id, plans = []) {
 }
 async function syncDisplayIdentity(id, plans = []) {
   const profile = coached().find(item=>item.id===id);
-  if (!profile) displayIdentity = { athlete_name:'', session_title:'', next_session:'' };
+  if (!profile) displayIdentity = { athlete_name:'', athlete_context:'', athlete_photo_url:'', session_title:'', next_session:'', workout_display:[] };
   else {
     const currentPlan = plans.find(item=>item.scheduled_on >= today()) || plans[0];
+    const exercises = Array.isArray(currentPlan?.exercises) ? currentPlan.exercises.slice(0,10).map(ex=>({
+      name:String(ex.name||'Exercise').slice(0,100), section:String(ex.section||'').slice(0,50),
+      sets:String(ex.sets||'').slice(0,20), reps:String(ex.reps||'').slice(0,40), rest:String(ex.rest||'').slice(0,20), minutes:String(ex.minutes||'').slice(0,20),
+    })) : [];
+    let photoUrl = '';
+    if (profile.photo_path) {
+      try { photoUrl = (await get(db.storage.from('grit-athlete-photos').createSignedUrl(profile.photo_path,28800))).signedUrl || ''; } catch {}
+    }
     let upcoming = [];
     try {
       upcoming = await get(db.from('grit_appointments').select('athlete_id,starts_at')
@@ -660,8 +675,11 @@ async function syncDisplayIdentity(id, plans = []) {
     const nextAthlete = next && coached().find(item=>item.id===next.athlete_id);
     displayIdentity = {
       athlete_name:profile.display_name.slice(0,100),
+      athlete_context:[profile.sport,profile.position].filter(Boolean).join(' · ').slice(0,120),
+      athlete_photo_url:photoUrl.slice(0,2000),
       session_title:(currentPlan?.title || 'GRIT training session').slice(0,160),
       next_session:nextAthlete && next ? `${nextAthlete.display_name} · ${sessionTimeLabel(next.starts_at)}`.slice(0,160) : 'Next session to be scheduled',
+      workout_display:exercises,
     };
   }
   paintClock({ ...timer, ...displayIdentity });
@@ -1444,8 +1462,37 @@ function paintClock(state) {
   if ($('display-phase')) $('display-phase').textContent = state.phase === 'work' ? 'WORK' : 'REST';
   if ($('display-feedback')) $('display-feedback').textContent = feedbackCopy[state.feedback] || '';
   if ($('display-athlete')) $('display-athlete').textContent = state.athlete_name || 'Ready for the next athlete';
+  if ($('display-context')) $('display-context').textContent = state.athlete_context || 'GRIT training session';
   if ($('display-session-title')) $('display-session-title').textContent = state.session_title || 'Select an athlete on the Session Floor';
   if ($('display-next')) $('display-next').textContent = state.next_session || 'Next session will appear here';
+  const workout = $('display-workout');
+  if (workout && Array.isArray(state.workout_display)) {
+    const next = JSON.stringify(state.workout_display);
+    if (workout.dataset.value !== next) {
+      workout.dataset.value = next;
+      workout.innerHTML = state.workout_display.length ? state.workout_display.map((exercise,index)=>{
+        const prescription = [exercise.sets && `${exercise.sets} sets`, exercise.reps, exercise.rest && `${exercise.rest}s rest`, exercise.minutes && `${exercise.minutes} min`].filter(Boolean).join(' · ');
+        return `<li><span class="tv-workout-index">${String(index+1).padStart(2,'0')}</span><div><strong>${escape(exercise.name)}</strong>${prescription ? `<small>${escape(prescription)}</small>`:''}</div>${exercise.section?`<em>${escape(exercise.section)}</em>`:''}</li>`;
+      }).join('') : '<li>No workout assigned yet.</li>';
+    }
+  }
+  for (const name of dimensionNames) {
+    const value = state['score_'+name];
+    const meter = $('display-score-'+name), output = $('display-value-'+name);
+    if (meter && Number.isFinite(Number(value))) { meter.max = Number(state.score_max) || 100; meter.value = Number(value); }
+    if (output) output.textContent = Number.isFinite(Number(value)) ? String(value) : '—';
+  }
+  if ($('display-score-total')) $('display-score-total').textContent = dimensionNames.every(name=>Number.isFinite(Number(state['score_'+name])))
+    ? dimensionNames.reduce((sum,name)=>sum+Number(state['score_'+name]),0)+' / '+((Number(state.score_max)||100)*3) : '—';
+  const photo = $('display-photo'), placeholder = $('display-photo-placeholder');
+  if (photo && photo.dataset.src !== (state.athlete_photo_url || '')) {
+    photo.dataset.src = state.athlete_photo_url || '';
+    photo.hidden = true; if (placeholder) placeholder.hidden = false;
+    photo.onload = () => { photo.hidden = false; if (placeholder) placeholder.hidden = true; };
+    photo.onerror = () => { photo.hidden = true; if (placeholder) placeholder.hidden = false; };
+    photo.src = state.athlete_photo_url || '';
+    if (!state.athlete_photo_url) photo.removeAttribute('src');
+  }
 }
 let writes = Promise.resolve();
 function syncTimer() {
@@ -1628,6 +1675,15 @@ function bindSession() {
     });
     $('grit-total').textContent = 'GRIT ' + totalOf(scores) + ' / ' + scoreScale.max * 3;
     $('dock-resilience').textContent = 'Deduct resilience −' + scoreScale.step;
+    displayIdentity = { ...displayIdentity, score_effort:scores.effort, score_attitude:scores.attitude,
+      score_resilience:scores.resilience, score_max:scoreScale.max };
+    paintClock({ ...timer, ...displayIdentity });
+    channel?.postMessage({ ...timer, ...displayIdentity });
+    if (pairing) {
+      const token=pairing, scoresNow={ score_effort:scores.effort, score_attitude:scores.attitude, score_resilience:scores.resilience, score_max:scoreScale.max };
+      writes = writes.catch(()=>{}).then(async()=>{ if (pairing===token) await get(db.from('grit_display').update(scoresNow).eq('token',token).select('token').single()); })
+        .catch(error=>{ if ($('pair-status')) $('pair-status').textContent='Display score sync failed. '+explain(error); });
+    }
   };
   paintScores();
   const changeScore = (dimension, delta, message) => {
@@ -2119,7 +2175,7 @@ async function pollDisplay() {
   check.lastRequest = Date.now();
   check.busy = true;
   try {
-    const response = await fetch(url + '/rest/v1/grit_display?select=phase,feedback,ends_at,seconds,athlete_name,session_title,next_session', {
+    const response = await fetch(url + '/rest/v1/grit_display?select=phase,feedback,ends_at,seconds,athlete_name,athlete_context,athlete_photo_url,session_title,next_session,workout_display,score_effort,score_attitude,score_resilience,score_max', {
       headers:{ apikey:key, 'x-client-info':'grit-display/' + check.token }, cache:'no-store',
     });
     if (!response.ok) throw new Error('Could not connect to the coach timer.');
