@@ -54,6 +54,13 @@ const today = (offset = 0) => {
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
   return date.toISOString().slice(0,10);
 };
+const appTimeZone = 'America/Detroit';
+const dayAtAppZone = value => {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:appTimeZone,year:'numeric',month:'2-digit',day:'2-digit'})
+    .formatToParts(new Date(value)).map(({type,value:part})=>[type,part]));
+  return parts.year+'-'+parts.month+'-'+parts.day;
+};
+const sessionTimeLabel = value => new Intl.DateTimeFormat(undefined,{timeZone:appTimeZone,hour:'numeric',minute:'2-digit'}).format(new Date(value));
 const names = { home:'Home', roster:'Athlete roster', program:'GRIT Training', session:'Session floor',
   library:'Exercise library', anatomy:'GRIT Anatomy', lab:'Performance Lab', portal:'Family portal', display:'Gym display' };
 const route = () => {
@@ -74,12 +81,21 @@ let selected = '';
 let pairing = '';
 let preview = [];
 let planOwner = '';
+let workoutAthleteIntent = '';
+let pendingVoiceWorkoutText = '';
+let lastSavedPlan = null;
 let calendarEvents = [];
 let videoUrl = '';
 let profilePhotoPreviewUrl = '';
 let recognition;
+let commandRecognition;
+let commandListening = false;
+let commandMode = 'commands';
+let commandWorkoutBuffer = '';
+let commandWorkoutTimer;
 let scoringRecognition;
 let scoringActive = false;
+let displayIdentity = { athlete_name:'', session_title:'', next_session:'' };
 let displayRead = { token: '', lastRequest: 0, state: null };
 let timer = { phase:'rest', ends_at:null, seconds:45, feedback:'none' };
 const dimensions = {
@@ -131,12 +147,48 @@ function home() {
     <div class="actions">${user ? '<a class="button" href="#session">Open session floor</a>' :
       '<button id="home-login">Sign in to GRIT</button>'}<a class="button secondary" href="#program">Build a workout →</a></div>
   </section>
+  ${isCoach() ? `<section class="panel coach-today"><div class="row"><div><div class="eyebrow">COACH OVERVIEW</div><h2>Today’s GRIT sessions</h2><p id="today-session-count" role="status">Loading today’s schedule…</p></div>
+      <a class="button secondary" href="#session">Open session floor</a></div>
+      <ul id="today-sessions" class="list today-session-list" aria-live="polite"><li>Loading today’s sessions…</li></ul></section>` : ''}
   <div class="landing-links">
     <a class="panel landing-card" href="#program"><span class="eyebrow">GRIT TRAINING</span><h2>Your week in GRIT</h2><span>Open your training plan →</span></a>
     <a class="panel landing-card" href="${isCoach() ? '#roster' : '#portal'}"><span class="eyebrow">ATHLETE PROFILES</span>
       <h2>${isCoach() ? 'Manage your roster' : 'Training and progress'}</h2><span>${isCoach() ? 'Open athlete roster' : 'Open family portal'} →</span></a>
     <a class="panel landing-card" href="#anatomy"><span class="eyebrow">GRIT ANATOMY</span><h2>Know what powers it</h2><span>Open movement guides →</span></a>
   </div>`;
+}
+async function loadCoachTodaySessions() {
+  const list = $('today-sessions'), count = $('today-session-count');
+  const coach = user?.id;
+  if (!list || !count || !isCoach()) return;
+  list.innerHTML = '<li>Loading today’s sessions…</li>';
+  try {
+    const rows = await get(db.from('grit_appointments').select('athlete_id,starts_at').order('starts_at').limit(1000));
+    if (!list.isConnected || coach !== user?.id) return;
+    const todayRows = rows.filter(row => dayAtAppZone(row.starts_at) === dayAtAppZone(Date.now()) && coached().some(a=>a.id===row.athlete_id));
+    count.textContent = todayRows.length + (todayRows.length === 1 ? ' session on today’s schedule.' : ' sessions on today’s schedule.');
+    list.innerHTML = todayRows.length ? todayRows.map(row => {
+      const athlete = coached().find(a=>a.id===row.athlete_id);
+      return `<li class="today-session"><time>${escape(sessionTimeLabel(row.starts_at))}</time><strong>${escape(athlete?.display_name||'Athlete')}</strong>
+        <button class="secondary" type="button" data-daily-session="${escape(row.athlete_id)}">Open session</button></li>`;
+    }).join('') : '<li>No individual GRIT sessions are listed for today.</li>';
+  } catch (error) {
+    if (list.isConnected && coach === user?.id) {
+      count.textContent = 'Today’s schedule is unavailable.';
+      list.textContent = explain(error);
+    }
+  }
+}
+function bindHome() {
+  listen('home-login','click',()=>openCoachPin());
+  listen('today-sessions','click',event=>{
+    const button=event.target.closest('[data-daily-session]');
+    const athlete=coached().find(profile=>profile.id===button?.dataset.dailySession);
+    if (!athlete) return;
+    selected=athlete.id;
+    location.hash='#session';
+  });
+  void loadCoachTodaySessions();
 }
 function roster() {
   const roster = coached();
@@ -148,7 +200,7 @@ function roster() {
     ${shareButton} ${isCoach() ? '<button type="button" class="secondary" id="enroll-coach-pin">Set or reset my PIN</button>' : ''}
   </section>
   ${isCoach() ? `<section class="panel athlete-switcher"><div class="row"><label>Choose athlete<select id="roster-athlete"><option value="">Choose an athlete</option>${options}<option value="__new">+ Add athlete</option></select></label>
-    <div class="actions"><a class="button" id="roster-create-workout" href="#program" ${current?'':'hidden'}>Create workout for this athlete</a>
+    <div class="actions"><a class="button" id="roster-create-workout" href="#program" ${current?'':'hidden'}>Dictate a workout for this athlete</a>
     <a class="button secondary" id="roster-open-session" href="#session" ${current?'':'hidden'}>Open Session Floor</a></div></div>
   </section>
   <section class="panel athlete-profile-card" id="athlete-profile-card"><div class="athlete-profile-hero">
@@ -157,6 +209,7 @@ function roster() {
       <p id="profile-identity">${escape([current?.sport,current?.position].filter(Boolean).join(' · ') || 'Sport and position')}</p>
       <blockquote id="profile-motto">${escape(current?.grit_motto||'Add a personal GRIT motto.')}</blockquote></div>
   </div><div id="roster-next" class="next-session" hidden></div>
+    <section class="assigned-workouts"><div class="eyebrow">ATHLETE TRAINING</div><h3>Assigned workouts</h3><div id="roster-assigned-plans" role="status">Choose an athlete to load saved workouts.</div></section>
     <section id="roster-homework-card" class="homework-card" hidden>
       <div class="eyebrow">ATHLETE HOMEWORK</div><p id="roster-homework-read"></p>
     </section>
@@ -220,6 +273,7 @@ const planRows = (items, allowTimer = false) => {
 function program() {
   return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('GRIT Training', 'Build a session for today or plan a full training block.')}<a href="#anatomy">Explore Performance Anatomy →</a></section>
+  ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
   <div class="grid program-grid"><section class="panel build-panel"><h2>Build your next session</h2>
   ${isCoach() ? `<form id="voice-note-form" class="brief-panel" hidden>
     <h3>Private progress note</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
@@ -231,7 +285,7 @@ function program() {
     ${invoiceFields()}<button>Save invoice draft</button></form>` : ''}
   <form id="plan-form">
     <input type="hidden" name="intensity" value="moderate">
-    <div class="brief-entry"><div class="eyebrow">START WITH A BRIEF</div><label>Describe your workout<textarea id="workout-brief" maxlength="1000" placeholder="30-minute workout tomorrow. Core, rotation and leg drive."></textarea></label>
+    <div class="brief-entry"><div class="eyebrow">START WITH A BRIEF</div><p id="brief-athlete-status" class="field-help" hidden></p><label>Describe your workout<textarea id="workout-brief" maxlength="1000" placeholder="30-minute workout tomorrow. Core, rotation and leg drive."></textarea></label>
     <div class="actions"><button id="dictate-brief" type="button" class="secondary">Dictate brief</button>
     <button id="apply-brief" type="button" class="secondary">Apply brief</button>
     <button id="generate-brief" type="button">Build from brief</button><button id="view-workout-draft" type="button" class="secondary" ${preview.length ? '' : 'hidden'}>View draft</button></div>
@@ -282,7 +336,7 @@ function program() {
       `<option>${escape(item.name)}</option>`).join('')}</select></label>
     <button>Generate workout</button></form>
     <div id="home-result"></div></details></div>
-  <section class="panel" id="workout-review"><div class="row"><h2>Workout preview</h2><div class="actions"><button id="print-plan" class="secondary" ${preview.length ? '' : 'disabled'}>Print workout</button><button id="publish-plan" ${isCoach() && preview.length && planOwner ? '' : 'disabled'}>Assign to athlete</button></div></div>
+  <section class="panel" id="workout-review"><div class="row"><h2>Workout preview</h2><div class="actions"><button id="print-plan" class="secondary" ${preview.length ? '' : 'disabled'}>Print workout</button><button id="publish-plan" ${isCoach() && preview.length && planOwner ? '' : 'disabled'}>Save workout to athlete</button></div></div>
   <p id="plan-for">${planOwner ? 'Assign to ' + escape(coached().find(a => a.id === planOwner)?.display_name || '') : 'Generate and print a workout without signing in. Select an athlete before generating to assign it.'}</p>
   <section id="injury-review-gate" class="injury-review-gate" hidden><div class="eyebrow">COACH REVIEW</div><p id="injury-review-text"></p><label class="visibility-check"><input id="confirm-injury-review" type="checkbox"> I reviewed this draft against the athlete’s restrictions.</label><small>The note stays on this device and is not shared with the athlete or family.</small></section>
   <div id="plan-preview">${preview.length ? editablePlan() : '<p>Generate a block to review and adjust the sessions here.</p>'}</div></section>`;
@@ -451,11 +505,16 @@ ${user ? '' : '<div id="family-pin-access"></div>'}`}</section>
       <label>Stripe Payment Link<input name="stripe_url" type="url" placeholder="https://buy.stripe.com/…"></label><button>Save payment links</button></form></section>` : ''}`;
 }
 function display() {
-  return `<section class="hero"><div class="eyebrow">THE GRIT ATHLETE TRAINING PROGRAM</div>
-    <h1><small>WE ARE</small><span class="accent">BOLD. BUILT. &amp; BECOMING.</span></h1>
-    <div id="display-phase" class="eyebrow">Waiting for timer</div><div class="clock" id="clock">—</div>
-    <h2 id="display-feedback"></h2><p id="display-status"></p></section>
-    <div class="actions"><button id="fullscreen" class="secondary">Full screen</button><a class="button secondary" href="#home">Return to GRIT</a></div>`;
+  return `<section class="tv-display">
+    <header class="tv-branding"><div class="eyebrow">WE ARE</div><h1>BOLD. BUILT. <em>&amp;</em> BECOMING.</h1></header>
+    <div class="tv-live-grid"><section class="tv-current"><div class="eyebrow">CURRENT SESSION</div>
+      <h2 id="display-athlete">GRIT Athlete</h2><p id="display-session-title">Ready for today’s work.</p>
+      <div id="display-phase" class="tv-phase">Waiting for timer</div><div class="clock" id="clock">—</div></section>
+      <aside class="tv-next"><div class="eyebrow">NEXT SESSION</div><p id="display-next">Schedule will appear when the coach pairs a session.</p></aside></div>
+    <footer class="tv-encouragement"><p id="display-encouragement">BETTER THAN YESTERDAY.</p><h2 id="display-feedback"></h2>
+      <p id="display-status">Waiting for coach connection</p></footer>
+    <div class="tv-controls"><button id="fullscreen" class="secondary">Full screen</button><a class="button secondary" href="#home">Return to GRIT</a></div>
+  </section>`;
 }
 
 const formData = (form, submitter) => Object.fromEntries(new FormData(form, submitter || undefined));
@@ -533,6 +592,20 @@ async function showNextSession(id, target) {
     <h2>${escape(date || 'No upcoming session on file')}</h2>
     ${profile ? `<p>${escape(profile.display_name)}</p>` : ''}`;
 }
+async function showRosterPlans(id) {
+  const target=$('roster-assigned-plans');
+  if (!target) return;
+  target.dataset.athlete=id;
+  target.textContent=id?'Loading saved workouts…':'Choose an athlete to load saved workouts.';
+  if (!id) return;
+  try {
+    const plans=await readSchedule(id);
+    if (!target.isConnected||target.dataset.athlete!==id) return;
+    target.innerHTML=plans.length?planRows(plans,false):'<p>No saved workouts yet.</p>';
+  } catch(error) {
+    if (target.isConnected&&target.dataset.athlete===id) target.textContent='Saved workouts could not be loaded. '+explain(error);
+  }
+}
 function showSessionIdentity(id, plans = []) {
   const card = $('session-athlete-card');
   if (!card) return;
@@ -554,6 +627,32 @@ function showSessionIdentity(id, plans = []) {
   const image = $('session-athlete-photo');
   if (image) image.dataset.athlete = profile.id;
   void profilePhoto(profile,image,$('session-photo-placeholder'));
+}
+async function syncDisplayIdentity(id, plans = []) {
+  const profile = coached().find(item=>item.id===id);
+  if (!profile) displayIdentity = { athlete_name:'', session_title:'', next_session:'' };
+  else {
+    const currentPlan = plans.find(item=>item.scheduled_on >= today()) || plans[0];
+    let upcoming = [];
+    try {
+      upcoming = await get(db.from('grit_appointments').select('athlete_id,starts_at')
+        .gte('starts_at',new Date().toISOString()).order('starts_at').limit(100));
+    } catch {}
+    const next = upcoming.find(row=>row.athlete_id !== id && coached().some(item=>item.id===row.athlete_id));
+    const nextAthlete = next && coached().find(item=>item.id===next.athlete_id);
+    displayIdentity = {
+      athlete_name:profile.display_name.slice(0,100),
+      session_title:(currentPlan?.title || 'GRIT training session').slice(0,160),
+      next_session:nextAthlete && next ? `${nextAthlete.display_name} · ${sessionTimeLabel(next.starts_at)}`.slice(0,160) : 'Next session to be scheduled',
+    };
+  }
+  paintClock({ ...timer, ...displayIdentity });
+  channel?.postMessage({ ...timer, ...displayIdentity });
+  if (pairing) {
+    const token=pairing;
+    try { await get(db.from('grit_display').update(displayIdentity).eq('token',token).select('token').single()); }
+    catch (error) { if (token===pairing) announce('Display identity could not sync. '+explain(error)); }
+  }
 }
 async function showAthlete(id, mode) {
   const target = $(mode + '-plans');
@@ -582,6 +681,7 @@ async function showAthlete(id, mode) {
     target.innerHTML = plans.length ? planRows(plans,mode === 'session') : '<p>No sessions assigned.</p>';
     if (mode === 'session') {
       showSessionIdentity(id,plans);
+      void syncDisplayIdentity(id,plans);
       for (const button of target.querySelectorAll('[data-open-assigned]')) button.addEventListener('click', () =>
         showWorkoutFullscreen(id,plans[Number(button.dataset.openAssigned)]));
       for (const button of target.querySelectorAll('[data-load-assigned]')) button.addEventListener('click', () => {
@@ -947,6 +1047,7 @@ function bindRoster() {
     $('roster-create-workout').hidden = !item;
     void showPrivateNotes(item?.id || '');
     loadRosterRecords(item?.id || '');
+    void showRosterPlans(item?.id || '');
     void showNextSession(item?.id || '',$('roster-next'));
     const progressForm = $('progress-link-form');
     progressForm.dataset.athlete = item?.id || '';
@@ -985,7 +1086,12 @@ function bindRoster() {
   listen('roster-create-workout','click',event => {
     const athlete = coached().find(profile => profile.id === selected);
     if (!athlete) { event.preventDefault(); return announce('Choose an athlete before building a workout.'); }
+    event.preventDefault();
     selected = athlete.id;
+    workoutAthleteIntent = athlete.id;
+    lastSavedPlan = null;
+    location.hash='#program';
+    startCommandVoice('workout');
   });
   editRosterProfile(coached().some(a=>a.id===selected) ? selected : coached()[0]?.id || '');
   listen('athlete-photo-preview','error',event => { event.currentTarget.hidden = true; $('athlete-photo-placeholder').hidden = false; });
@@ -1079,8 +1185,18 @@ function bindProgram() {
       setup.elements.development.value = (profile.development_focus || profile.goals || '').slice(0,120);
     }
   };
+  const intentProfile = coached().find(a=>a.id===workoutAthleteIntent);
+  if (intentProfile) setup.elements.athlete.value = intentProfile.id;
   showGoal();
-  listen('plan-athlete', 'change', showGoal);
+  if (intentProfile) {
+    $('brief-athlete-status').hidden=false;
+    $('brief-athlete-status').textContent='Workout athlete locked to '+intentProfile.display_name+'. Dictate the focus and duration; you do not need to repeat their name.';
+    if (!pendingVoiceWorkoutText && !$('workout-brief').value) $('workout-brief').value='30-minute workout for '+intentProfile.display_name+'. ';
+  } else $('brief-athlete-status').hidden=true;
+  listen('plan-athlete', 'change', () => {
+    if ($('plan-athlete').value !== workoutAthleteIntent) workoutAthleteIntent='';
+    showGoal();
+  });
   listen('dictate-brief','click', event => dictateInto($('workout-brief'), event.currentTarget));
   const applyBrief = () => {
     const text = $('workout-brief').value;
@@ -1099,10 +1215,12 @@ function bindProgram() {
     if (timed.recovery) setup.elements.recovery.value = timed.recovery;
     if (timed.tomorrow) setup.elements.start.value = today(1);
     if (timed.time) setup.elements.time.value = timed.time;
-    if (timed.athlete) {
-      $('plan-athlete').value = timed.athlete;
+    const athleteId = workoutAthleteIntent || timed.athlete;
+    if (athleteId) {
+      $('plan-athlete').value = athleteId;
       showGoal();
     }
+    if (workoutAthleteIntent) timed.ambiguous=false;
     if (timed.focus) setup.elements.focus.value = timed.focus;
     if (timed.rotation) setup.elements.focus.value = 'rotation';
     else if (timed.drive) setup.elements.focus.value = 'legdrive';
@@ -1152,10 +1270,6 @@ function bindProgram() {
       return;
     }
     const timed = applyBrief();
-    if (!timed.athlete) {
-      $('plan-athlete').value = '';
-      showGoal();
-    }
     if (timed.ambiguous) return announce('More than one roster match. Choose the athlete, then generate your workout.');
     const mode = workoutBrief(text.replace(/-/g,' ')).weeks ? 'block' : 'single';
     setup.requestSubmit(setup.querySelector('[value="' + mode + '"]'));
@@ -1280,9 +1394,13 @@ function bindProgram() {
       ...item, id: item.id ||= crypto.randomUUID(), athlete_id: owner,
     }));
     try {
-      await get(db.from('grit_training').upsert(rows, { onConflict:'id' }));
+      const saved = await get(db.from('grit_training').upsert(rows, { onConflict:'id' }).select('id'));
+      if (!Array.isArray(saved) || saved.length !== rows.length) throw new Error('The database did not confirm every workout. Your draft is still here; try saving again.');
       if (button.isConnected) {
-        preview = []; planOwner = ''; render(); announce('Training block assigned.');
+        const athlete=coached().find(item=>item.id===owner);
+        lastSavedPlan={athleteId:owner,name:athlete?.display_name||'athlete',count:saved.length};
+        preview = []; planOwner = ''; workoutAthleteIntent=''; render();
+        announce(saved.length+' workout'+(saved.length===1?'':'s')+' saved for '+(athlete?.display_name||'the athlete')+'. They’re now listed on the athlete profile and training page.');
       }
     } catch (error) { if (button.isConnected) { button.disabled = false; announce(explain(error)); } }
   });
@@ -1291,6 +1409,11 @@ function bindProgram() {
     $('home-result').innerHTML = exerciseRows(homeWorkout(data.focus, new FormData(form).getAll('cleared'), data.readiness));
     announce();
   });
+  if (pendingVoiceWorkoutText) {
+    $('workout-brief').value=pendingVoiceWorkoutText;
+    pendingVoiceWorkoutText='';
+    setTimeout(()=>{ if ($('generate-brief')?.isConnected) $('generate-brief').click(); },80);
+  }
 }
 function left(state) {
   return state.ends_at ? Math.max(0, Math.ceil((Date.parse(state.ends_at) - Date.now()) / 1000)) : state.seconds;
@@ -1302,11 +1425,14 @@ function paintClock(state) {
   if ($('clock').textContent !== text) $('clock').textContent = text;
   if ($('display-phase')) $('display-phase').textContent = state.phase === 'work' ? 'WORK' : 'REST';
   if ($('display-feedback')) $('display-feedback').textContent = feedbackCopy[state.feedback] || '';
+  if ($('display-athlete')) $('display-athlete').textContent = state.athlete_name || 'Ready for the next athlete';
+  if ($('display-session-title')) $('display-session-title').textContent = state.session_title || 'Select an athlete on the Session Floor';
+  if ($('display-next')) $('display-next').textContent = state.next_session || 'Next session will appear here';
 }
 let writes = Promise.resolve();
 function syncTimer() {
   paintClock(timer);
-  channel?.postMessage(timer);
+  channel?.postMessage({ ...timer, ...displayIdentity });
   if (!pairing) return;
   const token = pairing;
   const state = { ...timer };
@@ -1451,7 +1577,7 @@ function bindSession() {
     button.disabled = true;
     const coach = user?.id;
     try {
-      const row = await get(db.from('grit_display').insert({ coach_id:coach, ...timer }).select('token').single());
+      const row = await get(db.from('grit_display').insert({ coach_id:coach, ...timer, ...displayIdentity }).select('token').single());
       if (coach !== user?.id) return;
       pairing = row.token;
       pairUI(); syncTimer();
@@ -1952,7 +2078,7 @@ function bindPortal() {
 function bindDisplay() {
   const token = location.hash.split('/')[1] || '';
   displayRead = { token, lastRequest:0, state:null, busy:false };
-  $('display-status').textContent = token ? 'Connecting to coach timer…' : 'Waiting for a timer in another tab of this browser.';
+  $('display-status').textContent = token ? 'Connecting to the live GRIT session…' : 'Open this display in another tab on the coach device, or pair this screen from Session Floor.';
   if (token) void pollDisplay();
   else channel?.postMessage({ request:'timer' });
   listen('fullscreen','click', () => {
@@ -1970,7 +2096,7 @@ async function pollDisplay() {
   check.lastRequest = Date.now();
   check.busy = true;
   try {
-    const response = await fetch(url + '/rest/v1/grit_display?select=phase,feedback,ends_at,seconds', {
+    const response = await fetch(url + '/rest/v1/grit_display?select=phase,feedback,ends_at,seconds,athlete_name,session_title,next_session', {
       headers:{ apikey:key, 'x-client-info':'grit-display/' + check.token }, cache:'no-store',
     });
     if (!response.ok) throw new Error('Could not connect to the coach timer.');
@@ -1985,10 +2111,11 @@ async function pollDisplay() {
   } finally { check.busy = false; }
 }
 channel?.addEventListener('message', ({ data }) => {
-  if (route() !== 'display' && data?.request === 'timer') channel.postMessage(timer);
+  if (route() !== 'display' && data?.request === 'timer') channel.postMessage({ ...timer, ...displayIdentity });
+  else if (route() === 'display' && data && Object.hasOwn(data,'phase')) paintClock(data);
 });
 const views = { home, roster, program, session, library, anatomy:anatomyView, lab, portal, display };
-const bindings = { home:() => listen('home-login','click', () => openCoachPin()), roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
+const bindings = { home:bindHome, roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
   anatomy:bindAnatomy, lab:() => {}, portal:bindPortal, display:bindDisplay };
 function render() {
   stopLiveVoiceScoring();
@@ -2157,6 +2284,7 @@ db.auth.onAuthStateChange((_event, session) => {
     }
     if (authReady && next?.id === user?.id && next?.app_metadata?.role === user?.app_metadata?.role) return;
     const generation = ++accessGeneration;
+    stopCommandVoice('Voice control stopped because the account changed.');
     user = next;
     if (next?.app_metadata?.role !== 'coach' && next) {
       const isFamilyLink = location.hash.startsWith('#portal/access/');
@@ -2182,6 +2310,137 @@ db.auth.onAuthStateChange((_event, session) => {
 const voice = $('dictation-dialog');
 let activeDictation;
 let preferLocal = false;
+function updateCommandButton() {
+  const button=$('quick-mic');
+  if (!button) return;
+  button.classList.toggle('voice-active',commandListening);
+  button.setAttribute('aria-pressed',String(commandListening));
+  button.setAttribute('aria-label',commandListening?'Stop hands-free voice control':'Start hands-free voice control');
+  button.title=commandListening?'Stop hands-free voice control':'Start hands-free voice control';
+}
+function stopCommandVoice(message='Voice control is off.') {
+  clearTimeout(commandWorkoutTimer);
+  commandWorkoutBuffer='';
+  commandListening=false;
+  const request=commandRecognition;
+  commandRecognition=null;
+  if (request) {
+    request.onresult=request.onerror=request.onend=null;
+    try { request.stop(); } catch {}
+  }
+  updateCommandButton();
+  announce(message);
+}
+function startCommandVoice(mode='commands') {
+  if (mode==='workout' && commandMode!=='workout') commandWorkoutBuffer='';
+  commandMode=mode;
+  if (commandListening && commandRecognition) {
+    announce(mode==='workout'?'Listening. Describe the workout for the selected athlete.':'Listening for voice commands.');
+    return;
+  }
+  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if (!Speech) {
+    announce('Hands-free voice control is unavailable in this browser. Try current Safari or Chrome, or use the workout dictation button.');
+    return;
+  }
+  try {
+    const request=new Speech();
+    commandRecognition=request;
+    commandListening=true;
+    request.lang='en-US'; request.continuous=true; request.interimResults=true;
+    updateCommandButton();
+    announce(mode==='workout'?'Listening for a workout brief. The selected athlete is already attached.':'Listening. Say “go to Performance Anatomy,” “open Athlete Roster,” or “create a workout.”');
+    request.onresult=event=>{
+      if (!commandListening||commandRecognition!==request) return;
+      for (let i=event.resultIndex;i<event.results.length;i++) {
+        if (event.results[i].isFinal) handleVoiceCommand(event.results[i][0].transcript.trim());
+      }
+    };
+    request.onerror=event=>{
+      if (!commandListening||commandRecognition!==request) return;
+      if (event.error==='not-allowed'||event.error==='service-not-allowed') {
+        stopCommandVoice('Microphone access is blocked. Allow microphone access for GRIT in your browser settings, then tap the microphone again.');
+      } else if (event.error!=='no-speech'&&event.error!=='aborted') {
+        stopCommandVoice('Voice control stopped: '+event.error+'. Tap the microphone to try again.');
+      }
+    };
+    request.onend=()=>{
+      if (!commandListening||commandRecognition!==request) return;
+      commandRecognition=null;
+      setTimeout(()=>{if(commandListening) startCommandVoice(commandMode);},300);
+    };
+    request.start();
+  } catch {
+    stopCommandVoice('Could not start the microphone. Check browser permissions and try again.');
+  }
+}
+function voiceRoute(transcript) {
+  const text=transcript.toLowerCase().replace(/[’]/g,"'").replace(/[^\p{L}\p{N}\s']/gu,' ').replace(/\s+/g,' ').trim();
+  const navIntent=/\b(?:go to|open|show|navigate to|switch to|take me to|bring up|visit)\b|\b(?:page|screen)\b/.test(text);
+  if (!navIntent) return null;
+  const routes=[
+    ['anatomy',/\b(?:performance anatomy|grit anatomy|anatomy)\b/],
+    ['roster',/\b(?:athlete roster|athlete profiles?|roster|profiles)\b/],
+    ['session',/\b(?:session floor|live session|coach session)\b/],
+    ['program',/\b(?:grit training|training program|workout builder|training page)\b/],
+    ['library',/\b(?:exercise vault|exercise library|library)\b/],
+    ['lab',/\b(?:performance lab|video lab|performance metrics)\b/],
+    ['portal',/\b(?:family portal|family page)\b/],
+    ['display',/\b(?:gym display|tv display|television display)\b/],
+    ['home',/\b(?:home page|homepage|home)\b/],
+  ];
+  return routes.find(([,pattern])=>pattern.test(text))?.[0]||null;
+}
+function routeVoiceWorkout(transcript) {
+  clearTimeout(commandWorkoutTimer);
+  commandWorkoutBuffer='';
+  pendingVoiceWorkoutText=transcript;
+  lastSavedPlan=null;
+  commandMode='commands';
+  if (route()==='program') render();
+  else location.hash='#program';
+}
+function finishWorkoutVoice() {
+  clearTimeout(commandWorkoutTimer);
+  const brief=commandWorkoutBuffer.trim();
+  commandWorkoutBuffer='';
+  commandMode='commands';
+  if (brief) {
+    announce('Building a workout draft from your brief. Review it before saving.');
+    routeVoiceWorkout(brief);
+  }
+}
+function handleVoiceCommand(transcript) {
+  const text=transcript.toLowerCase().replace(/[’]/g,"'");
+  if (/\b(?:stop listening|turn off (?:the )?microphone|stop voice control|cancel voice control)\b/.test(text)) {
+    if (commandMode==='workout') finishWorkoutVoice();
+    stopCommandVoice('Voice control is off.');
+    return;
+  }
+  const page=voiceRoute(transcript);
+  if (page) {
+    clearTimeout(commandWorkoutTimer);
+    commandWorkoutBuffer='';
+    commandMode='commands';
+    if (route()!==page) location.hash='#'+page;
+    setTimeout(()=>announce('Opening '+names[page]+'.'),80);
+    return;
+  }
+  if (commandMode==='workout') {
+    commandWorkoutBuffer += (commandWorkoutBuffer ? ' ' : '') + transcript;
+    clearTimeout(commandWorkoutTimer);
+    commandWorkoutTimer=setTimeout(finishWorkoutVoice,1800);
+    announce('Workout brief captured. Keep speaking, or pause briefly to build the draft.');
+    return;
+  }
+  const workoutRequest=/\b(?:create|generate|build|make|plan)\b/.test(text)&&/\b(?:workout|training program|training block|program)\b/.test(text);
+  if (workoutRequest) {
+    announce('Building a workout draft from that brief. Review it before saving.');
+    routeVoiceWorkout(transcript);
+    return;
+  }
+  announce('I heard “'+transcript+'”. Try a page command or say “create a workout for today.”');
+}
 function startVoice() {
   if (activeDictation) return;
   const status = $('dictation-status');
@@ -2207,13 +2466,7 @@ function startVoice() {
     activeDictation = (!preferLocal && startNativeDictation(callbacks)) || startLocalDictation(callbacks);
   } catch (error) { finish(explain(error)); }
 }
-listen('quick-mic','click', () => {
-  recognition?.abort();
-  $('dictation-text').value = '';
-  $('dictation-use').disabled = true;
-  voice.showModal();
-  startVoice();
-});
+listen('quick-mic','click',()=>commandListening?stopCommandVoice():startCommandVoice('commands'));
 listen('dictation-start','click',startVoice);
 listen('dictation-stop','click',()=>activeDictation?.stop());
 listen('dictation-close','click',()=>voice.close());
@@ -2237,4 +2490,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=29').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=30').catch(() => {});

@@ -113,13 +113,16 @@ create table public.grit_display (
   phase text not null default 'rest' check (phase in ('rest','work')),
   feedback text not null default 'none' check (feedback in ('none','effort','focus','resilience')),
   ends_at timestamptz,
-  seconds integer not null default 45 check (seconds between 0 and 600)
+  seconds integer not null default 45 check (seconds between 0 and 600),
+  athlete_name text check (char_length(athlete_name) <= 100),
+  session_title text check (char_length(session_title) <= 160),
+  next_session text check (char_length(next_session) <= 160)
 );
 alter table public.grit_display enable row level security;
 revoke all on public.grit_display from public, anon, authenticated;
-grant select (phase, feedback, ends_at, seconds) on public.grit_display to anon;
+grant select (phase, feedback, ends_at, seconds, athlete_name, session_title, next_session) on public.grit_display to anon;
 grant select, insert, delete on public.grit_display to authenticated;
-grant update (phase, feedback, ends_at, seconds) on public.grit_display to authenticated;
+grant update (phase, feedback, ends_at, seconds, athlete_name, session_title, next_session) on public.grit_display to authenticated;
 create policy grit_display_pair on public.grit_display for select to anon
   using (expires_at > now() and
     (current_setting('request.headers', true)::jsonb->>'x-client-info') = 'grit-display/' || token::text);

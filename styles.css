@@ -235,13 +235,46 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
 #grit-total { margin-top: 8px; font-weight: 820; }
 .clock { color: var(--ink); font: 800 clamp(4rem,12vw,9rem)/1 var(--athletic); font-variant-numeric: tabular-nums; margin: 12px 0; }
 .tv .masthead, .tv .top { display: none; }
-.tv main { padding: 2vw; }
-.tv .hero {
-  display: grid; align-content: center; min-height: 72vh; text-align: center;
-  background: #10131ded; border: 1px solid var(--line); border-radius: 24px; padding: 18px;
+.tv { min-height: 100vh; background: #090b10 var(--stadium-art) center / cover fixed no-repeat; }
+.tv::before { display: none !important; }
+.tv::after { display: none; }
+.tv .workspace { max-width: none; min-height: 100vh; }
+.tv main { height: 100vh; min-height: 100vh; padding: clamp(12px,1.8vw,28px); display: grid; align-items: stretch; }
+.tv #notice { display: none; }
+.tv-display {
+  position: relative; isolation: isolate; overflow: hidden; min-height: 0; height: 100%;
+  display: grid; grid-template-rows: auto minmax(0,1fr) auto auto; gap: clamp(12px,2vh,24px);
+  padding: clamp(18px,3vw,46px); border: 1px solid #f1e5d431; background: linear-gradient(90deg,#080a0edb 0%,#080a0eaa 54%,#080a0e52 100%);
+  box-shadow: 0 30px 110px #0008;
 }
-.tv .hero h1 small { display: block; font-size: .38em; }
-.tv .clock { font-size: clamp(6rem,27vw,28rem); }
+.tv-branding { border-bottom: 1px solid #f1e5d440; padding-bottom: clamp(10px,1.8vw,24px); }
+.tv-branding .eyebrow { color: var(--orange); font-size: clamp(.8rem,1.4vw,1.2rem); letter-spacing: .34em; }
+.tv-branding h1 { margin-top: 3px; max-width: 17ch; font: 800 clamp(2.5rem,6vw,6rem)/.9 var(--athletic); letter-spacing: .025em; }
+.tv-branding h1 em { color: var(--orange); font: italic 400 .65em/1 var(--serif); }
+.tv-live-grid { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(250px,.8fr); gap: clamp(24px,5vw,80px); align-items: center; }
+.tv-current,.tv-next { min-width: 0; }
+.tv-current .eyebrow,.tv-next .eyebrow { color: var(--orange); letter-spacing: .2em; }
+.tv-current h2 { margin: 8px 0; font: 800 clamp(3rem,7vw,7rem)/.88 var(--athletic); letter-spacing: .01em; text-wrap: balance; }
+.tv-current > p { color: #fff4e9; font-size: clamp(1.1rem,2.4vw,2.5rem); }
+.tv-phase { margin-top: 12px; color: #ffc09b; font-weight: 850; letter-spacing: .22em; }
+.tv .clock { margin: 4px 0 0; font-size: clamp(4rem,9vw,8rem); text-shadow: 0 6px 32px #000; }
+.tv-next { align-self: end; border-left: 2px solid var(--orange); padding: 14px 0 14px 22px; background: linear-gradient(90deg,#0b0d12b0,transparent); }
+.tv-next p { margin-top: 10px; color: var(--ink); font: 700 clamp(1.25rem,2.8vw,2.7rem)/1.1 var(--athletic); }
+.tv-encouragement { border-top: 1px solid #f1e5d440; padding-top: 18px; }
+.tv-encouragement > p:first-child { color: var(--orange); font: 800 clamp(1.15rem,2.4vw,2.3rem)/1 var(--athletic); letter-spacing: .12em; }
+.tv-encouragement h2 { margin-top: 8px; font: 700 clamp(1.1rem,2vw,1.9rem)/1.1 var(--athletic); }
+.tv-encouragement > p:last-child { margin-top: 6px; font-size: .8rem; }
+.tv-controls { display: flex; justify-content: flex-end; gap: 10px; }
+.tv-controls > * { min-height: 40px; }
+.voice-active { color: #16100c !important; background: var(--orange) !important; box-shadow: 0 0 0 4px #ff9a6c45; }
+.coach-today { border-left: 3px solid var(--orange); }
+.today-session { display: grid; grid-template-columns: minmax(105px,.45fr) minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.today-session time { color: #ffc09b; font-weight: 750; }
+.today-session strong { overflow-wrap: anywhere; }
+.assigned-workouts { margin-top: 24px; padding-top: 19px; border-top: 1px solid var(--line); }
+.assigned-workouts h3 { margin: 4px 0 12px; }
+.plan-save-confirmation { border-left: 3px solid var(--orange); background: #2b211deb; }
+.plan-save-confirmation h2 { margin: 5px 0 15px; }
 #print-workout { display: none; }
 
 @media(max-width:1100px) {
@@ -253,6 +286,17 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
   .masthead nav a { padding: 9px 10px; }
   .top strong { max-width: 43%; letter-spacing: .08em; }
   .program-grid,.anatomy,.landing-links { grid-template-columns: minmax(0,1fr); }
+  .today-session { grid-template-columns: 1fr auto; }
+  .today-session time { grid-column: 1 / -1; }
+  .tv, .tv body { min-height: 100svh; }
+  body.tv { background: #090b10 var(--stadium-art) center / contain no-repeat fixed; }
+  .tv main { height: 100svh; min-height: 100svh; padding: 0; }
+  .tv-display { height: 100svh; min-height: 100svh; padding: max(22px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom)); gap: 18px; background: linear-gradient(180deg,#080a0ebf,#080a0e74 54%,#080a0ebf); }
+  .tv-live-grid { grid-template-columns: 1fr; gap: 18px; align-content: center; }
+  .tv-current h2 { font-size: clamp(3.4rem,16vw,6.5rem); }
+  .tv .clock { font-size: clamp(4rem,18vw,7rem); }
+  .tv-next { align-self: auto; }
+  .tv-controls { justify-content: flex-start; flex-wrap: wrap; }
   .landing { background-image: none; }
   .performance-hero {
     min-height: 0; padding: clamp(170px,53vw,320px) 16px 25px;
