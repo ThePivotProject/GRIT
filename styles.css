@@ -15,7 +15,7 @@
   --ink: #f8f2e9;
   --muted: #c3c3cc;
   --canvas: #101319;
-  --stadium-art: url("./images/grit-collage.webp");
+  --stadium-art: url("./images/grit-collage-updated.webp");
   --panel: #1a1a20ed;
   --field: #11131a;
   --line: #f5e5d328;
@@ -235,6 +235,7 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
 #grit-total { margin-top: 8px; font-weight: 820; }
 .clock { color: var(--ink); font: 800 clamp(4rem,12vw,9rem)/1 var(--athletic); font-variant-numeric: tabular-nums; margin: 12px 0; }
 .tv .masthead, .tv .top { display: none; }
+.tv .bg-athlete-layer { display: none; }
 .tv main { padding: 2vw; }
 .tv .hero {
   display: grid; align-content: center; min-height: 72vh; text-align: center;
@@ -257,8 +258,7 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
   .performance-hero {
     min-height: 0; padding: clamp(170px,53vw,320px) 16px 25px;
     background:
-      linear-gradient(180deg,transparent 0%,transparent 29%,#101319 67%),
-      var(--stadium-art) center top / 100% auto no-repeat;
+      linear-gradient(180deg,transparent 0%,transparent 29%,#101319 67%);
   }
   .landing .grit-wordmark { font-size: clamp(5.1rem,19vw,8rem); }
   .muscle-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -354,7 +354,14 @@ button, .button, input, select, textarea, dialog, .page-title, .feature-heading,
 .visibility-check input { width: 20px; min-height: 20px; accent-color: #ff9a6c; }
 [id$="-progress-link"]:not(:empty) { margin-bottom: 10px; }
 
-:root { --stadium-art: url("./images/grit-collage-muted.webp"); }
+:root { --stadium-art: url("./images/grit-collage-updated.webp"); }
+.bg-athlete-layer { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.bg-athlete-layer img {
+  position: absolute; right: 1vw; bottom: 0; height: clamp(360px,65vh,680px); width: auto;
+  opacity: .52; object-fit: contain; filter: saturate(.82) contrast(1.02);
+  -webkit-mask-image: linear-gradient(to bottom,transparent 0%,#000 12%,#000 73%,transparent 99%);
+  mask-image: linear-gradient(to bottom,transparent 0%,#000 12%,#000 73%,transparent 99%);
+}
 body::after {
   content: "";
   position: fixed;
@@ -451,6 +458,9 @@ body::after {
 
 @media (max-width: 700px) {
   body { position: relative; background-image: none; }
+  .bg-athlete-layer img {
+    right: -74px; height: 39vh; min-height: 250px; max-height: 390px; opacity: .30;
+  }
   body::before {
     content: "";
     position: fixed;
