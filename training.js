@@ -131,7 +131,8 @@ export function makePlan(settings) {
       const coreChoices = category === 3 && /core|stabil/.test(requested)
         ? candidates.filter(item => addedCore.includes(item)) : [];
       const choices = roleDrills.length ? roleDrills : specific.length ? specific : coreChoices.length ? coreChoices : candidates;
-      const item = choices[day % choices.length];
+      const seed = Number.isFinite(+settings.seed) ? Math.abs(Math.trunc(+settings.seed)) : 0;
+      const item = choices[(seed + index + day) % choices.length];
       if (!item) return null;
       const speed = item.dose === 'speed' || item.dose === 'power' || category === 2 ||
         (category === 0 && /toss|throw|slam/i.test(item.name));
@@ -191,11 +192,28 @@ export function workoutBrief(text) {
     const value = match && (words[match[1]] || Number(match[1]));
     return value >= min && value <= max ? String(value) : null;
   };
-  const focus = input.match(/\bfocus(?: on| is|:)?\s+(pitching|hitting|leg drive|upper body|strength|speed|movement|rotational power|rotation)\b/)?.[1];
+  const focus = input.match(/\b(pitch(?:ing)?|hitt?ing|batting|leg drive|upper body|strength|speed|acceleration|first step|agility|change of direction|movement|rotational power|rotation|core|stability|injury prevention|durability)\b/)?.[1];
+  const normalizedFocus = focus && ({pitch:'pitching',pitching:'pitching',hit:'hitting',hitting:'hitting',batting:'hitting',
+    'leg drive':'legdrive','upper body':'upper',strength:'strength',speed:'speed',acceleration:'speed','first step':'speed',
+    agility:'speed','change of direction':'speed',movement:'movement','rotational power':'rotation',rotation:'rotation',
+    core:'movement',stability:'movement','injury prevention':'movement',durability:'movement'})[focus];
+  const gear = input.match(/\b(bodyweight|no equipment|bands?|medicine ball|med ball|kettlebells?|dumbbells?|full gym|home)\b/);
+  const intensity = /\b(easy|light|technique|recovery|low intensity)\b/.test(input) ? 'low' :
+    /\b(explosive|high intent|powerful|intense|hard)\b/.test(input) ? 'power' : null;
+  const workload = /\b(doubleheader|tournament|game yesterday|heavy workload|practice today|high workload)\b/.test(input) ? 'high' : null;
+  const recovery = /\b(tired|fatigued|poor sleep|sore|low recovery|not recovered)\b/.test(input) ? 'low' :
+    /\b(fresh|well rested|recovered)\b/.test(input) ? 'normal' : null;
+  const spokenSport = input.match(/\b(softball|baseball|football|track(?: and field)?|sprint(?:ing)?)\b/)?.[1];
+  const location = /\b(at home|home workout|from home)\b/.test(input) ? 'home' :
+    /\b(on the field|field|track)\b/.test(input) ? 'field' : null;
+  const development = input.match(/\b(?:work on|develop|improve|needs help with)\s+(.{2,100}?)(?=\b(?:for|with|using|at|tomorrow|today|in)\b|[.!?]|$)/)?.[1]?.trim();
   return Object.fromEntries(Object.entries({
     weeks:count('weeks?',2,6), frequency:count('sessions? per week',1,3),
     sets:count('sets?',1,5), reps:count('strength reps?',1,20),
     speedReps:count('(?:speed|power) reps?',1,10),
-    focus:({ 'rotational power':'rotation', 'leg drive':'legdrive', 'upper body':'upper' })[focus] || focus,
+    focus:normalizedFocus, sport:spokenSport && (spokenSport === 'sprinting' ? 'track' : spokenSport),
+    intensity, workload, recovery,
+    equipment:gear && (/no equipment|bodyweight/.test(gear[0]) ? 'bodyweight' : /med(?:icine)? ball/.test(gear[0]) ? 'medball' : 'gym'),
+    location, development,
   }).filter(([,value]) => value != null));
 }

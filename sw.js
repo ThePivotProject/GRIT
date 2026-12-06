@@ -1,5 +1,5 @@
-const cacheName = 'grit-shell-v25';
-const shell = ['./styles.css?v=24', './app.js?v=25','./family-records.js?v=21', './training.js?v=19','./workout-focus.js?v=19','./appointments.js?v=18','./private-dictation.js?v=18','./timed-workout.js?v=19', './coach-exercises.js?v=7', './anatomy.js?v=16', './jump-photo.js?v=11','./motion-test.js?v=21', './sports-anatomy.js?v=16',
+const cacheName = 'grit-shell-v26';
+const shell = ['./styles.css?v=25', './app.js?v=26','./family-records.js?v=21', './training.js?v=20','./workout-focus.js?v=19','./appointments.js?v=18','./private-dictation.js?v=18','./timed-workout.js?v=20', './coach-exercises.js?v=7', './anatomy.js?v=16', './jump-photo.js?v=11','./motion-test.js?v=21', './sports-anatomy.js?v=16',
   './calendar.js', './config.js', './vendor/supabase.js', './fonts/barlow-condensed.woff2', './fonts/dm-sans.woff2', './fonts/instrument-serif-italic.woff2',
   './images/grit-collage-muted.webp','./images/athlete-front.webp','./images/athlete-back.webp',
   './images/stances/pitching.webp','./images/stances/softball-pitching-mid.webp','./images/stances/hitting.webp','./images/stances/catching.webp','./images/stances/fielding.webp',

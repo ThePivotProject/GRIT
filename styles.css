@@ -199,13 +199,23 @@ summary { cursor: pointer; font-weight: 760; }
   display: grid; grid-template-columns: minmax(56px,.6fr) minmax(0,1.5fr) minmax(65px,.7fr); gap: 8px;
 }
 #workout-review { scroll-margin-top: 12px; }
-.athlete-switcher { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.athlete-switcher { display: block; }
+.athlete-switcher .row { align-items: end; }
+.athlete-switcher label { flex: 1; max-width: 440px; }
 .athlete-switcher p { margin: 0; }
-.profile-chip { display: grid; gap: 1px; text-align: left; }
-.profile-chip small { color: var(--muted); font-weight: 600; }
-.profile-chip[aria-pressed=true], .muscle-cards button[aria-pressed=true], #front[aria-pressed=true], #back[aria-pressed=true] {
-  border-color: #f7a57e; background: #4b2d23; color: #ffe7db;
-}
+.athlete-profile-card { overflow: hidden; }
+.athlete-profile-hero { display: grid; grid-template-columns: minmax(118px,210px) minmax(0,1fr); gap: clamp(16px,3vw,32px); align-items: center; margin-bottom: 22px; }
+.athlete-photo-wrap { position: relative; width: 100%; aspect-ratio: 4/5; min-height: 130px; overflow: hidden; background: linear-gradient(145deg,#32251e,#101319 64%); border: 1px solid #ffffff24; }
+.athlete-photo-wrap img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.athlete-photo-wrap span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.3rem; font-weight: 950; letter-spacing: .15em; color: #f56b31; }
+.athlete-profile-hero h2 { margin: 6px 0; font-size: clamp(1.8rem,4vw,3.1rem); }
+.athlete-profile-hero blockquote { margin: 14px 0 0; font: italic 1.35rem Georgia,serif; color: #f6d2bc; }
+.session-athlete-card .session-workout-focus { border-top: 1px solid var(--line); padding-top: 14px; }
+.session-athlete-card .list { columns: 2; }
+.calendar-setup { margin-bottom: 16px; }
+.calendar-setup summary { color: #ffb38a; }
+.profile-subhead { margin: 16px 0 24px; }
+.profile-subhead::before { content: ''; display: block; height: 1px; margin-bottom: 14px; background: var(--line); }
 .muscle-browser { margin: 20px 0; }
 .muscle-browser h2 { width: fit-content; background: #16151cea; padding: 10px 14px; border-radius: 13px; }
 .muscle-cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-top: 10px; }
@@ -564,6 +574,9 @@ body[data-page="portal"] :is(button,.button,input,select,textarea),
   .landing .hero-quote .hero-motto { max-width: 22ch; font-size: clamp(1.3rem,6vw,1.75rem); }
 }
 body[data-page="roster"] .athlete-switcher {
-  display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,180px),1fr)); gap: 8px;
+  display: block;
 }
-body[data-page="roster"] .athlete-switcher > p { grid-column: 1/-1; }
+@media(max-width:600px) {
+  .athlete-profile-hero { grid-template-columns: minmax(92px,30%) minmax(0,1fr); gap: 14px; }
+  .session-athlete-card .list { columns: 1; }
+}
