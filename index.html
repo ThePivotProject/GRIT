@@ -16,10 +16,10 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./styles.css?v=17">
+<link rel="stylesheet" href="./styles.css?v=18">
 <title>GRIT | Athlete Training Program</title>
 <script defer src="./vendor/supabase.js"></script>
-<script type="module" src="./app.js?v=17"></script>
+<script type="module" src="./app.js?v=18"></script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -62,6 +62,22 @@
 <label class="visibility-check"><input type="checkbox" name="remember"> Keep me signed in on this device</label>
 <button>Save password</button><p id="password-status" role="status"></p>
 </form></dialog>
+<dialog id="dictation-dialog">
+<div class="row"><h2>Dictate to GRIT</h2><button id="dictation-close" autofocus type="button" class="secondary" aria-label="Close dictation">×</button></div>
+<p id="dictation-status" role="status">Preparing microphone…</p>
+<label>Transcript<textarea id="dictation-text" maxlength="1000" rows="5" placeholder="Workout, program, or private progress note"></textarea></label>
+<div class="actions"><button id="dictation-start" type="button" class="secondary">Start listening</button>
+<button id="dictation-stop" type="button" class="secondary" disabled>Stop</button><button id="dictation-use" type="button" disabled>Use transcript</button></div>
+</dialog>
+<dialog id="workout-fullscreen" aria-labelledby="fullscreen-workout-title">
+<div class="row"><div><div class="eyebrow" id="fullscreen-workout-athlete"></div><h2 id="fullscreen-workout-title">Workout</h2></div>
+<button id="close-workout-fullscreen" class="secondary" type="button">Close workout</button></div>
+<div class="row fullscreen-workout-controls"><p id="fullscreen-workout-count" role="status"></p>
+<div class="actions"><span id="fullscreen-workout-clock" aria-label="Session time remaining"></span>
+<button id="fullscreen-workout-start" class="secondary" type="button">Start timer</button>
+<button id="fullscreen-workout-pause" class="secondary" type="button">Pause</button></div></div>
+<div id="fullscreen-workout-list"></div>
+</dialog>
 <noscript>Enable JavaScript to use GRIT.</noscript>
 </body>
 </html>

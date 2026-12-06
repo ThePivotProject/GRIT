@@ -1,3 +1,5 @@
+import { nextSession } from './appointments.js?v=18';
+import { startNativeDictation, startLocalDictation } from './private-dictation.js?v=18';
 import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=16';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
@@ -128,7 +130,8 @@ function roster() {
     ${isCoach() ? '<button id="add-athlete" type="button">+ Add athlete</button>' : !user ? '<button id="roster-login" type="button">Sign in</button>' : ''}
     ${rows || `<p>${escape(isCoach() ? 'No athlete profiles yet.' : prompt())}</p>`}
   </section>
-  <div class="grid roster-grid">${isCoach() ? `<section class="panel"><h2 id="profile-title">New profile</h2>
+  <div class="grid roster-grid">${isCoach() ? `<section class="panel"><h2 id="profile-title">New profile</h2><div id="roster-next" class="next-session" hidden></div>
+    <a class="button secondary" id="roster-open-session" href="#session" hidden>Open Session Floor</a>
     <form id="profile-form"><input type="hidden" name="id">
       <div class="program-fields"><label>Display name<input maxlength="100" name="name" required></label>
       <label>Sport<input maxlength="100" name="sport"></label></div>
@@ -162,7 +165,8 @@ const planRows = (items, allowTimer = false) => {
   const next = items.findIndex(item => item.scheduled_on >= today());
   const open = next < 0 ? items.length - 1 : next;
   return items.map((item, index) => `<details name="assigned-sessions" ${index === open ? 'open' : ''}><summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>${exerciseRows(Array.isArray(item.exercises) ? item.exercises : [])}
-    ${allowTimer && Array.isArray(item.exercises) && item.exercises.some(ex=>ex.minutes) ? `<button type="button" data-load-assigned="${index}">Load session timer</button>` : ''}</details>`).join('');
+    ${allowTimer && Array.isArray(item.exercises) && item.exercises.length ? `<button type="button" data-open-assigned="${index}">Open fullscreen workout</button>` : ''}
+    ${allowTimer && Array.isArray(item.exercises) && item.exercises.some(ex=>ex.minutes) ? `<button class="secondary" type="button" data-load-assigned="${index}">Load session timer</button>` : ''}</details>`).join('');
 };
 function program() {
   return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
@@ -263,7 +267,7 @@ function editablePlan(openIndex = 0) {
   </details>`).join('');
 }
 function session() {
-  return heading('Session floor') + `<section class="panel session-countdown">
+  return heading('Session floor') + `<section id="session-next" class="panel next-session" hidden></section><section class="panel session-countdown">
     <div class="row"><h2>Session timer</h2><label>Session length<select id="session-length">
     <option value="25" ${sessionMinutes === 25 ? 'selected' : ''}>25 minutes</option>
     <option value="30" ${sessionMinutes === 30 ? 'selected' : ''}>30 minutes</option></select></label></div>
@@ -285,6 +289,8 @@ function session() {
   <section class="panel"><h2>Log a session</h2>
     <form id="score-form"><label>Athlete<select id="score-athlete" name="athlete" required>${athletes()}</select></label>
     <div id="grit-scores"></div>
+    <div class="actions"><button class="secondary" id="dock-resilience" type="button">Deduct resilience</button></div>
+    <p class="field-help">Coach adjustment after encouragement. Pain, safety concerns and needed breaks are never a reason to deduct.</p>
     <details><summary>Scoring scale</summary><div class="program-fields">
       <label>Category maximum<input id="scale-max" type="number" min="1" max="1000" value="${scoreScale.max}"></label>
       <label>Starting score<input id="scale-start" type="number" min="0" max="1000" value="${scoreScale.start}"></label>
@@ -404,6 +410,7 @@ function portal() {
     <section class="panel">${profiles.length ? `<label>Athlete<select id="portal-athlete">${athletes(profiles)}</select></label>` :
     `<p>${user ? 'There are no athlete profiles linked to this account.' : 'Sign in with your athlete or family account.'}</p>
     ${user ? '' : '<button id="portal-login">Sign in</button>'}`} ${passwordButton()}</section>
+    <section id="portal-next" class="panel next-session" hidden></section>
     <div class="grid"><section class="panel"><h2>Assigned training</h2><div id="portal-progress-link"></div><div id="portal-plans"></div></section>
     <section class="panel"><h2>Performance measurements</h2><div id="portal-metrics"></div></section>
     <section class="panel"><h2>GRIT progress</h2><div id="portal-scores"></div></section></div>`;
@@ -455,12 +462,33 @@ function scoreHistory(records, notes = []) {
   });
   return rows.length ? `<ul class="list">${rows.join('')}</ul>` : '<p>No scores recorded.</p>';
 }
+async function showNextSession(id, target) {
+  if (!target) return;
+  target.dataset.athlete = id;
+  target.hidden = !id;
+  target.textContent = id ? 'Finding the next GRIT session…' : '';
+  if (!id) return;
+  const appointmentRequest = db.from('grit_appointments').select('starts_at').eq('athlete_id',id)
+    .gte('starts_at',new Date().toISOString()).order('starts_at').limit(5);
+  const [calendar, workouts] = await Promise.allSettled([get(appointmentRequest), readSchedule(id)]);
+  if (!target.isConnected || target.dataset.athlete !== id) return;
+  const profile = profiles.find(item => item.id === id);
+  const synced = calendar.status === 'fulfilled' && Array.isArray(calendar.value) ? calendar.value : [];
+  const imported = isCoach() ? calendarEvents.find(group =>
+    group.name.toLowerCase() === profile?.display_name.trim().toLowerCase())?.appointments || [] : [];
+  const date = nextSession([...synced,...imported.map(starts_at=>({starts_at}))],
+    workouts.status === 'fulfilled' && Array.isArray(workouts.value) ? workouts.value : []);
+  target.innerHTML = `<div class="eyebrow">Next GRIT session</div>
+    <h2>${escape(date || 'No upcoming session on file')}</h2>
+    ${profile ? `<p>${escape(profile.display_name)}</p>` : ''}`;
+}
 async function showAthlete(id, mode) {
   const target = $(mode + '-plans');
   const side = $(mode + (mode === 'session' ? '-logs' : '-metrics'));
   const progress = $('portal-scores');
   if (!target || !side) return;
   void showProgressLink(id,$(mode + '-progress-link'));
+  void showNextSession(id,$(mode + '-next'));
   const placeholder = id ? 'Loading…' : 'Choose an athlete.';
   target.textContent = side.textContent = placeholder;
   if (progress) progress.textContent = placeholder;
@@ -474,6 +502,8 @@ async function showAthlete(id, mode) {
     if (!target.isConnected || $(mode === 'session' ? 'score-athlete' : 'portal-athlete')?.value !== id) return;
     target.innerHTML = plans.length ? planRows(plans,mode === 'session') : '<p>No sessions assigned.</p>';
     if (mode === 'session') {
+      for (const button of target.querySelectorAll('[data-open-assigned]')) button.addEventListener('click', () =>
+        showWorkoutFullscreen(id,plans[Number(button.dataset.openAssigned)]));
       for (const button of target.querySelectorAll('[data-load-assigned]')) button.addEventListener('click', () => {
         loadSessionStages(plans[Number(button.dataset.loadAssigned)].exercises);
         $('session-length').value = String(sessionMinutes);
@@ -565,6 +595,8 @@ function bindRoster() {
     fields.goals.value = item.goals || '';
     $('profile-title').textContent = item.display_name;
     void showPrivateNotes(item.id);
+    void showNextSession(item.id,$('roster-next'));
+    $('roster-open-session').hidden = false;
     const progressForm = $('progress-link-form');
     progressForm.dataset.athlete = item.id;
     progressForm.hidden = true;
@@ -595,6 +627,8 @@ function bindRoster() {
   });
   listen('add-athlete', 'click', () => {
     void showPrivateNotes('');
+    void showNextSession('',$('roster-next'));
+    $('roster-open-session').hidden = true;
     $('progress-link-form').dataset.athlete = '';
     $('progress-link-form').hidden = true;
     const form = $('profile-form');
@@ -900,6 +934,44 @@ function paintSessionStages() {
     `<li>${escape(label)} · ${minutes} min</li>`).join('');
   paintSessionClock();
 }
+let openWorkout;
+const completedMovements = new Map();
+
+function showWorkoutFullscreen(athlete, plan) {
+  const dialog = $('workout-fullscreen');
+  const profile = coached().find(item => item.id === athlete);
+  if (!profile || !plan?.exercises?.length) return;
+  const key = JSON.stringify([athlete,plan.scheduled_on,plan.title,plan.exercises.map(item=>item.name)]);
+  if (!completedMovements.has(key)) completedMovements.set(key,new Set());
+  const completed = completedMovements.get(key);
+  openWorkout = { completed,total:plan.exercises.length };
+  $('fullscreen-workout-athlete').textContent = profile.display_name;
+  $('fullscreen-workout-title').textContent = plan.title;
+  $('fullscreen-workout-list').innerHTML = plan.exercises.map((item,index) =>
+    `<label class="fullscreen-movement"><input type="checkbox" data-complete="${index}" ${completed.has(index) ? 'checked' : ''}>
+    <span><strong>${escape(item.name)}</strong><small>${escape(item.sets)} sets · ${escape(item.reps)} · ${escape(item.rest)} s rest</small>
+    ${item.cue ? `<small>${escape(item.cue)}</small>` : ''}</span></label>`).join('');
+  $('fullscreen-workout-count').textContent = completed.size + ' of ' + plan.exercises.length + ' completed';
+  if (!dialog.open) dialog.showModal();
+  paintWorkoutClock();
+}
+function paintWorkoutClock() {
+  if (!$('workout-fullscreen').open) return;
+  const time = left(sessionTime);
+  const label = Math.floor(time/60) + ':' + String(time%60).padStart(2,'0');
+  if ($('fullscreen-workout-clock').textContent !== label) $('fullscreen-workout-clock').textContent = label;
+}
+listen('close-workout-fullscreen','click',()=> $('workout-fullscreen').close());
+listen('fullscreen-workout-list','change',event => {
+  if (!openWorkout || !event.target.matches('[data-complete]')) return;
+  const index = Number(event.target.dataset.complete);
+  if (event.target.checked) openWorkout.completed.add(index);
+  else openWorkout.completed.delete(index);
+  $('fullscreen-workout-count').textContent = openWorkout.completed.size + ' of ' + openWorkout.total + ' completed';
+});
+listen('fullscreen-workout-start','click',()=> $('session-start')?.click());
+listen('fullscreen-workout-pause','click',()=> $('session-pause')?.click());
+
 function bindSessionClock() {
   paintSessionStages();
   listen('session-length','change', () => {
@@ -982,12 +1054,18 @@ function bindSession() {
       $('meter-' + name).value = scores[name];
     });
     $('grit-total').textContent = 'GRIT ' + totalOf(scores) + ' / ' + scoreScale.max * 3;
+    $('dock-resilience').textContent = 'Deduct resilience −' + scoreScale.step;
   };
   paintScores();
   listen('grit-scores','click', event => {
     const { dimension, direction } = event.target.dataset;
     if (!Object.hasOwn(dimensions, dimension)) return;
     scores[dimension] = Math.max(0, Math.min(scoreScale.max, scores[dimension] + Number(direction) * scoreScale.step));
+    recordId = undefined;
+    paintScores();
+  });
+  listen('dock-resilience','click', () => {
+    scores.resilience = Math.max(0,scores.resilience - scoreScale.step);
     recordId = undefined;
     paintScores();
   });
@@ -1377,7 +1455,7 @@ function render() {
 }
 
 setInterval(() => {
-  if (route() === 'session') { paintClock(timer); paintSessionClock(); }
+  if (route() === 'session') { paintClock(timer); paintSessionClock(); paintWorkoutClock(); }
   if (route() === 'display' && displayRead.token) {
     if (displayRead.state) paintClock(displayRead.state);
     void pollDisplay();
@@ -1473,6 +1551,10 @@ db.auth.onAuthStateChange((event, session) => {
     const generation = ++accessGeneration;
     user = next;
     profiles = []; selected = ''; pairing = ''; calendarEvents = []; preview = []; planOwner = ''; scores = startingScores();
+    completedMovements.clear();
+    openWorkout = null;
+    if ($('workout-fullscreen').open) $('workout-fullscreen').close();
+    if ($('dictation-dialog').open) $('dictation-dialog').close();
     if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = ''; }
     recognition?.abort();
     authReady = true;
@@ -1486,15 +1568,62 @@ db.auth.onAuthStateChange((event, session) => {
     }
   }, 0);
 });
+const voice = $('dictation-dialog');
+let activeDictation;
+let preferLocal = false;
+function startVoice() {
+  if (activeDictation) return;
+  const status = $('dictation-status');
+  const field = $('dictation-text');
+  const start = $('dictation-start'), stop = $('dictation-stop');
+  start.disabled = true; stop.disabled = false;
+  field.readOnly = true;
+  const finish = message => {
+    activeDictation = null;
+    field.readOnly = false;
+    start.disabled = false; stop.disabled = true;
+    $('dictation-use').disabled = !field.value.trim();
+    status.textContent = message || (field.value.trim() ? 'Dictation finished. Review your words before using them.' : 'Nothing was captured. Try again or type your request.');
+  };
+  try {
+    const callbacks = {
+      status:message => { if (voice.open) status.textContent = message; },
+      transcript:text => { if (voice.open) field.value = text.slice(0,field.maxLength); },
+      complete:() => { if (voice.open) finish(); },
+      error:message => { if (voice.open) { preferLocal = true; finish(message); } },
+    };
+    status.textContent = 'Preparing microphone…';
+    activeDictation = (!preferLocal && startNativeDictation(callbacks)) || startLocalDictation(callbacks);
+  } catch (error) { finish(explain(error)); }
+}
 listen('quick-mic','click', () => {
-  if (recognition) { recognition.stop(); return; }
+  recognition?.abort();
+  $('dictation-text').value = '';
+  $('dictation-use').disabled = true;
+  voice.showModal();
+  startVoice();
+});
+listen('dictation-start','click',startVoice);
+listen('dictation-stop','click',()=>activeDictation?.stop());
+listen('dictation-close','click',()=>voice.close());
+voice.addEventListener('close', () => {
+  activeDictation?.cancel();
+  activeDictation = null;
+  $('dictation-text').readOnly = false;
+  $('dictation-text').value = '';
+});
+listen('dictation-text','input',()=>{ $('dictation-use').disabled = !$('dictation-text').value.trim(); });
+listen('dictation-use','click', () => {
+  const text = $('dictation-text').value.trim();
+  if (!text || activeDictation) return;
+  voice.close();
   if (route() !== 'program') {
     history.pushState(null,'','#program');
     render();
     window.scrollTo(0,0);
   }
-  if (matchMedia('(min-width:701px)').matches) $('workout-brief').scrollIntoView({block:'nearest'});
-  dictateInto($('workout-brief'),$('dictate-brief'),() => $('generate-brief')?.click(),true);
+  $('workout-brief').value = text;
+  $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=17').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=18').catch(() => {});

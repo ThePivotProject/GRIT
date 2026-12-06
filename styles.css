@@ -444,3 +444,28 @@ body::after {
   body::after { position: absolute; background-attachment: scroll; }
   .workspace { min-width: 0; }
 }
+
+.next-session { margin: 12px 0; padding: 13px 16px; border-left: 3px solid var(--orange); background: #25202a; }
+.next-session h2 { margin: 4px 0; }
+.next-session p { margin: 0; }
+#dictation-dialog { width: min(92vw,560px); }
+#dictation-status { margin: 12px 0; color: #ffc29e; font-weight: 700; }
+#workout-fullscreen {
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: clamp(15px,5vw,48px);
+}
+.fullscreen-workout-controls { margin: 15px 0; }
+#fullscreen-workout-clock { font: 800 1.35rem var(--athletic); }
+.fullscreen-movement {
+  display: flex; align-items: flex-start; gap: 13px;
+  padding: 12px; background: #13151e; border: 1px solid var(--line);
+}
+.fullscreen-movement input { width: 22px; height: 22px; min-height: 22px; flex: none; accent-color: var(--action); }
+.fullscreen-movement strong { font-size: 1.1rem; }
+.fullscreen-movement small { display: block; color: var(--muted); margin-top: 2px; }
+.fullscreen-movement:has(input:checked) { border-color: #9db68d; }
