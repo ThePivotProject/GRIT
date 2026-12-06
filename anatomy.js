@@ -76,3 +76,32 @@ export const muscleEngagement = {
   forearms:'Hold a light carry and feel the muscles below the elbow firm as you maintain a steady grip.',
   serratus:'In a wall press with a gentle extra reach, feel work along the side of the ribs under the arm.',
 };
+
+// The first two values anchor the marker to the illustrated region.
+// The last two offset its text so adjacent labels remain legible.
+export const stanceRegions = {
+  pitching: {
+    glutes:[51,49,70,50], quads:[44,59,23,62], calves:[41,77,22,79], core:[46,41,23,42],
+    cuff:[53,23,73,19], serratus:[51,36,74,34], arms:[52,31,68,27], forearms:[46,33,22,29],
+    back:[52,40,74,42],
+  },
+  hitting: {
+    glutes:[57,51,78,54], adductors:[48,60,27,58], quads:[56,61,78,67],
+    core:[52,44,74,43], chest:[48,30,23,29], forearms:[43,33,20,38],
+    back:[54,35,73,31],
+  },
+  catching: {
+    quads:[32,57,13,57], glutes:[63,66,80,66], adductors:[43,69,27,77],
+    core:[52,53,73,45], cuff:[59,33,79,31], forearms:[37,47,15,43],
+  },
+  fielding: {
+    quads:[31,57,15,60], glutes:[35,31,15,31], adductors:[40,45,20,45],
+    core:[50,40,73,36], forearms:[59,55,79,54], calves:[27,77,12,79],
+  },
+};
+
+export const muscleLabels = {
+  delts:'Deltoids', chest:'Pecs', arms:'Upper arm', serratus:'Serratus', core:'Core',
+  forearms:'Forearm', hipflexors:'Hip flexors', adductors:'Adductors', quads:'Quads',
+  cuff:'Rotator cuff', back:'Upper back', glutes:'Glutes', hamstrings:'Hamstrings', calves:'Calves',
+};

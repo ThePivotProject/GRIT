@@ -394,3 +394,28 @@ body::after {
 #session-stage, .timed-section { color: #ffbd98; }
 .timed-section { margin-top: 14px; }
 #session-segments { display: grid; gap: 4px 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); }
+
+.anatomy-feature p { max-width: 43ch; }
+.athlete-map.stance-map { width: 100%; max-width: 620px; }
+.muscle-label, .muscle-leader {
+  position: absolute;
+  left: var(--point-x);
+  top: var(--point-y);
+  pointer-events: none;
+}
+.muscle-label {
+  transform: translate(-50%,-50%);
+  padding: 1px 4px;
+  background: #111621ee;
+  color: #ffe4cf;
+  border: 1px solid #fbb79365;
+  font-size: clamp(.55rem,1.12vw,.76rem);
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.muscle-leader { width: var(--lead-width); border-top: 1px solid #ffc09cb5; transform-origin: left center; transform: rotate(var(--lead-angle)); }
+.stance-map .muscle-point { width: 32px; height: 32px; }
+.stance-map .muscle-point span { width: 17px; height: 17px; font-size: .75rem; }
+@media (max-width:700px) { .stance-map .muscle-point { width: 28px; height: 28px; } }

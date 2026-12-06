@@ -5,7 +5,7 @@ export const sportAnatomy = {
     title:'Softball',
     movements: {
       pitching: {
-        title:'Windmill pitching',
+        title:'Pitching',
         load:'Build high-intent pitch volume gradually across practices and games. Keep easier throwing days and stop when fatigue makes it difficult to maintain a consistent effort.',
         compensation:'A short stride, early trunk opening or increasing shoulder or low-back effort may appear when leg drive or trunk control fades. Those patterns can also reflect timing and fatigue.',
         roles:[
@@ -13,8 +13,8 @@ export const sportAnatomy = {
           ['quads','Drive and accept pressure at stride-foot contact'],
           ['calves','Transfer ground force through the drive ankle'],
           ['core','Manage trunk rotation and transfer force into the release'],
-          ['cuff','Centers the upper arm during the circle and helps control the finish'],
-          ['serratus','Supports shoulder-blade movement during the arm circle'],
+          ['cuff','Centers the upper arm during the delivery and helps control the finish'],
+          ['serratus','Supports shoulder-blade movement during the delivery'],
           ['arms','The biceps help manage elbow motion and absorb load after release'],
           ['forearms','Support ball control through release'],
         ],
@@ -63,7 +63,7 @@ export const sportAnatomy = {
     title:'Baseball',
     movements: {
       pitching: {
-        title:'Overhand pitching',
+        title:'Pitching',
         load:'Follow age-based pitch count and rest guidance, including combined throwing across teams. Increase intent gradually and avoid pitching through arm pain or unusual fatigue.',
         compensation:'Early trunk rotation or a stride leg that keeps collapsing may accompany timing or load-management problems. The elbow, shoulder or low back may feel like they are working harder.',
         roles:[

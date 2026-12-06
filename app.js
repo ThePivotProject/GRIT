@@ -2,10 +2,10 @@ import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=13';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
 import { categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=7';
-import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions } from './anatomy.js?v=10';
+import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, stanceRegions, muscleLabels } from './anatomy.js?v=14';
 import { bindJumpPhoto } from './jump-photo.js?v=11';
 import { motionTests, scanMotion } from './motion-test.js?v=12';
-import { sportAnatomy } from './sports-anatomy.js?v=9';
+import { sportAnatomy } from './sports-anatomy.js?v=14';
 import { calendarConnect } from './calendar.js';
 
 const db = window.supabase.createClient(url, key, {
@@ -274,7 +274,7 @@ function anatomyView() {
   return `<section class="feature-heading anatomy-heading anatomy-feature">
     <div class="eyebrow">GRIT PERFORMANCE</div>
     <h1 class="page-title">Performance <em>anatomy</em></h1>
-    <p>Understand the muscles behind the plays you coach.</p>
+    <p>Understanding your body and how and why it works is the catalyst to keep you moving. It’s the catalyst to keep you playing.</p>
     <a href="#program">Build a workout →</a>
   </section>
   <section class="panel movement-panel" aria-labelledby="movement-heading">
@@ -287,6 +287,7 @@ function anatomyView() {
     <div class="anatomy-layout">
       <section class="athlete-explorer" aria-label="Muscle regions">
         <div class="row"><h3>Muscle regions</h3><div class="actions">
+          <button class="secondary" id="anatomy-stance" type="button" aria-pressed="false">Stance</button>
           <button class="secondary" id="anatomy-front" type="button" aria-pressed="true">Front</button>
           <button class="secondary" id="anatomy-back" type="button" aria-pressed="false">Back</button>
         </div></div>
@@ -995,22 +996,40 @@ function bindAnatomy() {
   const list = () => sportAnatomy[$('anatomy-sport').value].movements;
   let selectedMuscle = '';
   let viewpoint = 'front';
+  const getStance = () => Object.hasOwn(stanceRegions,movement.value) ? stanceRegions[movement.value] : null;
+  const mapPoints = () => {
+    if (viewpoint !== 'stance') return athleteRegions[viewpoint];
+    return Object.fromEntries(list()[movement.value].roles.map(([id]) => [id,getStance()[id]]).filter(([,point]) => point));
+  };
   const paintMap = () => {
-    const targets = athleteRegions[viewpoint];
-    $('anatomy-front').setAttribute('aria-pressed', String(viewpoint === 'front'));
-    $('anatomy-back').setAttribute('aria-pressed', String(viewpoint === 'back'));
-    $('athlete-map').innerHTML = `<img src="./images/athlete-${viewpoint}.webp" width="720" height="1080"
-      alt="${viewpoint === 'front' ? 'Front' : 'Back'} view of a clothed athlete">
-      ${Object.entries(targets).map(([id,[x,y]]) => `<button type="button" class="muscle-point"
-        aria-label="Explore ${escape(muscles[id][0])} on athlete" title="${escape(muscles[id][0])}"
-        aria-pressed="${selectedMuscle === id}" data-muscle="${id}" style="--point-x:${x}%;--point-y:${y}%"><span aria-hidden="true">+</span></button>`).join('')}`;
+    const targets = mapPoints();
+    const pose = viewpoint === 'stance';
+    $('anatomy-stance').hidden = !getStance();
+    for (const view of ['stance','front','back']) $('anatomy-' + view).setAttribute('aria-pressed', String(viewpoint === view));
+    const map = $('athlete-map');
+    map.classList.toggle('stance-map',pose);
+    const art = pose ? './images/stances/' + movement.value : './images/athlete-' + viewpoint;
+    const alt = pose ? 'Clothed athlete in a ' + movement.value + ' stance' :
+      (viewpoint === 'front' ? 'Front' : 'Back') + ' view of a clothed athlete';
+    map.innerHTML = `<img src="${art}.webp" width="${pose ? 768 : 720}" height="${pose ? 512 : 1080}" alt="${alt}">
+      ${Object.entries(targets).map(([id,[x,y,lx,ly]]) => {
+        const labels = pose && Number.isFinite(lx);
+        const dx = (lx-x)*1.5, dy = ly-y;
+        const lineLength = Math.hypot(dx,dy)/1.5;
+        const angle = Math.atan2(dy,dx)*180/Math.PI;
+        return `${labels ? `<span class="muscle-leader" aria-hidden="true" style="--point-x:${x}%;--point-y:${y}%;--lead-width:${lineLength}%;--lead-angle:${angle}deg"></span>
+          <span class="muscle-label" data-muscle="${id}" aria-hidden="true" style="--point-x:${lx}%;--point-y:${ly}%">${escape(muscleLabels[id])}</span>` : ''}
+          <button type="button" class="muscle-point" aria-label="Explore ${escape(muscles[id][0])} on athlete"
+            title="${escape(muscles[id][0])}" aria-pressed="${selectedMuscle === id}" data-muscle="${id}"
+            style="--point-x:${x}%;--point-y:${y}%"><span aria-hidden="true">+</span></button>`;
+      }).join('')}`;
   };
   const pick = (id, moveFocus = false) => {
     const data = muscles[id];
     if (!data) return;
     selectedMuscle = id;
-    if (!Object.hasOwn(athleteRegions[viewpoint],id)) {
-      viewpoint = viewpoint === 'front' ? 'back' : 'front';
+    if (!Object.hasOwn(mapPoints(),id)) {
+      viewpoint = Object.hasOwn(athleteRegions.front,id) ? 'front' : 'back';
       paintMap();
     }
     for (const target of $('view').querySelectorAll('[data-muscle][aria-pressed]')) {
@@ -1036,6 +1055,8 @@ function bindAnatomy() {
   };
   const showMovement = preferred => {
     const item = list()[movement.value];
+    viewpoint = getStance() ? 'stance' : 'front';
+    paintMap();
     $('movement-detail').innerHTML = `<section class="movement-risk" aria-label="Movement injury prevention">
       <div class="eyebrow">${escape(item.title)}</div><h3>Injury prevention</h3><p>${escape(item.load)}</p>
       <h4>When fatigue shifts the load</h4><p>${escape(item.compensation)}</p>
@@ -1051,8 +1072,8 @@ function bindAnatomy() {
     movement.innerHTML = Object.entries(list()).map(([id, item]) => `<option value="${id}">${escape(item.title)}</option>`).join('');
     showMovement(preferred);
   };
-  paintMap();
   showSport(location.hash.split('/')[1]);
+  listen('anatomy-stance','click', () => { if (getStance()) { viewpoint = 'stance'; paintMap(); } });
   listen('anatomy-front','click', () => { viewpoint = 'front'; paintMap(); });
   listen('anatomy-back','click', () => { viewpoint = 'back'; paintMap(); });
   for (const container of ['athlete-map','muscle-buttons','movement-detail']) {
@@ -1346,4 +1367,4 @@ db.auth.onAuthStateChange((event, session) => {
   }, 0);
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=13').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=14').catch(() => {});
