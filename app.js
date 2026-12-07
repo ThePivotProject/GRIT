@@ -2,7 +2,7 @@ import { paymentLink, invoiceAmount, invoiceCents, invoiceDraft } from './family
 import { movementFocus, sessionFocus } from './workout-focus.js?v=19';
 import { nextSession } from './appointments.js?v=18';
 import { startNativeDictation, startLocalDictation } from './private-dictation.js?v=18';
-import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=21';
+import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=22';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
 import { addedCore, categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=21';

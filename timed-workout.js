@@ -85,18 +85,18 @@ export function makeTimedWorkout(settings, start) {
   const rotationDrill = settings.rotation && !cautious ? choose('Rotational power','Standing hip turn',()=>true,2) : 'Bird dog';
   const mainLift = settings.focus === 'upper' ? choose('Upper-body strength','Push-up',()=>true,3) :
     choose('Single-leg strength',trained && settings.equipment === 'gym' ? 'Dumbbell reverse lunge' : 'Supported split squat',()=>true,4);
-  const speedDrill = cautious ? choose('Speed and agility','Wall march',ex=>/wall march|a-march|athletic stance reset/i.test(ex.name),5) :
-    choose('Speed and agility','A-march',ex=>settings.focus === 'speed' ? /first.step|acceleration|falling start|two.point/i.test(ex.name) : /a-march|wall march|first.step|acceleration/i.test(ex.name),6);
+  const speedDrill = cautious ? choose('Speed and agility','Wall march',ex=>/wall march|wall switch|a-march|a-skip|ankling/i.test(ex.name),5) :
+    choose('Speed and agility','A-march',ex=>settings.focus === 'speed' ? /first.step|acceleration|falling start|two.point|three.point/i.test(ex.name) : /a-march|a-skip|wall march|wall switch|ankling|first.step|acceleration|deceleration/i.test(ex.name),6);
   const sportDrill = specific && !cautious ? choose('Sport-specific athleticism',settings.focus === 'pitching' ? 'Pitcher stride and brace' : 'Hitter load and launch rehearsal',ex=>specific.test(ex.name),7) : '';
   const legDriveRequested = settings.drive || settings.focus === 'legdrive';
   const legDriveDrill = choose('Single-leg strength',legDriveRequested ? 'Reverse Lunge to Knee Up' : 'Single-leg glute bridge',
     ex=>legDriveRequested ? /reverse lunge to knee up|split squat|lateral lunge|step up/i.test(ex.name) : /single.leg glute bridge|single.leg deadlift|reverse lunge|split squat/i.test(ex.name),8);
   const movementDrill = sportDrill || choose('Speed and agility',home || cautious ? 'Athletic stance reset' : trained ? '45-degree cut' : 'Shuffle to stick',
-    ex=>home || cautious ? /athletic stance reset|shuffle to stick|wall march|a.march|first.step/i.test(ex.name) : trained ? /45.degree cut|shuffle to stick|u.drill|lateral bound|first.step/i.test(ex.name) : /shuffle to stick|lateral shuffle|u.drill|first.step|acceleration|drop step/i.test(ex.name),9);
+    ex=>home || cautious ? /shuffle to stick|wall march|wall switch|a.march|ankling|deceleration stick/i.test(ex.name) : trained ? /45.degree cut|90.degree cut|shuffle to stick|u.drill|lateral shuffle|first.step/i.test(ex.name) : /shuffle to stick|lateral shuffle|u.drill|first.step|acceleration|drop step|deceleration stick/i.test(ex.name),9);
   const blocks = [
     ['Stretch & prep',[
-      [choose('Rotational power','Standing hip turn',ex=>/standing hip turn|half.kneeling rotation/i.test(ex.name),0),1,1,'Easy, comfortable range',0],
-      [choose('Speed and agility','Wall march',ex=>/wall march|a-march|ankling/i.test(ex.name),1),1,1,'Easy alternating steps',0,'Use this as a gentle warm-up and keep the range comfortable.'],
+      [choose('Rotational power','Standing hip turn',ex=>/standing hip turn|half.kneeling rotation|split.stance hip turn|pivot and stick|stride and rotate|bowler step and turn|step.behind turn|rotational shadow swing/i.test(ex.name),0),1,1,'Easy, comfortable range',0],
+      [choose('Speed and agility','Wall march',ex=>/wall march|wall switch|a-march|a-skip|ankling/i.test(ex.name),1),1,1,'Easy alternating steps',0,'Use this as a gentle warm-up and keep the range comfortable.'],
     ]],
     ['Core & rotation',[
       [coreDrill,3,2,'5 controlled reps per side',30],
