@@ -10,6 +10,7 @@ import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, 
 import { bindJumpPhoto } from './jump-photo.js?v=11';
 import { motionTests, scanMotion } from './motion-test.js?v=22';
 import { sportAnatomy } from './sports-anatomy.js?v=14';
+import { speedSessions, changeOfDirectionGuide } from './speed-sessions.js?v=1';
 import { calendarConnect } from './calendar.js';
 
 const rememberKey = 'grit-remember-device';
@@ -371,11 +372,31 @@ const calendarMarkup = () => calendarEvents.map((group, index) => {
     ${group.doc ? `<a href="${escape(group.doc)}" target="_blank" rel="noopener noreferrer">Open coaching document ↗</a>` : ''}</li>`;
 }).join('');
 
-const exerciseRows = (items) => `<ul class="list">${items.map((item,index) =>
+function exerciseVisual(item = {}) {
+  const name = String(item.name || '').toLowerCase();
+  const category = String(item.category || '').toLowerCase();
+  const vault = String(item.vaultCategory || '').toLowerCase();
+  let key = 'sport';
+  if (/stretch|mobility|pigeon|lunge forward|wall lean/.test(name) || /dynamic stretch/.test(vault)) key = 'mobility';
+  else if (/plank|hollow|flutter|russian twist|heel tap|candlestick|windshield|ferris wheel|dead bug|core|abdominal|sit.?up|side to side/.test(name) || /core and stability|^core$/.test(category)) key = 'core';
+  else if (/rotation|rotational|medicine ball|scoop toss|pitcher.?s press/.test(name) || /rotational power/.test(category)) key = 'rotational';
+  else if (/sprint|speed|agility|hop|jump|bound|shuttle|u-drill|first step|crossover run|battle rope|line hop|pogo|hurdle|over the shoulder/.test(name) || /speed and agility|^agility$/.test(category)) key = 'speed';
+  else if (/pulldown|lat|curl|face pull|chest|shoulder|upper body|press|row|back fly|farmer/.test(name) || /upper-body strength/.test(category)) key = 'upper';
+  else if (/squat|deadlift|single.?leg|single.?arm|lunge|step.?up|calf raise|curtsey|hip flex/.test(name) || /single-leg strength/.test(category)) key = 'single-leg';
+  else if (/sport-specific athleticism/.test(category) || /agility/.test(vault)) key = 'sport';
+  const labels = {
+    mobility:'Mobility movement reference', rotational:'Rotational power movement reference',
+    'single-leg':'Single-leg strength movement reference', speed:'Speed and agility movement reference',
+    core:'Core stability movement reference', upper:'Upper-body strength movement reference',
+    sport:'Sport movement reference',
+  };
+  return { key, src:`./images/exercise-${key}.webp`, label:labels[key] };
+}
+const exerciseRows = (items) => `<ul class="list exercise-row-list">${items.map((item,index) =>
   (item.section && item.section !== items[index-1]?.section ? `<li class="timed-section"><strong>${escape(item.section)}</strong></li>` : '') +
 
-  `<li><strong>${escape(item.name)}</strong><small>${item.minutes ? escape(item.minutes) + ' min · ' : ''}${escape(item.sets)} sets · ${escape(item.reps)} · ${escape(item.rest)} s rest</small>
-  ${item.cue ? `<small>${escape(item.cue)}</small>` : ''}${item.progressionNote ? `<small>${escape(item.progressionNote)}</small>` : ''}</li>`
+  `<li class="exercise-row"><img src="${exerciseVisual(item).src}" alt="" loading="lazy"><div><strong>${escape(item.name)}</strong><small>${item.minutes ? escape(item.minutes) + ' min · ' : ''}${escape(item.sets)} sets · ${escape(item.reps)} · ${escape(item.rest)} s rest</small>
+  ${item.cue ? `<small>${escape(item.cue)}</small>` : ''}${item.progressionNote ? `<small>${escape(item.progressionNote)}</small>` : ''}</div></li>`
 ).join('')}</ul>`;
 const planRows = (items, allowTimer = false) => {
   const next = items.findIndex(item => item.scheduled_on >= today());
@@ -575,6 +596,15 @@ function session() {
 
 function library() {
   return heading('Exercise vault', 'Browse ' + exercises.length + ' exercises, including your GRIT coaching vault.') + `
+    <details class="vault-sessions"><summary><span class="vault-grit-mark">GRIT<span>.</span></span><span class="vault-session-summary"><strong>1-hour plyometric + speed sessions</strong><small>Three plans · acceleration · change of direction</small></span><span class="vault-open-label">Open sessions</span></summary>
+      <div class="vault-session-content"><div class="eyebrow">GRIT PERFORMANCE SESSIONS</div><p class="vault-session-intro">General session templates. Adjust volume to training age, readiness, surface and movement quality.</p>
+        <div class="vault-session-grid">${speedSessions.map((session,index)=>`<details class="vault-session-card"><summary><span class="eyebrow">SESSION 0${index+1} · 60 MIN</span><strong>${escape(session.title)}</strong><small>${escape(session.focus)}</small></summary>
+          <ol>${session.phases.map(([time,title,description])=>`<li><time>${escape(time)}</time><div><strong>${escape(title)}</strong><p>${escape(description)}</p></div></li>`).join('')}</ol>
+        </details>`).join('')}</div>
+        <details class="cod-guide"><summary>Change-of-direction drill guide</summary><ul>${changeOfDirectionGuide.map(([title,description])=>`<li><strong>${escape(title)}</strong><p>${escape(description)}</p></li>`).join('')}</ul></details>
+        <p class="field-help vault-safety-note">Use qualified supervision and a clear training area. Rest between explosive efforts. Stop or regress when speed, landing control or comfort changes.</p>
+      </div>
+    </details>
     <section class="panel"><div class="grid"><label>Search exercises<input id="search" type="search" placeholder="Search movements"></label>
     <label>Category<select id="category"><option value="">All categories</option>${categories.map(cat => `<option>${cat}</option>`).join('')}</select></label>
     <label>Equipment<select id="equipment"><option value="">All exercises</option><option value="home">Home suitable</option></select></label>
@@ -2277,12 +2307,14 @@ function bindLibrary() {
       (!category || item.category === category) && (!vault || (vault === 'all' ? item.source === 'Coach vault' : item.vaultCategory === vault)) &&
       item.name.toLowerCase().includes(query));
     $('exercise-count').textContent = list.length + ' of ' + exercises.length + ' movements';
-    $('exercise-list').innerHTML = list.map(item => `<details><summary>${escape(item.name)}</summary>
+    $('exercise-list').innerHTML = list.map(item => `<details class="exercise-detail"><summary><img src="${exerciseVisual(item).src}" alt="" loading="lazy"><span>${escape(item.name)}</span><small>Open</small></summary>
+      <div class="exercise-detail-content"><figure><img src="${exerciseVisual(item).src}" alt="" loading="lazy"><figcaption><span class="share-logo">GRIT<span>.</span></span> ${escape(exerciseVisual(item).label)}</figcaption></figure><div>
       <p>${escape(item.equipment)} · ${escape(item.vaultCategory || item.sport)} · ${escape(item.level)}</p>
       <p>${escape(item.cue)}</p>${item.muscles ? `<p>Muscles · ${escape(item.muscles)}</p>` : ''}
       ${item.error ? `<p>Watch for ${escape(item.error.toLowerCase())}.</p>` : ''}
       ${item.progression ? `<p>${escape(item.progression)}</p>` : ''}
-      ${item.anatomy && !item.reviewRequired ? `<a href="#anatomy/${escape(item.anatomy)}">View related anatomy</a>` : ''}</details>`).join('');
+      ${item.anatomy && !item.reviewRequired ? `<a href="#anatomy/${escape(item.anatomy)}">View related anatomy</a>` : ''}
+      ${item.reviewRequired ? '<p class="field-help">Confirm the setup and prescription with a coach before assigning.</p>' : ''}</div></div></details>`).join('');
   };
   const named = location.hash.split('/')[1];
   if (named) {
@@ -3093,4 +3125,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=35').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=36').catch(() => {});
