@@ -300,7 +300,21 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
 .tv-controls > * { min-height: 40px; }
 .voice-active { color: #16100c !important; background: var(--orange) !important; box-shadow: 0 0 0 4px #ff9a6c45; }
 .coach-today { border-left: 3px solid var(--orange); }
+.coach-week { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+.coach-week > summary { display:flex; justify-content:space-between; gap:14px; align-items:center; color:var(--ink); cursor:pointer; font:750 1.15rem/1.2 var(--athletic); list-style:none; }
+.coach-week > summary::-webkit-details-marker { display:none; }
+.coach-week > summary::after { content:'+'; color:var(--orange); font:800 1.4rem/1 var(--athletic); }
+.coach-week[open] > summary::after { content:'−'; }
+.coach-week > summary span:last-child { margin-left:auto; color:var(--muted); font:600 .9rem/1.2 "DM Sans",system-ui,sans-serif; }
+.week-session-days { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 24px; margin-top:12px; }
+.week-day { min-width:0; padding:11px 0; border-top:1px solid #ffffff20; }
+.week-day h3 { display:flex; justify-content:space-between; gap:10px; margin:0 0 4px; color:#ffd1b0; font:750 1.15rem/1.1 var(--athletic); }
+.week-day h3 span { color:var(--muted); font:600 .8rem/1.2 "DM Sans",system-ui,sans-serif; }
+.week-day .list { margin:0; padding:0; }
+.week-day .today-session { grid-template-columns:65px minmax(100px,1fr) auto; }
 .today-session { display: grid; grid-template-columns: minmax(105px,.45fr) minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.session-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+.session-actions button { min-height:38px; padding:7px 10px; font-size:.83rem; }
 .today-session time { color: #ffc09b; font-weight: 750; }
 .today-session strong { overflow-wrap: anywhere; }
 .assigned-workouts { margin-top: 24px; padding-top: 19px; border-top: 1px solid var(--line); }
@@ -387,7 +401,10 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
   letter-spacing: -.035em;
   color: #ffd1aa;
 }
+.anatomy-intro { max-width:68ch; color:#eee1d8; font-size:clamp(.98rem,1.3vw,1.12rem); line-height:1.55; }
 .movement-panel > h2 { margin: 7px 0 15px; }
+.movement-panel-heading { margin:0 0 12px; }
+.movement-panel-heading h2 { margin:4px 0 0; font:700 clamp(1.5rem,2.8vw,2.2rem)/1.05 var(--athletic); }
 .movement-selectors {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
@@ -476,8 +493,8 @@ body::after {
   background-size: 48px 48px;
 }
 .layout { position: relative; z-index: 1; }
-.anatomy-layout { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.9fr); gap: 20px; align-items: start; }
-.athlete-map { position: relative; width: min(100%,520px); margin: 12px auto 0; border: 1px solid var(--line); }
+.anatomy-layout { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.9fr); gap: clamp(18px,3vw,38px); align-items: start; }
+.athlete-map { position: relative; width: min(100%,680px); margin: 12px auto 0; border: 1px solid #ffffff26; background:linear-gradient(145deg,#111820d9,#1d1716d9); box-shadow:0 16px 42px #0005; }
 .athlete-map img { width: 100%; height: auto; display: block; }
 .muscle-point {
   position: absolute; left: var(--point-x); top: var(--point-y); transform: translate(-50%,-50%);
@@ -488,13 +505,21 @@ body::after {
   border: 1px solid #ffe5cd; color: #1f1410; border-radius: 50%; box-shadow: 0 0 0 3px #1a111480;
 }
 .muscle-point[aria-pressed=true] span { background: #fff1d9; box-shadow: 0 0 0 4px #ec724a96; }
-.anatomy-detail { background: #171720; border: 1px solid var(--line); padding: 16px; }
+.anatomy-detail { background:linear-gradient(145deg,#171920e8,#211b1be8); border:1px solid #ffffff25; padding:clamp(17px,2.2vw,27px); box-shadow:0 16px 42px #0003; }
 .movement-risk { background: #282022; border-left: 3px solid var(--orange); margin: 16px 0 10px; padding: 16px; }
 .movement-risk h4 { margin: 12px 0 0; }
 .movement-muscles { display: flex; flex-wrap: wrap; gap: 7px; }
 .movement-muscles [aria-pressed=true], .athlete-explorer [aria-pressed=true]:not(.muscle-point) { border-color: var(--orange); }
 .muscle-drills { margin-top: 0; }
-@media(max-width:700px) { .anatomy-layout { grid-template-columns: minmax(0,1fr); } }
+@media(max-width:700px) {
+  .anatomy-layout { grid-template-columns: minmax(0,1fr); }
+  .week-session-days { grid-template-columns:minmax(0,1fr); gap:0; }
+  .week-day .today-session { grid-template-columns:1fr; gap:7px; }
+  .week-day .today-session time { grid-column:auto; }
+  .session-actions { justify-content:flex-start; }
+  .today-session { grid-template-columns:1fr; gap:7px; }
+  .today-session time { grid-column:auto; }
+}
 @media print { body::after { display: none; } }
 
 .brand-amp { color: var(--orange); font-family: var(--serif); font-size: .88em; }

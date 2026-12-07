@@ -151,7 +151,10 @@ function home() {
   </section>
   ${isCoach() ? `<section class="panel coach-today"><div class="row"><div><div class="eyebrow">COACH OVERVIEW</div><h2>Today’s GRIT sessions</h2><p id="today-session-count" role="status">Loading today’s schedule…</p></div>
       <a class="button secondary" href="#session">Open session floor</a></div>
-      <ul id="today-sessions" class="list today-session-list" aria-live="polite"><li>Loading today’s sessions…</li></ul></section>` : ''}
+      <ul id="today-sessions" class="list today-session-list" aria-live="polite"><li>Loading today’s sessions…</li></ul>
+      <details class="coach-week"><summary><span>GRIT this week</span><span id="week-session-count">Loading schedule…</span></summary>
+        <div id="week-sessions" class="week-session-days" aria-live="polite"><p>Loading this week’s sessions…</p></div>
+      </details></section>` : ''}
   <div class="landing-links">
     <a class="panel landing-card" href="#program"><span class="eyebrow">GRIT TRAINING</span><h2>Your week in GRIT</h2><span>Open your training plan →</span></a>
     <a class="panel landing-card" href="${isCoach() ? '#roster' : '#portal'}"><span class="eyebrow">ATHLETE PROFILES</span>
@@ -161,35 +164,68 @@ function home() {
 }
 async function loadCoachTodaySessions() {
   const list = $('today-sessions'), count = $('today-session-count');
+  const week = $('week-sessions'), weekCount = $('week-session-count');
   const coach = user?.id;
   if (!list || !count || !isCoach()) return;
   list.innerHTML = '<li>Loading today’s sessions…</li>';
   try {
     const rows = await get(db.from('grit_appointments').select('athlete_id,starts_at').order('starts_at').limit(1000));
     if (!list.isConnected || coach !== user?.id) return;
-    const todayRows = rows.filter(row => dayAtAppZone(row.starts_at) === dayAtAppZone(Date.now()) && coached().some(a=>a.id===row.athlete_id));
+    const profiles = coached();
+    const todayKey = dayAtAppZone(Date.now());
+    const weekKeys = Array.from({length:7},(_,offset)=>{
+      const date = new Date(todayKey + 'T12:00:00Z');
+      date.setUTCDate(date.getUTCDate()+offset);
+      return date.toISOString().slice(0,10);
+    });
+    const visibleRows = rows.filter(row => weekKeys.includes(dayAtAppZone(row.starts_at)) && profiles.some(a=>a.id===row.athlete_id));
+    const todayRows = visibleRows.filter(row => dayAtAppZone(row.starts_at) === todayKey);
     count.textContent = todayRows.length + (todayRows.length === 1 ? ' session on today’s schedule.' : ' sessions on today’s schedule.');
     list.innerHTML = todayRows.length ? todayRows.map(row => {
-      const athlete = coached().find(a=>a.id===row.athlete_id);
+      const athlete = profiles.find(a=>a.id===row.athlete_id);
       return `<li class="today-session"><time>${escape(sessionTimeLabel(row.starts_at))}</time><strong>${escape(athlete?.display_name||'Athlete')}</strong>
-        <button class="secondary" type="button" data-daily-session="${escape(row.athlete_id)}">Open session</button></li>`;
+        <div class="session-actions"><button class="secondary" type="button" data-daily-session="${escape(row.athlete_id)}">Session</button><button class="secondary" type="button" data-week-workout="${escape(row.athlete_id)}">Workout</button><button class="secondary" type="button" data-week-note="${escape(row.athlete_id)}">Note</button></div></li>`;
     }).join('') : '<li>No individual GRIT sessions are listed for today.</li>';
+    if (week && weekCount) {
+      weekCount.textContent = `${visibleRows.length} session${visibleRows.length===1?'':'s'}`;
+      week.innerHTML = weekKeys.map((key,index)=>{
+        const dayRows = visibleRows.filter(row=>dayAtAppZone(row.starts_at)===key);
+        const date = new Date(key+'T12:00:00Z');
+        const dayLabel = index===0 ? 'Today' : index===1 ? 'Tomorrow' : new Intl.DateTimeFormat(undefined,{timeZone:'UTC',weekday:'long',month:'short',day:'numeric'}).format(date);
+        return `<section class="week-day"><h3>${escape(dayLabel)}<span>${dayRows.length} session${dayRows.length===1?'':'s'}</span></h3>${dayRows.length ? `<ul class="list">${dayRows.map(row=>{
+          const athlete=profiles.find(a=>a.id===row.athlete_id);
+          return `<li class="today-session"><time>${escape(sessionTimeLabel(row.starts_at))}</time><strong>${escape(athlete?.display_name||'Athlete')}</strong><div class="session-actions"><button class="secondary" type="button" data-daily-session="${escape(row.athlete_id)}">Session</button><button class="secondary" type="button" data-week-workout="${escape(row.athlete_id)}">Workout</button><button class="secondary" type="button" data-week-note="${escape(row.athlete_id)}">Note</button></div></li>`;
+        }).join('')}</ul>` : '<p class="field-help">No individual GRIT sessions scheduled.</p>'}</section>`;
+      }).join('');
+    }
   } catch (error) {
     if (list.isConnected && coach === user?.id) {
       count.textContent = 'Today’s schedule is unavailable.';
       list.textContent = explain(error);
+      if(weekCount) weekCount.textContent='Schedule unavailable';
+      if(week) week.textContent=explain(error);
     }
   }
 }
 function bindHome() {
   listen('home-login','click',()=>openCoachPin());
-  listen('today-sessions','click',event=>{
-    const button=event.target.closest('[data-daily-session]');
+  const handleSessionAction = event => {
+    const button=event.target.closest('[data-daily-session],[data-week-workout],[data-week-note]');
+    if (!button) return;
     const athlete=coached().find(profile=>profile.id===button?.dataset.dailySession);
-    if (!athlete) return;
-    selected=athlete.id;
-    location.hash='#session';
-  });
+    const id=button?.dataset.weekWorkout||button?.dataset.weekNote;
+    const target=athlete||coached().find(profile=>profile.id===id);
+    if (!target) return;
+    selected=target.id;
+    if(button.hasAttribute('data-week-workout')) workoutAthleteIntent=target.id;
+    location.hash=button.hasAttribute('data-week-note') || button.hasAttribute('data-week-workout') ? '#program' : '#session';
+    if(button.hasAttribute('data-week-note')) setTimeout(()=>{
+      const form=$('voice-note-form'); if(!form?.isConnected) return;
+      form.hidden=false; form.elements.athlete.value=target.id; form.scrollIntoView({block:'center'}); form.elements.note.focus();
+    },80);
+  };
+  listen('today-sessions','click',handleSessionAction);
+  listen('week-sessions','click',handleSessionAction);
   void loadCoachTodaySessions();
 }
 function roster() {
@@ -287,6 +323,7 @@ function program() {
   ${isCoach() ? `<form id="voice-note-form" class="brief-panel" hidden>
     <h3>Private progress note</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
     <label>Note<textarea name="note" required maxlength="4000"></textarea></label>
+    <button type="button" class="secondary" id="dictate-coach-note">Dictate note</button>
     <div class="actions"><button name="visibility" value="private">Save private note</button>
     <button name="visibility" value="family" class="secondary">Publish to family</button><button class="secondary" id="cancel-voice-note" type="button">Cancel</button></div>
   </form><form id="voice-invoice-form" class="brief-panel" hidden>
@@ -458,10 +495,11 @@ function anatomyView() {
     <div class="eyebrow">GRIT PERFORMANCE</div>
     <h1 class="page-title">Performance <em>anatomy</em></h1>
     <p>Understanding how you move is your next best step.</p>
+    <p class="anatomy-intro">Explore the muscles that support each sport movement, how to recognize their contribution, what weakness may change, and ways to build strength and reduce injury risk. This is a learning guide, not a diagnosis.</p>
     <a href="#program">Build a workout →</a>
   </section>
   <section class="panel movement-panel" aria-label="Sport anatomy">
-    <div class="eyebrow">SPORT ANATOMY</div>
+    <div class="movement-panel-heading"><div><div class="eyebrow">EXPLORE BY SPORT</div><h2>Choose a sport and focus</h2></div></div>
     <div class="movement-selectors">
       <label>Sport<select id="anatomy-sport">${Object.entries(sportAnatomy).map(([id, sport]) =>
         `<option value="${id}">${escape(sport.title)}</option>`).join('')}</select></label>
@@ -469,7 +507,7 @@ function anatomyView() {
     </div>
     <div class="anatomy-layout">
       <section class="athlete-explorer" aria-label="Muscle regions">
-        <div class="row"><h3>Muscle regions</h3><div class="actions">
+        <div class="row"><h3>Explore the athlete</h3><div class="actions">
           <button class="secondary" id="anatomy-stance" type="button" aria-pressed="false">Stance</button>
           <button class="secondary" id="anatomy-front" type="button" aria-pressed="true">Front</button>
           <button class="secondary" id="anatomy-back" type="button" aria-pressed="false">Back</button>
@@ -1353,6 +1391,7 @@ function bindProgram() {
   });
   listen('view-workout-draft','click',() => $('workout-review').scrollIntoView({block:'start'}));
   listen('cancel-voice-note','click',() => { $('voice-note-form').reset(); $('voice-note-form').hidden = true; });
+  listen('dictate-coach-note','click',event=>dictateInto($('voice-note-form').elements.note,event.currentTarget));
   formAction('voice-note-form', async (data,form) => {
     const athlete = coached().find(item => item.id === data.athlete);
     const body = data.note.trim();
