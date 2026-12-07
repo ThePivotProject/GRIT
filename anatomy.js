@@ -43,6 +43,29 @@ export const athleteRegions = {
   },
 };
 
+// Approximate tap points for the clothed, sport-specific action figures.
+// Labels are learning references, not diagnostic landmarks.
+export const sportFigureRegions = {
+  softball: {
+    delts:[29,36,83,32], chest:[47,43,17,41], arms:[38,49,13,50], serratus:[52,50,84,47],
+    core:[52,57,16,56], forearms:[70,49,86,52], hipflexors:[54,66,82,62], glutes:[43,68,16,70],
+    adductors:[50,72,17,75], quads:[58,75,84,73], hamstrings:[43,76,16,79], calves:[71,86,85,89],
+    cuff:[29,36,84,32], back:[53,43,84,41],
+  },
+  baseball: {
+    delts:[49,30,81,28], chest:[42,35,17,34], arms:[34,36,13,38], serratus:[47,41,79,42],
+    core:[44,49,15,48], forearms:[34,32,14,29], hipflexors:[51,57,83,57], glutes:[51,58,17,61],
+    adductors:[54,66,18,66], quads:[59,72,84,73], hamstrings:[43,72,17,74], calves:[70,87,84,88],
+    cuff:[49,29,81,27], back:[47,37,80,37],
+  },
+};
+
+// Approximate markers on the sport-specific back views, over clothing.
+export const sportBackRegions = {
+  softball: { cuff:[64,24], back:[44,31], glutes:[54,46], hamstrings:[43,59], calves:[57,76] },
+  baseball: { cuff:[64,24], back:[44,31], glutes:[54,46], hamstrings:[43,59], calves:[57,76] },
+};
+
 export const muscleCapacity = {
   delts:['Repeated arm lifts can feel slower or harder as capacity drops.','Build shoulder strength gradually before increasing overhead work.'],
   chest:['Repeated pressing or bringing the arm across the body can fatigue sooner.','Increase pressing and swing workload gradually and allow recovery between hard days.'],

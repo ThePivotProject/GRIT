@@ -1,10 +1,4 @@
 const money = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
-const paymentPatterns = {
-  paypal_url:/^https:\/\/(www\.)?(paypal\.me\/[A-Za-z0-9]+\/?|paypal\.com\/(paypalme\/[A-Za-z0-9]+\/?|ncp\/payment\/[A-Za-z0-9]+\/?))$/,
-  stripe_url:/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+\/?$/,
-};
-
-export const paymentLink = (field,value) => paymentPatterns[field].test(value) ? value : '';
 export const invoiceAmount = cents => money.format(cents / 100);
 
 export function invoiceCents(amount) {

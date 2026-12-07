@@ -568,9 +568,37 @@ body::after {
 .progress-history .list li { border-color:#ffffff1c; }
 .progress-history .list p { white-space:pre-wrap; line-height:1.65; }
 .grit-level-card { border-left:3px solid var(--orange); }
+.grit-level-principle { max-width:72ch; color:#d7d2d1; line-height:1.5; }
 .grit-level-readout { display:flex; align-items:baseline; gap:14px; margin:10px 0; }
 .grit-level-readout span { color:#ffc09b; font-size:.78rem; font-weight:800; letter-spacing:.13em; }
 .grit-level-number { font:800 clamp(3rem,9vw,5rem)/.9 var(--athletic); color:#fffaf4; }
+.grit-level-components { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.grit-level-components span { padding:7px 10px; border:1px solid #ffffff20; color:#eadfd8; font-size:.9rem; }
+.grit-impact-note { grid-column:1/-1; }
+.grit-impact-note small { display:block; color:var(--muted); font-weight:450; }
+.grit-impact-note textarea { min-height:76px; }
+.grit-card-home { margin-top:16px; border-left:3px solid #f4a078; }
+.grit-card-home > p { max-width:70ch; color:#ded6d1; }
+.grit-card-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 16px; margin:16px 0; padding-top:14px; border-top:1px solid #ffffff24; }
+.grit-card-form label:nth-child(2),.grit-card-form .field-help { grid-column:1/-1; }
+.grit-card-form textarea { min-height:100px; }
+.grit-card-anonymous { display:flex; align-items:center; gap:9px; }
+.grit-card-anonymous input { width:18px; min-height:18px; accent-color:var(--orange); }
+.grit-card-state { padding:12px 14px; border-left:2px solid var(--orange); background:#ffffff08; }
+.grit-card-inbox { margin-top:18px; }
+.grit-card-inbox blockquote,.grit-card-home > blockquote { margin:10px 0; padding:14px 16px; border-left:2px solid var(--orange); background:#ffffff08; }
+.grit-card-inbox blockquote p { margin:0; }
+.grit-card-inbox cite { display:block; margin-top:8px; color:#ffc09b; font-style:normal; font-weight:700; }
+.coach-grit-card-review { margin-top:16px; }
+.grit-card-review { margin:12px 0; padding:15px; border-left:2px solid var(--orange); background:#ffffff08; }
+.grit-card-review blockquote { margin:10px 0; color:#fff3e9; font-size:1.08rem; }
+.coach-payment-preview { display:grid; place-items:center; min-height:130px; margin:14px 0; padding:14px; border:1px solid #ffffff24; background:#ffffff06; }
+.coach-payment-preview img { display:block; width:min(100%,300px); max-height:300px; object-fit:contain; }
+.coach-payment-preview span { color:var(--muted); }
+.family-qr-link { display:grid; justify-items:start; gap:8px; max-width:280px; color:#ffc09b; font-weight:750; text-decoration:none; }
+.family-qr-link img { display:block; width:100%; height:auto; border:1px solid #ffffff2a; background:#f7f7fa; }
+.score-moment { display:block; min-height:50px; margin:12px 0; padding:13px 15px; border-left:3px solid var(--orange); background:linear-gradient(90deg,#ff5a1f19,transparent); color:#fff2e9; font:700 1.15rem/1.25 var(--athletic); }
+.tv-score-moment { min-height:1.2em; margin:8px 0; color:#ffc09b; font-weight:750; }
 .grit-reflection-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 16px; margin-top:18px; }
 .grit-reflection-form > .field-help { grid-column:1/-1; margin:0; }
 .grit-reflection-form > button { align-self:end; }
@@ -630,6 +658,8 @@ body::after {
 .coach-homework-review { margin:12px 0; padding:16px 18px; border-left:2px solid var(--orange); background:#ffffff06; }
 .coach-homework-review:has(#roster-homework-assignment:empty) { display:none; }
 @media(max-width:700px) {
+  .grit-card-form { grid-template-columns:minmax(0,1fr); }
+  .grit-card-form label:nth-child(2),.grit-card-form .field-help,.grit-impact-note { grid-column:1; }
   .training-paths { grid-template-columns:minmax(0,1fr); gap:8px; }
   .training-path { min-height:104px; padding:15px; }
   .training-generator-disclosure > summary { align-items:flex-start; padding:15px; }

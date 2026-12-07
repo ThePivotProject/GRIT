@@ -1,4 +1,4 @@
-import { paymentLink, invoiceAmount, invoiceCents, invoiceDraft } from './family-records.js?v=21';
+import { invoiceAmount, invoiceCents, invoiceDraft } from './family-records.js?v=22';
 import { movementFocus, sessionFocus } from './workout-focus.js?v=19';
 import { nextSession } from './appointments.js?v=18';
 import { startNativeDictation, startLocalDictation } from './private-dictation.js?v=18';
@@ -6,7 +6,7 @@ import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=22';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
 import { addedCore, categories, exercises, homeWorkout, makePlan, workoutBrief, workoutFocus } from './training.js?v=21';
-import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, stanceRegions, muscleLabels } from './anatomy.js?v=16';
+import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportFigureRegions, sportBackRegions, muscleLabels } from './anatomy.js?v=19';
 import { oneRepBarSpeed } from './hip-thrust-test.js?v=1';
 import { sportAnatomy } from './sports-anatomy.js?v=14';
 import { speedSessions, changeOfDirectionGuide } from './speed-sessions.js?v=1';
@@ -54,6 +54,12 @@ const today = (offset = 0) => {
   date.setDate(date.getDate() + offset);
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
   return date.toISOString().slice(0,10);
+};
+const gritWeekStart = () => {
+  const date = new Date(dayAtAppZone(Date.now()) + 'T12:00:00Z');
+  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+  const year=date.getUTCFullYear(), month=String(date.getUTCMonth()+1).padStart(2,'0'), day=String(date.getUTCDate()).padStart(2,'0');
+  return `${year}-${month}-${day}`;
 };
 const appTimeZone = 'America/Detroit';
 const dayAtAppZone = value => {
@@ -105,7 +111,7 @@ let commandWorkoutBuffer = '';
 let commandWorkoutTimer;
 let scoringRecognition;
 let scoringActive = false;
-let displayIdentity = { athlete_name:'', athlete_context:'', athlete_photo_url:'', session_title:'', next_session:'', workout_display:[] };
+let displayIdentity = { athlete_name:'', athlete_context:'', athlete_photo_url:'', session_title:'', next_session:'', workout_display:[], score_message:'' };
 let displayRead = { token: '', lastRequest: 0, state: null };
 let timer = { phase:'rest', ends_at:null, seconds:45, feedback:'none' };
 const dimensions = {
@@ -165,20 +171,26 @@ function athleteHomeMarkup(profile, previewMode = false) {
   </section>
   <section class="athlete-home-card athlete-progress-notes" id="athlete-home-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2>
     <div id="athlete-home-progress-list">${previewMode?'Your dated coaching notes will appear here.':'Loading your notes…'}</div></section>
-  ${!previewMode ? `<section class="athlete-home-card grit-level-card"><div class="eyebrow">YOUR GRIT LEVEL · JUST YOU</div><h2>Better than your baseline</h2>
-    <div id="grit-level-summary">Your personal trend will build from your check-ins.</div>
+  ${!previewMode ? `<section class="athlete-home-card grit-level-card"><div class="eyebrow">YOUR GRIT PRACTICE · JUST YOU</div><h2>Impact over time</h2>
+    <p class="grit-level-principle">A personal trend from your choices, contribution, reflection and training. It is not a rating of your worth, and it is never compared with another athlete.</p>
+    <div id="grit-level-summary">Your personal trend will build from your check-ins and sessions.</div>
     <form id="grit-reflection-form" class="grit-reflection-form">
-      <p class="field-help">Rate each answer for you today: 1 = a hard day for that quality; 5 = strong for you. No one is compared with anyone else.</p>
+      <p class="field-help">A weekly check-in: rate what you noticed about yourself, 1 = still building, 5 = strong for you. Your written reflection stays private to you and your coach.</p>
       <label>Purposeful effort today<select name="effort" required><option value="">Choose 1–5</option>${[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
       <label>Focus in session<select name="focus" required><option value="">Choose 1–5</option>${[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
       <label>Discipline when motivation dipped<select name="discipline" required><option value="">Choose 1–5</option>${[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
       <label>Hope about your next step<select name="hope" required><option value="">Choose 1–5</option>${[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
+      <label>How closely did your choices match the person you want to be?<select name="integrity" required><option value="">Choose 1–5</option>${[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
+      <label>How did you show up for someone else this week?<select name="contribution" required><option value="">Choose 1–5</option>${[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
+      <label>Where did your effort make a difference?<select name="impact_area" required><option value="">Choose one</option><option value="family">Family or home</option><option value="team">Team or training group</option><option value="school">School</option><option value="community">Community</option><option value="self">In my own growth</option><option value="private">I’ll keep that private</option></select></label>
+      <label class="grit-impact-note">One action you’re proud of <small>Optional · avoid names or private details</small><textarea name="impact_note" maxlength="500" placeholder="A small way you helped, followed through, or made things better"></textarea></label>
       <label>When effort or focus dipped, how soon did you reset?<select name="reset_speed" required><option value="">Choose one</option>
         <option value="no_dip">It stayed steady</option><option value="next_rep">Next rep</option><option value="within_set">Within the set</option>
         <option value="next_set">Next set</option><option value="later">Later in the session</option><option value="not_yet">Still working on the reset</option></select></label>
       <label>How has life felt this week?<select name="week_context" required><option value="">Choose one</option><option value="lighter">Lighter</option><option value="typical">Typical</option><option value="heavier">Heavier</option><option value="private">I’ll keep that private</option></select></label>
       <button type="submit">Save private check-in</button><p class="field-help" id="grit-reflection-status" role="status">Your check-ins are visible only to you and your coach.</p>
-    </form></section>` : ''}
+    </form></section>` : `<section class="athlete-home-card grit-card-home"><div class="eyebrow">WEEKLY GRIT CARD</div><h2>Build someone up.</h2><p>Send one encouraging message to a GRIT teammate each week. Every card is reviewed by your coach before delivery.</p></section>`}
+  ${!previewMode ? `<section class="athlete-home-card grit-card-home" id="grit-card-home"><div class="eyebrow">WEEKLY GRIT CARD</div><h2>Build someone up.</h2><p>One thoughtful message can change someone’s week.</p><div id="grit-card-content">Loading this week’s card…</div></section>` : ''}
   <section class="athlete-home-card athlete-homework-card" id="athlete-homework"><div class="eyebrow">THIS WEEK’S HOMEWORK</div>
     <div id="athlete-homework-assignment"></div></section>
   <section class="athlete-home-card athlete-training-card"><div class="row"><div><div class="eyebrow">YOUR TRAINING</div><h2>What you’re working on</h2></div><a href="#portal">Full week →</a></div>
@@ -208,7 +220,10 @@ function home() {
       <ul id="today-sessions" class="list today-session-list" aria-live="polite"><li>Loading today’s sessions…</li></ul>
       <details class="coach-week"><summary><span>GRIT this week</span><span id="week-session-count">Loading schedule…</span></summary>
         <div id="week-sessions" class="week-session-days" aria-live="polite"><p>Loading this week’s sessions…</p></div>
-      </details></section>` : ''}
+      </details></section>
+      <section class="panel coach-grit-card-review"><div class="eyebrow">COMMUNITY · COACH REVIEW</div><h2>GRIT Cards to review</h2>
+        <p>Messages stay private until you approve them for the selected teammate.</p>
+        <div id="coach-grit-card-list">Loading submitted cards…</div></section>` : ''}
   <div class="landing-links">
     <a class="panel landing-card" href="#program"><span class="eyebrow">GRIT TRAINING</span><h2>Your week in GRIT</h2><span>Open your training plan →</span></a>
     <a class="panel landing-card" href="${isCoach() ? '#roster' : '#portal'}"><span class="eyebrow">ATHLETE PROFILES</span>
@@ -230,15 +245,29 @@ async function bindAthleteHome(profile, previewMode = false) {
   if (!previewMode) void showImportedProgressNotes(id,$('athlete-home-progress-list'));
   if (!previewMode && isAthlete()) {
     void loadGritLevel(id,$('grit-level-summary'));
+    void loadGritCard(id,$('grit-card-content'),true);
+    const reflectionForm=$('grit-reflection-form');
+    if(reflectionForm) {
+      reflectionForm.dataset.athlete=id;
+      const status=$('grit-reflection-status');
+      get(db.from('grit_self_reflections').select('id').eq('athlete_id',id).eq('week_start',gritWeekStart()).maybeSingle())
+        .then(existing=>{
+          if(!reflectionForm.isConnected||reflectionForm.dataset.athlete!==id)return;
+          reflectionForm.hidden=Boolean(existing);
+          if(existing&&status)status.textContent='Your private check-in is saved for this week. Come back next week to reflect again.';
+        }).catch(error=>{if(reflectionForm.isConnected&&status)status.textContent='Weekly check-in status could not be loaded. '+explain(error);});
+    }
     formAction('grit-reflection-form',async(data,form)=>{
       if (!isAthlete() || profiles[0]?.id !== id) throw new Error('Your athlete profile is not active. Sign in again and retry.');
       const value=key=>Number(data[key]);
-      await get(db.from('grit_self_reflections').insert({athlete_id:id,effort:value('effort'),focus:value('focus'),discipline:value('discipline'),hope:value('hope'),
+      await get(db.from('grit_self_reflections').insert({athlete_id:id,week_start:gritWeekStart(),effort:value('effort'),focus:value('focus'),discipline:value('discipline'),hope:value('hope'),
+        integrity:value('integrity'),contribution:value('contribution'),impact_area:data.impact_area,impact_note:String(data.impact_note||'').trim()||null,
         reset_speed:data.reset_speed,week_context:data.week_context}));
       form.reset();
+      form.hidden=true;
       await loadGritLevel(id,$('grit-level-summary'));
       const status=$('grit-reflection-status');
-      if(status) status.textContent='Saved privately. Your personal trend updates as you check in.';
+      if(status) status.textContent='Saved privately for this week. Your personal trend updates as you check in.';
     },message=>{const status=$('grit-reflection-status');if(status)status.textContent=message;});
   }
   void loadHomeworkAssignment(id,$('athlete-homework-assignment'),!previewMode && isAthlete());
@@ -308,6 +337,7 @@ async function loadCoachTodaySessions() {
 }
 function bindHome() {
   listen('home-login','click',()=>openCoachPin());
+  if (isCoach()) void loadCoachGritCards();
   if (isAthlete()) { void bindAthleteHome(profiles[0]); return; }
   const handleSessionAction = event => {
     const button=event.target.closest('[data-daily-session],[data-week-workout],[data-week-note]');
@@ -667,7 +697,7 @@ function session() {
       <button id="voice-score-toggle" class="secondary" type="button" aria-pressed="false">Start listening</button></div>
       <p id="voice-score-status" class="field-help" role="status">Microphone is off. Start it only when you’re ready.</p>
       <p class="field-help">“Let’s go” awards +1 Effort point each time heard. “Give a point” / “take a point” adjusts Effort by 1; “effort up/down,” “attitude up/down,” or “resilience up/down” adjusts that category by your configured step. Select one athlete first. Recognition can’t identify the speaker, so any detected voice can trigger the selected athlete’s points. Your browser may process audio through its speech service; GRIT saves score values when you save the session, not audio.</p>` : ''}
-    <div id="grit-scores"></div>
+    <output id="session-score-moment" class="score-moment" aria-live="polite">The next choice can change the moment.</output><div id="grit-scores"></div>
     <div class="actions"><button class="secondary" id="dock-resilience" type="button">Deduct resilience</button></div>
     <p class="field-help">Coach adjustment after encouragement. Pain, safety concerns and needed breaks are never a reason to deduct.</p>
     <details><summary>Scoring scale</summary><div class="program-fields">
@@ -719,9 +749,9 @@ function anatomyView() {
     </div>
     <div class="anatomy-layout">
       <section class="athlete-explorer" aria-label="Muscle regions">
-        <div class="row"><h3>Explore the athlete</h3><div class="actions">
-          <button class="secondary" id="anatomy-stance" type="button" aria-pressed="false">Stance</button>
-          <button class="secondary" id="anatomy-front" type="button" aria-pressed="true">Front</button>
+        <div class="row"><h3>Sport-specific athlete</h3><div class="actions">
+          <button class="secondary" id="anatomy-stance" type="button" aria-pressed="true">Action view</button>
+          <button class="secondary" id="anatomy-front" type="button" aria-pressed="false">Front map</button>
           <button class="secondary" id="anatomy-back" type="button" aria-pressed="false">Back</button>
         </div></div>
         <div id="athlete-map" class="athlete-map"></div>
@@ -775,10 +805,12 @@ function portal() {
     <section class="panel"><h2>Performance measurements</h2><div id="portal-metrics"></div></section>
     <section class="panel"><h2>GRIT progress</h2><div id="portal-scores"></div></section>
     <section class="panel"><h2>Shared progress notes</h2><div id="portal-family-notes"></div></section>
-    <section class="panel"><h2>Payments</h2><div id="portal-invoices"></div><div id="portal-payment-links" class="actions"></div></section></div>
-    ${isCoach() ? `<section class="panel"><h2>Family payment options</h2><p>These links appear beside published family invoices.</p>
-      <form id="coach-payment-form"><label>Public PayPal payment link<input name="paypal_url" type="url" placeholder="https://paypal.me/…"></label>
-      <label>Stripe Payment Link<input name="stripe_url" type="url" placeholder="https://buy.stripe.com/…"></label><button>Save payment links</button></form></section>` : ''}`;
+    <section class="panel family-payment-panel"><h2>Payments</h2><div id="portal-invoices"></div><div id="portal-payment-links"></div></section></div>
+    ${isCoach() ? `<section class="panel"><div class="eyebrow">FAMILY PAYMENTS</div><h2>Payment QR image</h2><p>Upload the original QR image. It will appear for linked family accounts beside published invoices.</p>
+      <form id="coach-payment-form"><label>Choose the PayPal QR image<input name="qr_image" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <div class="coach-payment-preview"><img id="coach-payment-qr-preview" alt="Current family payment QR" hidden><span id="coach-payment-qr-placeholder">No QR image uploaded</span></div>
+      <div class="actions"><button type="submit">Save payment QR</button><button id="remove-payment-qr" class="secondary" type="button" disabled>Remove QR</button></div>
+      <p id="coach-payment-status" class="field-help" role="status">JPG, PNG or WebP · Max 2 MB · Uploaded unchanged.</p></form></section>` : ''}`;
 }
 function display() {
   return `<section class="tv-display">
@@ -795,7 +827,7 @@ function display() {
         <div class="tv-score-row"><span>Resilience</span><meter id="display-score-resilience" min="0" max="100" value="0"></meter><b id="display-value-resilience">—</b></div>
         <aside class="tv-next"><div class="eyebrow">UP NEXT</div><p id="display-next">Next session will appear here</p></aside></section>
     </div>
-    <footer class="tv-encouragement"><p id="display-encouragement">BETTER THAN YESTERDAY.</p><h2 id="display-feedback"></h2><p id="display-status">Waiting for coach connection</p></footer>
+    <footer class="tv-encouragement"><p id="display-encouragement">BETTER THAN YESTERDAY.</p><h2 id="display-feedback"></h2><p id="display-score-moment" class="tv-score-moment"></p><p id="display-status">Waiting for coach connection</p></footer>
     <div class="tv-controls"><button id="fullscreen" class="secondary">Full screen</button><a class="button secondary" href="#home">Return to GRIT</a></div>
   </section>`;
 }
@@ -930,7 +962,7 @@ function showSessionIdentity(id, plans = []) {
 }
 async function syncDisplayIdentity(id, plans = []) {
   const profile = coached().find(item=>item.id===id);
-  if (!profile) displayIdentity = { athlete_name:'', athlete_context:'', athlete_photo_url:'', session_title:'', next_session:'', workout_display:[] };
+  if (!profile) displayIdentity = { ...displayIdentity, athlete_name:'', athlete_context:'', athlete_photo_url:'', session_title:'', next_session:'', workout_display:[], score_message:'' };
   else {
     const currentPlan = plans.find(item=>item.scheduled_on >= today()) || plans[0];
     const exercises = Array.isArray(currentPlan?.exercises) ? currentPlan.exercises.slice(0,10).map(ex=>({
@@ -948,13 +980,13 @@ async function syncDisplayIdentity(id, plans = []) {
     } catch {}
     const next = upcoming.find(row=>row.athlete_id !== id && coached().some(item=>item.id===row.athlete_id));
     const nextAthlete = next && coached().find(item=>item.id===next.athlete_id);
-    displayIdentity = {
+    displayIdentity = { ...displayIdentity,
       athlete_name:profile.display_name.slice(0,100),
       athlete_context:[profile.sport,profile.position].filter(Boolean).join(' · ').slice(0,120),
       athlete_photo_url:photoUrl.slice(0,2000),
       session_title:(currentPlan?.title || 'GRIT training session').slice(0,160),
       next_session:nextAthlete && next ? `${nextAthlete.display_name} · ${sessionTimeLabel(next.starts_at)}`.slice(0,160) : 'Next session to be scheduled',
-      workout_display:exercises,
+      workout_display:exercises, score_message:'',
     };
   }
   paintClock({ ...timer, ...displayIdentity });
@@ -1144,37 +1176,135 @@ async function showImportedProgressNotes(id, target) {
 
 const resetValue = { next_rep:5, within_set:4, next_set:3, later:2, not_yet:1 };
 function reflectionScore(row) {
-  const ratings=[row.effort,row.focus,row.discipline,row.hope].map(Number);
+  const ratings=[row.effort,row.focus,row.discipline,row.hope,row.integrity,row.contribution]
+    .filter(value=>value!==null&&value!==undefined&&value!=='').map(Number).filter(Number.isFinite);
   let total=ratings.reduce((sum,value)=>sum+value,0), weight=ratings.length;
   if (resetValue[row.reset_speed]) { total+=resetValue[row.reset_speed]*2; weight+=2; }
-  return (total/weight-1)*25;
+  return weight ? (total/weight-1)*25 : null;
 }
 async function loadGritLevel(id,target) {
   if(!target||!id||!isAthlete()) return;
   target.dataset.athlete=id;
-  target.textContent='Loading your personal trend…';
+  target.textContent='Loading your 30-day personal trend…';
   try {
-    const since=new Date(Date.now()-44*86400000).toISOString();
-    const rows=await get(db.from('grit_self_reflections').select('effort,focus,discipline,hope,reset_speed,submitted_at')
-      .eq('athlete_id',id).gte('submitted_at',since).order('submitted_at',{ascending:false}).limit(100));
+    const since=new Date(Date.now()-60*86400000).toISOString();
+    const [rows,sessions]=await Promise.all([
+      get(db.from('grit_self_reflections').select('effort,focus,discipline,hope,integrity,contribution,reset_speed,submitted_at')
+      .eq('athlete_id',id).gte('submitted_at',since).order('submitted_at',{ascending:false}).limit(100)),
+      get(db.from('grit_session_logs').select('effort,attitude,resilience,scale_max,logged_at')
+        .eq('athlete_id',id).gte('logged_at',since).order('logged_at',{ascending:false}).limit(100)),
+    ]);
     if(!target.isConnected||target.dataset.athlete!==id) return;
-    const now=Date.now(), recent=rows.filter(row=>now-Date.parse(row.submitted_at)<=14*86400000);
-    const baseline=rows.filter(row=>{const age=now-Date.parse(row.submitted_at);return age>14*86400000&&age<=44*86400000;});
-    const mean=list=>list.length?list.reduce((sum,row)=>sum+reflectionScore(row),0)/list.length:null;
-    const current=recent.length>=2?mean(recent):null, prior=baseline.length>=3?mean(baseline):null;
-    const badge=current===null?'<strong class="grit-level-number">—</strong>':'<strong class="grit-level-number">'+Math.round(current)+'</strong>';
-    let message='';
-    if(current===null) message=`<p>Complete two check-ins in two weeks to build your first personal trend. ${recent.length} of 2 recent check-ins recorded.</p>`;
-    else if(prior===null) message=`<p>Your last two weeks are averaging ${Math.round(current)} out of 100. Keep checking in; your previous-month baseline is still building.</p>`;
-    else {
-      const delta=Math.round(current-prior), direction=delta>1?'up':delta < -1?'down':'steady';
-      message=`<p>Last 14 days: <strong>${Math.round(current)}</strong> · Previous 30-day baseline: <strong>${Math.round(prior)}</strong> · ${direction==='up'?'+':''}${delta} points.</p>`;
-    }
-    const hint=recent.length<2?`<p class="field-help">${recent.length} of 2 recent check-ins recorded. The level is personal, never compared with another athlete.</p>`:
-      '<p class="field-help">A rolling self-check, never a ranking. Reset after a dip counts twice; a steady day is neither rewarded nor penalized as a recovery. Physical benchmarks stay separate until comparable results repeat.</p>';
-    target.innerHTML=`<div class="grit-level-readout"><span>YOUR 14-DAY LEVEL</span>${badge}</div>${message}${hint}`;
+    const now=Date.now(), inWindow=(row,key,older)=>{
+      const age=now-Date.parse(row[key]);
+      return older ? age>30*86400000&&age<=60*86400000 : age<=30*86400000;
+    };
+    const period=(older)=>({
+      reflections:rows.filter(row=>inWindow(row,'submitted_at',older)),
+      sessions:sessions.filter(row=>inWindow(row,'logged_at',older)),
+    });
+    const current=period(false), prior=period(true);
+    const mean=list=>list.length?list.reduce((sum,value)=>sum+value,0)/list.length:null;
+    const selfMean=window=>mean(window.reflections.map(reflectionScore).filter(Number.isFinite));
+    const sessionMean=window=>mean(window.sessions.map(row=>(Number(row.effort)+Number(row.attitude)+Number(row.resilience))/(3*Number(row.scale_max))*100).filter(Number.isFinite));
+    const blend=(window,self,session)=>window.reflections.length<2||window.sessions.length<2||self===null||session===null?null:self*.65+session*.35;
+    const currentSelf=selfMean(current), currentSession=sessionMean(current), currentLevel=blend(current,currentSelf,currentSession);
+    const priorLevel=blend(prior,selfMean(prior),sessionMean(prior));
+    const badge=currentLevel===null?'<strong class="grit-level-number">—</strong>':'<strong class="grit-level-number">'+Math.round(currentLevel)+'</strong>';
+    const message=currentLevel===null
+      ? `<p>Build a fuller picture with at least two weekly reflections and two coached sessions in the last 30 days. This trend combines reflection with practice; neither one tells the whole story.</p>`
+      : priorLevel===null
+        ? `<p>Your current 30-day blend is taking shape. Keep checking in and training; the previous-month comparison will appear when it has enough history.</p>`
+        : `<p>Last 30 days: <strong>${Math.round(currentLevel)}</strong> · Previous 30 days: <strong>${Math.round(priorLevel)}</strong> · ${currentLevel-priorLevel>1?'+':''}${Math.round(currentLevel-priorLevel)} points.</p>`;
+    const parts=`<div class="grit-level-components"><span>Reflection ${currentSelf===null?'—':Math.round(currentSelf)}</span><span>Session trend ${currentSession===null?'—':Math.round(currentSession)}</span><span>Approved GRIT Cards count as community practice, not points.</span></div>`;
+    target.innerHTML=`<div class="grit-level-readout"><span>YOUR PERSONAL 30-DAY TREND</span>${badge}</div>${message}${parts}<p class="field-help">Reflection is 65% and coached session averages are 35% when both are available. The score is a coaching signal, not a measure of your worth or full impact. Your personal notes never appear on the gym display or family portal.</p>`;
   } catch(error) {
     if(target.isConnected&&target.dataset.athlete===id) target.textContent='Your personal GRIT trend is unavailable right now. '+explain(error);
+  }
+}
+
+function cardWeekFloor() { return gritWeekStart(); }
+async function loadGritCard(id,target,allowSubmit=true) {
+  if(!target||!id||!isAthlete()) return;
+  target.dataset.athlete=id;
+  target.textContent='Loading this week’s GRIT Card…';
+  try {
+    const week=cardWeekFloor();
+    const [sent,received,roster]=await Promise.all([
+      get(db.from('grit_cards').select('id,recipient_athlete_id,message,anonymous,status,review_note,week_start,submitted_at')
+        .eq('sender_athlete_id',id).eq('week_start',week).order('submitted_at',{ascending:false}).limit(1).maybeSingle()),
+      get(db.from('grit_cards').select('id,sender_athlete_id,message,anonymous,week_start,submitted_at')
+        .eq('recipient_athlete_id',id).eq('status','approved').gte('week_start',today(-28)).order('submitted_at',{ascending:false}).limit(5)),
+      allowSubmit?get(db.from('grit_card_roster').select('athlete_id,display_name').order('display_name')):Promise.resolve([]),
+    ]);
+    if(!target.isConnected||target.dataset.athlete!==id) return;
+    const peers=(roster||[]).filter(item=>item.athlete_id!==id);
+    const status=sent?.status==='approved'
+      ? `<p class="grit-card-state">Card approved and delivered to ${escape(peers.find(p=>p.athlete_id===sent.recipient_athlete_id)?.display_name||'your teammate')}.</p><blockquote>${escape(sent.message)}</blockquote>`
+      : sent?.status==='pending' ? '<p class="grit-card-state">Your card is with your coach for review. It will stay private until approved.</p>'
+      : sent?.status==='needs_revision' ? `<p class="grit-card-state">Your coach asked for a revision. This draft has not been shared.</p>${sent.review_note?`<p>${escape(sent.review_note)}</p>`:''}` : '';
+    const form=allowSubmit&&(!sent||sent.status==='needs_revision')?`<form class="grit-card-form" id="grit-card-form">
+      <label>Choose a teammate<select name="recipient" required><option value="">Choose one</option>${peers.map(item=>`<option value="${escape(item.athlete_id)}">${escape(item.display_name)}</option>`).join('')}</select></label>
+      <label>Your encouragement<textarea name="message" required minlength="8" maxlength="500" placeholder="Share something kind, specific, and encouraging."></textarea></label>
+      <label class="grit-card-anonymous"><input type="checkbox" name="anonymous"> Show this as “A GRIT teammate”</label>
+      <p class="field-help">Keep it kind. Don’t include contact details or private information. Your coach reviews it before it reaches the athlete.</p>
+      <button type="submit" ${peers.length?'':'disabled'}>Send for coach review</button>
+      ${peers.length?'':'<p class="field-help">No other athlete profiles are available for a card yet.</p>'}</form>`:'';
+    const inbox=received.length?`<div class="grit-card-inbox"><div class="eyebrow">ENCOURAGEMENT RECEIVED</div>${received.map(card=>{
+      const sender=card.anonymous?'A GRIT teammate':peers.find(p=>p.athlete_id===card.sender_athlete_id)?.display_name||'A GRIT teammate';
+      return `<blockquote><p>${escape(card.message)}</p><cite>${escape(sender)}</cite></blockquote>`;
+    }).join('')}</div>`:'<p class="field-help">Approved teammate encouragement will appear here.</p>';
+    target.innerHTML=status+form+inbox;
+    const formNode=target.querySelector('#grit-card-form');
+    if(formNode) formNode.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(!isAthlete()||profiles[0]?.id!==id) return;
+      const data=new FormData(formNode), recipient=String(data.get('recipient')||''), message=String(data.get('message')||'').trim();
+      if(!peers.some(item=>item.athlete_id===recipient)||message.length<8||message.length>500) return;
+      const button=formNode.querySelector('button[type=submit]');button.disabled=true;
+      try {
+        await get(db.from('grit_cards').insert({sender_athlete_id:id,recipient_athlete_id:recipient,week_start:week,message,
+          anonymous:data.get('anonymous')==='on'}).select('id').single());
+        await loadGritCard(id,target,true);
+      } catch(error) { button.disabled=false; announce(explain(error)); }
+    });
+  } catch(error) {
+    if(target.isConnected&&target.dataset.athlete===id) target.textContent='This week’s GRIT Card is unavailable. '+explain(error);
+  }
+}
+
+async function loadCoachGritCards() {
+  const target=$('coach-grit-card-list');
+  if(!target||!isCoach()) return;
+  const coach=user?.id;
+  target.textContent='Loading cards for review…';
+  try {
+    const cards=await get(db.from('grit_cards').select('id,sender_athlete_id,recipient_athlete_id,message,anonymous,week_start,submitted_at')
+      .eq('status','pending').order('submitted_at').limit(50));
+    if(!target.isConnected||coach!==user?.id||!isCoach()) return;
+    const list=coached();
+    target.innerHTML=cards.length?cards.map(card=>{
+      const sender=list.find(a=>a.id===card.sender_athlete_id)?.display_name||'Athlete';
+      const recipient=list.find(a=>a.id===card.recipient_athlete_id)?.display_name||'Teammate';
+      return `<article class="grit-card-review" data-grit-card="${escape(card.id)}"><div class="eyebrow">${escape(sender)} → ${escape(recipient)} · ${escape(card.week_start)}</div>
+        <blockquote>${escape(card.message)}</blockquote><p class="field-help">${card.anonymous?'Recipient sees “A GRIT teammate.”':'Recipient sees the sender’s name.'} Review for kindness and private information.</p>
+        <div class="actions"><button type="button" data-card-review="approve" data-card="${escape(card.id)}">Approve and deliver</button><button class="secondary" type="button" data-card-review="revise" data-card="${escape(card.id)}">Send back for revision</button></div></article>`;
+    }).join(''):'<p>No GRIT Cards are waiting for review.</p>';
+      target.onclick=async event=>{
+      const button=event.target.closest('[data-card-review]');
+      if(!button||!isCoach()||coach!==user?.id) return;
+      button.disabled=true;
+      const approved=button.dataset.cardReview==='approve';
+      try {
+        await get(db.from('grit_cards').update({status:approved?'approved':'needs_revision',
+          review_note:approved?null:'Please keep the message kind, specific, and free of private or identifying details.',reviewed_at:new Date().toISOString()})
+          .eq('id',button.dataset.card).eq('status','pending').select('id').single());
+        announce(approved?'GRIT Card approved and delivered.':'GRIT Card returned to the athlete for revision.');
+        await loadCoachGritCards();
+      } catch(error) { button.disabled=false;announce(explain(error)); }
+    };
+  } catch(error) {
+    if(target.isConnected&&coach===user?.id) target.textContent='GRIT Cards could not be loaded. '+explain(error);
   }
 }
 
@@ -1219,7 +1349,7 @@ const familyNotesRequest = id => get(db.from('grit_family_notes').select('id,bod
   .eq('athlete_id',id).order('created_at',{ascending:false}).limit(50));
 const invoiceRequest = id => get(db.from('grit_invoices').select('id,session_on,description,amount_cents,published,paid')
   .eq('athlete_id',id).order('session_on',{ascending:false}).limit(75));
-const paymentRequest = id => get(db.from('grit_payment_options').select('paypal_url,stripe_url').eq('coach_id',id).maybeSingle());
+const paymentRequest = id => get(db.from('grit_payment_options').select('qr_image_path').eq('coach_id',id).maybeSingle());
 
 function sharedNotesMarkup(notes,coach = false) {
   return notes.length ? '<ul class="list">' + notes.map(note =>
@@ -1281,13 +1411,15 @@ async function loadPortalRecords(id) {
   await Promise.all([
     show(familyNotesRequest(id),notes,sharedNotesMarkup),
     show(invoiceRequest(id),invoices,rows => invoiceMarkup(rows.filter(row => row.published))),
-    show(paymentRequest(athlete.coach_id),links,options => [
-      ['paypal_url','Pay with PayPal'],['stripe_url','Pay with Stripe'],
-    ].map(([key,label]) => {
-      const url = paymentLink(key,options?.[key] || '');
-      return url ? `<a class="button secondary" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>` : '';
-    }).join('')),
   ]);
+  if(isAthlete()) { if(current()) links.innerHTML='<p>Family payment information is shown in the family portal.</p>'; return; }
+  try {
+    const options=await paymentRequest(athlete.coach_id);
+    if(!current()) return;
+    if(!options?.qr_image_path) { links.innerHTML='<p>Payment QR image not set up yet.</p>'; return; }
+    const result=await get(db.storage.from('grit-payment-qr').createSignedUrl(options.qr_image_path,3600));
+    if(current()&&result?.signedUrl) links.innerHTML=`<a class="family-qr-link" href="${escape(result.signedUrl)}" target="_blank" rel="noopener noreferrer"><img src="${escape(result.signedUrl)}" alt="Scan the GRIT payment QR code"><span>Open the QR image to scan ↗</span></a>`;
+  } catch(error) { if(current()) links.textContent='Payment QR is unavailable. '+explain(error); }
 }
 
 async function familyPinRequest(input, sessionToken) {
@@ -1411,20 +1543,44 @@ function bindCoachPayments() {
   const account = user?.id;
   const payments = $('coach-payment-form');
   if (!payments || !isCoach()) return;
-  if (payments) paymentRequest(account).then(options => {
-    if (options && payments.isConnected && account === user?.id) {
-      for (const field of ['paypal_url','stripe_url']) payments.elements[field].value = options[field] || '';
-    }
-  }).catch(error => { if (payments.isConnected) announce(explain(error)); });
-  formAction('coach-payment-form',async data => {
-    const values = { coach_id:account };
-    for (const field of ['paypal_url','stripe_url']) {
-      const value = data[field].trim();
-      if (value && !paymentLink(field,value)) throw new Error('Use a public PayPal.Me, PayPal payment, or Stripe Payment Link.');
-      values[field] = value || null;
-    }
-    await get(db.from('grit_payment_options').upsert(values));
-    if (payments.isConnected) announce('Family payment links saved.');
+  let currentPath='';
+  const showPreview=async path=>{
+    currentPath=path||'';
+    const image=$('coach-payment-qr-preview'),placeholder=$('coach-payment-qr-placeholder'),remove=$('remove-payment-qr');
+    if(remove) remove.disabled=!currentPath;
+    if(!image||!placeholder) return;
+    if(!currentPath) {image.hidden=true;image.removeAttribute('src');placeholder.hidden=false;return;}
+    try {
+      const {signedUrl}=await get(db.storage.from('grit-payment-qr').createSignedUrl(currentPath,3600));
+      if(!payments.isConnected||account!==user?.id||currentPath!==path) return;
+      image.src=signedUrl;image.hidden=false;placeholder.hidden=true;
+    } catch(error) { if(payments.isConnected) $('coach-payment-status').textContent='Saved QR preview unavailable. '+explain(error); }
+  };
+  paymentRequest(account).then(options=>{if(payments.isConnected&&account===user?.id)void showPreview(options?.qr_image_path);})
+    .catch(error=>{if(payments.isConnected)announce(explain(error));});
+  formAction('coach-payment-form',async data=>{
+    if(!isCoach()||account!==user?.id) throw new Error('Sign in as the coach to update family payment options.');
+    const file=data.qr_image;
+    if(file&&file.size>0) {
+      if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>2*1024*1024) throw new Error('Choose a JPG, PNG or WebP QR image under 2 MB.');
+      const ext=file.type==='image/jpeg'?'jpg':file.type==='image/png'?'png':'webp';
+      const path=`${account}/payment-qr.${ext}`;
+      await get(db.storage.from('grit-payment-qr').upload(path,file,{upsert:true,contentType:file.type,cacheControl:'3600'}));
+      await get(db.from('grit_payment_options').upsert({coach_id:account,qr_image_path:path}));
+      await showPreview(path);
+    } else if(!currentPath) throw new Error('Choose the original payment QR image first.');
+    const status=$('coach-payment-status');if(status)status.textContent='Payment QR saved. Families will see this original image beside their invoices.';
+  },message=>{const status=$('coach-payment-status');if(status)status.textContent=message;});
+  listen('remove-payment-qr','click',async event=>{
+    if(!isCoach()||account!==user?.id||!currentPath)return;
+    event.currentTarget.disabled=true;
+    const path=currentPath;
+    try {
+      await get(db.from('grit_payment_options').update({qr_image_path:null}).eq('coach_id',account).select('coach_id').single());
+      await showPreview('');
+      await get(db.storage.from('grit-payment-qr').remove([path]));
+      $('coach-payment-status').textContent='Family payment QR removed.';
+    } catch(error) { event.currentTarget.disabled=false;announce(explain(error)); }
   });
 }
 
@@ -1948,6 +2104,7 @@ function paintClock(state) {
   if ($('clock').textContent !== text) $('clock').textContent = text;
   if ($('display-phase')) $('display-phase').textContent = state.phase === 'work' ? 'WORK' : 'REST';
   if ($('display-feedback')) $('display-feedback').textContent = feedbackCopy[state.feedback] || '';
+  if ($('display-score-moment')) $('display-score-moment').textContent = state.score_message || '';
   if ($('display-athlete')) $('display-athlete').textContent = state.athlete_name || 'Ready for the next athlete';
   if ($('display-context')) $('display-context').textContent = state.athlete_context || 'GRIT training session';
   if ($('display-session-title')) $('display-session-title').textContent = state.session_title || 'Select an athlete on the Session Floor';
@@ -2185,8 +2342,10 @@ function bindSession() {
     finally { button.disabled = false; }
   });
   let recordId;
+  let scoreMoment='';
+  let lastNegativeDimension='';
   const scoreBox = $('grit-scores');
-  if (scoreAthlete !== $('score-athlete').value) { scoreAthlete = $('score-athlete').value; scores = startingScores(); }
+  if (scoreAthlete !== $('score-athlete').value) { scoreAthlete = $('score-athlete').value; scores = startingScores(); scoreMoment=''; lastNegativeDimension=''; }
   scoreBox.innerHTML = '<output id="grit-total" aria-live="polite"></output>' + dimensionNames.map(name => `<div class="score-item"><div>
     <strong>${name[0].toUpperCase() + name.slice(1)}</strong><small>${dimensions[name]}</small>
     <meter id="meter-${name}" aria-label="${name} score" min="0" max="${scoreScale.max}" value="0"></meter></div>
@@ -2201,22 +2360,27 @@ function bindSession() {
     });
     $('grit-total').textContent = 'GRIT ' + totalOf(scores) + ' / ' + scoreScale.max * 3;
     $('dock-resilience').textContent = 'Deduct resilience −' + scoreScale.step;
+    const moment=$('session-score-moment'); if(moment) moment.textContent=scoreMoment||'The next choice can change the moment.';
     displayIdentity = { ...displayIdentity, score_effort:scores.effort, score_attitude:scores.attitude,
-      score_resilience:scores.resilience, score_max:scoreScale.max };
+      score_resilience:scores.resilience, score_max:scoreScale.max, score_message:scoreMoment };
     paintClock({ ...timer, ...displayIdentity });
     channel?.postMessage({ ...timer, ...displayIdentity });
     if (pairing) {
-      const token=pairing, scoresNow={ score_effort:scores.effort, score_attitude:scores.attitude, score_resilience:scores.resilience, score_max:scoreScale.max };
+      const token=pairing, scoresNow={ score_effort:scores.effort, score_attitude:scores.attitude, score_resilience:scores.resilience, score_max:scoreScale.max, score_message:scoreMoment };
       writes = writes.catch(()=>{}).then(async()=>{ if (pairing===token) await get(db.from('grit_display').update(scoresNow).eq('token',token).select('token').single()); })
         .catch(error=>{ if ($('pair-status')) $('pair-status').textContent='Display score sync failed. '+explain(error); });
     }
   };
   paintScores();
   const changeScore = (dimension, delta, message) => {
-    scores[dimension] = Math.max(0, Math.min(scoreScale.max, scores[dimension] + delta));
+    const before=scores[dimension];
+    scores[dimension] = Math.max(0, Math.min(scoreScale.max, before + delta));
+    const changed=scores[dimension]-before;
     recordId = undefined;
+    if(changed<0) { lastNegativeDimension=dimension; scoreMoment=`${changed} ${dimension[0].toUpperCase()+dimension.slice(1)} · Reset on the next rep.`; }
+    else if(changed>0) { scoreMoment=`+${changed} ${dimension[0].toUpperCase()+dimension.slice(1)} · ${lastNegativeDimension===dimension?'Reset recognized.':'Momentum earned.'}`; if(lastNegativeDimension===dimension) lastNegativeDimension=''; }
     paintScores();
-    $('voice-score-status').textContent = message;
+    if(message) $('voice-score-status').textContent = message;
   };
   const voiceToggle = $('voice-score-toggle');
   const voiceStatus = $('voice-score-status');
@@ -2311,14 +2475,10 @@ function bindSession() {
   listen('grit-scores','click', event => {
     const { dimension, direction } = event.target.dataset;
     if (!Object.hasOwn(dimensions, dimension)) return;
-    scores[dimension] = Math.max(0, Math.min(scoreScale.max, scores[dimension] + Number(direction) * scoreScale.step));
-    recordId = undefined;
-    paintScores();
+    changeScore(dimension,Number(direction)*scoreScale.step,`${dimension[0].toUpperCase()+dimension.slice(1)} adjusted.`);
   });
   listen('dock-resilience','click', () => {
-    scores.resilience = Math.max(0,scores.resilience - scoreScale.step);
-    recordId = undefined;
-    paintScores();
+    changeScore('resilience',-scoreScale.step,'Resilience adjusted.');
   });
   listen('scale-apply','click', () => {
     const max = Number($('scale-max').value);
@@ -2327,14 +2487,14 @@ function bindSession() {
     if (![max,start,step].every(Number.isInteger) || max < 1 || max > 1000 || start < 0 ||
         start > max || step < 1 || step > max) return announce('Use a maximum of 1–1000 and a start and step within that scale.');
     scoreScale = { max,start,step };
-    scores = startingScores(); recordId = undefined; paintScores();
+    scores = startingScores(); scoreMoment=''; lastNegativeDimension=''; recordId = undefined; paintScores();
     announce('Scoring scale applied to the next saved session.');
   });
   listen('score-athlete','change', () => {
     stopLiveVoiceScoring();
     selected = $('score-athlete').value;
     scoreAthlete = selected;
-    scores = startingScores(); recordId = undefined; $('notes').value = ''; paintScores();
+    scores = startingScores(); recordId = undefined; scoreMoment=''; lastNegativeDimension=''; $('notes').value = ''; paintScores();
     showAthlete(selected, 'session');
   });
   listen('notes','input', () => { recordId = undefined; });
@@ -2346,7 +2506,7 @@ function bindSession() {
       resilience_score:scores.resilience, private_note:data.notes.trim() }));
     if (form.isConnected) {
       if (recordId === id && form.elements.athlete.value === data.athlete) {
-        scores = startingScores(); paintScores(); recordId = undefined; form.elements.notes.value = '';
+        scores = startingScores(); scoreMoment=''; lastNegativeDimension=''; paintScores(); recordId = undefined; form.elements.notes.value = '';
         await showAthlete(data.athlete, 'session');
       }
       announce('GRIT scores and coach notes saved.');
@@ -2438,12 +2598,12 @@ function bindAnatomy() {
   const movement = $('anatomy-movement');
   const list = () => sportAnatomy[$('anatomy-sport').value].movements;
   let selectedMuscle = '';
-  let viewpoint = 'front';
-  const stanceKey = () => $('anatomy-sport').value === 'softball' && movement.value === 'pitching'
-    ? 'softball-pitching' : movement.value;
-  const getStance = () => Object.hasOwn(stanceRegions,stanceKey()) ? stanceRegions[stanceKey()] : null;
+  let viewpoint = 'stance';
+  const stanceKey = () => $('anatomy-sport').value;
+  const getStance = () => sportFigureRegions[stanceKey()] || null;
   const mapPoints = () => {
-    if (viewpoint !== 'stance') return athleteRegions[viewpoint];
+    if (viewpoint === 'front') return athleteRegions.front;
+    if (viewpoint === 'back') return sportBackRegions[stanceKey()] || athleteRegions.back;
     return Object.fromEntries(list()[movement.value].roles.map(([id]) => [id,getStance()[id]]).filter(([,point]) => point));
   };
   const paintMap = () => {
@@ -2453,12 +2613,14 @@ function bindAnatomy() {
     for (const view of ['stance','front','back']) $('anatomy-' + view).setAttribute('aria-pressed', String(viewpoint === view));
     const map = $('athlete-map');
     map.classList.toggle('stance-map',pose);
-    const art = pose ? './images/stances/' + (stanceKey() === 'softball-pitching' ? 'softball-pitching-mid' : stanceKey()) : './images/athlete-' + viewpoint;
-    const alt = pose && stanceKey() === 'softball-pitching'
-      ? 'Softball athlete mid-delivery with her throwing arm high, glove arm forward, and lead leg extended'
-      : pose ? 'Clothed athlete in a ' + movement.value + ' stance' :
+    const sport = $('anatomy-sport').value;
+    const art = viewpoint === 'front' ? './images/athlete-front' : './images/anatomy-' + sport + (viewpoint === 'back' ? '-back' : '-athlete');
+    const alt = pose && sport === 'softball'
+      ? 'Illustrated youth softball athlete in a dynamic pitching stride, with muscle learning markers over clothing'
+      : pose && sport === 'baseball' ? 'Illustrated youth baseball athlete in a batting stance, with muscle learning markers over clothing' :
+      viewpoint === 'back' ? 'Illustrated youth ' + sport + ' athlete, back view with muscle learning markers over clothing' :
       (viewpoint === 'front' ? 'Front' : 'Back') + ' view of a clothed athlete';
-    map.innerHTML = `<img src="${art}.webp" width="${pose ? 768 : 720}" height="${pose ? 512 : 1080}" alt="${alt}">
+    map.innerHTML = `<img src="${art}.webp" width="720" height="1080" alt="${alt}">
       ${Object.entries(targets).map(([id,[x,y,lx,ly]]) => {
         const labels = pose && Number.isFinite(lx);
         const dx = (lx-x)*1.5, dy = ly-y;
@@ -2710,7 +2872,7 @@ async function pollDisplay() {
   check.lastRequest = Date.now();
   check.busy = true;
   try {
-    const response = await fetch(url + '/rest/v1/grit_display?select=phase,feedback,ends_at,seconds,athlete_name,athlete_context,athlete_photo_url,session_title,next_session,workout_display,score_effort,score_attitude,score_resilience,score_max', {
+    const response = await fetch(url + '/rest/v1/grit_display?select=phase,feedback,ends_at,seconds,athlete_name,athlete_context,athlete_photo_url,session_title,next_session,workout_display,score_effort,score_attitude,score_resilience,score_max,score_message', {
       headers:{ apikey:key, 'x-client-info':'grit-display/' + check.token }, cache:'no-store',
     });
     if (!response.ok) throw new Error('Could not connect to the coach timer.');
