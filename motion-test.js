@@ -2,8 +2,8 @@ import { findColorMarkers } from './jump-photo.js?v=11';
 
 export const motionTests = {
   hipthrust: {
-    name:'Hip thrust bar rise average speed',
-    target:'Film the Smith machine bar from the side. Use one visible green point on the bar and align the red reference markers vertically within its upward travel. A measured plate diameter can serve as a ruler for setting the gate distance.',
+    name:'Smith machine hip thrust · average concentric bar speed',
+    target:'Film from a steady side view with one 45 cm plate visible in the same plane as the bar. Upload the original iPhone slow-motion clip. Confirm the plate diameter and mark the bar position at the start and top of the lift; the result is an estimated average speed for the selected rep.',
     rising:true,
   },
   swing: {
