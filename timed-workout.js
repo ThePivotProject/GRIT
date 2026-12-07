@@ -1,10 +1,12 @@
-import { exercises, workoutFocus } from './training.js?v=20';
+import { exercises, workoutFocus } from './training.js?v=21';
 
 function nameKey(value) {
   return value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 }
 
 const spokenHours = ['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
+let generationSerial = 0;
+const recentByFocus = new Map();
 
 function briefTime(text) {
   const clock = text.match(/\b(?:at\s+)?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?::(\d{2}))?\s*([ap])\s*\.?\s*m\b/i);
@@ -58,13 +60,24 @@ export function makeTimedWorkout(settings, start) {
   const cautious = settings.backFriendly || settings.workload === 'high' || settings.recovery === 'low';
   const trained = settings.experience === 'trained' && settings.age > 12 && !cautious && settings.intensity !== 'low';
   const home = settings.location === 'home';
-  const seed = Number.isFinite(+settings.seed) ? Math.abs(Math.trunc(+settings.seed)) : 0;
+  const requestedSeed = Number.isFinite(+settings.seed) ? Math.abs(Math.trunc(+settings.seed)) : 0;
+  const seed = requestedSeed || ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
+  const usedExercises = new Set();
+  const historyKey = [settings.focus || 'general',settings.equipment || 'any',home?'home':'gym'].join(':');
+  const recent = recentByFocus.get(historyKey) || [];
   const available = exercise => !exercise.reviewRequired && (!home || exercise.home) &&
     (settings.equipment === 'bodyweight' ? ['Bodyweight','Clear running lane','Clear movement area','Wall'].includes(exercise.equipment) :
       settings.equipment === 'medball' ? ['Bodyweight','Clear running lane','Clear movement area','Wall'].includes(exercise.equipment) || exercise.equipment.startsWith('Medicine ball') : true);
   const choose = (category, fallback, predicate = () => true, offset = 0) => {
     const options = exercises.filter(exercise => exercise.category === category && available(exercise) && predicate(exercise));
-    return (options.length ? options[(seed + offset) % options.length] : exercises.find(ex => ex.name === fallback))?.name || fallback;
+    const unused = options.filter(exercise => !usedExercises.has(exercise.name));
+    const fresh = unused.filter(exercise => !recent.some(workout => workout.includes(exercise.name)));
+    const pool = fresh.length ? fresh : unused.length ? unused : options;
+    let random = (seed ^ Math.imul(++generationSerial, 0x9e3779b1) ^ Math.imul(offset + 1, 0x85ebca6b)) >>> 0;
+    random ^= random << 13; random ^= random >>> 17; random ^= random << 5;
+    const selected = pool.length ? pool[(random >>> 0) % pool.length] : exercises.find(ex => ex.name === fallback);
+    if (selected?.name) usedExercises.add(selected.name);
+    return selected?.name || fallback;
   };
   const specific = settings.focus === 'pitching' ? /pitcher|stride and brace/i : settings.focus === 'hitting' ? /hitter|rotational shadow swing/i : null;
   const coreDrill = cautious ? choose('Core and stability','Supine heel slide',ex=>/dead bug|heel slide|bird dog/i.test(ex.name),1) :
@@ -75,6 +88,11 @@ export function makeTimedWorkout(settings, start) {
   const speedDrill = cautious ? choose('Speed and agility','Wall march',ex=>/wall march|a-march|athletic stance reset/i.test(ex.name),5) :
     choose('Speed and agility','A-march',ex=>settings.focus === 'speed' ? /first.step|acceleration|falling start|two.point/i.test(ex.name) : /a-march|wall march|first.step|acceleration/i.test(ex.name),6);
   const sportDrill = specific && !cautious ? choose('Sport-specific athleticism',settings.focus === 'pitching' ? 'Pitcher stride and brace' : 'Hitter load and launch rehearsal',ex=>specific.test(ex.name),7) : '';
+  const legDriveRequested = settings.drive || settings.focus === 'legdrive';
+  const legDriveDrill = choose('Single-leg strength',legDriveRequested ? 'Reverse Lunge to Knee Up' : 'Single-leg glute bridge',
+    ex=>legDriveRequested ? /reverse lunge to knee up|split squat|lateral lunge|step up/i.test(ex.name) : /single.leg glute bridge|single.leg deadlift|reverse lunge|split squat/i.test(ex.name),8);
+  const movementDrill = sportDrill || choose('Speed and agility',home || cautious ? 'Athletic stance reset' : trained ? '45-degree cut' : 'Shuffle to stick',
+    ex=>home || cautious ? /athletic stance reset|shuffle to stick|wall march|a.march|first.step/i.test(ex.name) : trained ? /45.degree cut|shuffle to stick|u.drill|lateral bound|first.step/i.test(ex.name) : /shuffle to stick|lateral shuffle|u.drill|first.step|acceleration|drop step/i.test(ex.name),9);
   const blocks = [
     ['Stretch & prep',[
       [choose('Rotational power','Standing hip turn',ex=>/standing hip turn|half.kneeling rotation/i.test(ex.name),0),1,1,'Easy, comfortable range',0],
@@ -87,12 +105,12 @@ export function makeTimedWorkout(settings, start) {
     ]],
     ['Main lift & leg drive',[
       [mainLift,minutes <= 25 ? 5 : 6,2,'6 controlled reps',45],
-      [settings.drive || settings.focus === 'legdrive' ? 'Reverse Lunge to Knee Up' : 'Single-leg glute bridge',
+      [legDriveDrill,
         minutes <= 25 ? 4 : 5,2,'5 controlled reps per side',45],
     ]],
     ['Movement, speed & agility',[
       [speedDrill,minutes <= 25 ? 3 : 4,2,'3 easy passes or short reps',45],
-      [sportDrill || (home || cautious ? 'Athletic stance reset' : trained ? '45-degree cut' : 'Shuffle to stick'),
+      [movementDrill,
         minutes <= 25 ? 5 : 6,2,home || cautious ? '3 controlled reps per side' : '3 crisp reps per side',60,
         cautious ? 'Use slow, pain-free footwork. Leave out hard cuts and sprinting.' : undefined],
     ]],
@@ -114,6 +132,7 @@ export function makeTimedWorkout(settings, start) {
     const exercise=exercises.find(item=>item.name===name);
     return { ...exercise, name, section, minutes:time, sets, reps, rest, cue:cue || exercise?.cue || '' };
   }));
+  recentByFocus.set(historyKey,[...recent.slice(-2),rows.map(row=>row.name)]);
   if (cautious) rows[0].progressionNote = 'Use only comfortable, coach-cleared ranges. Build control before loaded rotation or fast cuts. Stop any drill that causes or increases symptoms.';
   const time = settings.time && /^([01]\d|2[0-3]):[0-5]\d$/.test(settings.time)
     ? new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit'}).format(new Date(start+'T'+settings.time))

@@ -117,9 +117,14 @@ export function makePlan(settings) {
   const order = [...emphasis[focus]];
   const priority = /rotat|swing/.test(requested) ? 0 : /leg|balance/.test(requested) ? 1 : /speed|agility|acceler/.test(requested) ? 2 : /core|stabil/.test(requested) ? 3 : -1;
   if (priority >= 0 && order.includes(priority)) order.unshift(...order.splice(order.indexOf(priority), 1));
+  let selectedWeek = -1;
+  let usedThisWeek = new Map();
+  const seedBase = Number.isFinite(+settings.seed) && +settings.seed !== 0
+    ? Math.abs(Math.trunc(+settings.seed)) : ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
   return Array.from({ length:weeks * frequency }, (_, index) => {
     const week = Math.floor(index / frequency);
     const day = index % frequency;
+    if (week !== selectedWeek) { selectedWeek = week; usedThisWeek = new Map(); }
     const date = new Date(base);
     date.setUTCDate(base.getUTCDate() + week * 7 + day * 2);
     const movements = order.slice(0, foundation ? 4 : 5).map(category => {
@@ -131,9 +136,15 @@ export function makePlan(settings) {
       const coreChoices = category === 3 && /core|stabil/.test(requested)
         ? candidates.filter(item => addedCore.includes(item)) : [];
       const choices = roleDrills.length ? roleDrills : specific.length ? specific : coreChoices.length ? coreChoices : candidates;
-      const seed = Number.isFinite(+settings.seed) ? Math.abs(Math.trunc(+settings.seed)) : 0;
-      const item = choices[(seed + index + day) % choices.length];
+      const alreadyUsed = usedThisWeek.get(category) || new Set();
+      const freshChoices = choices.filter(candidate => !alreadyUsed.has(candidate.name));
+      const pool = freshChoices.length ? freshChoices : choices;
+      let random = (seedBase ^ Math.imul(index + 1, 0x9e3779b1) ^ Math.imul(category + 3, 0x85ebca6b)) >>> 0;
+      random ^= random << 13; random ^= random >>> 17; random ^= random << 5;
+      const item = pool.length ? pool[(random >>> 0) % pool.length] : null;
       if (!item) return null;
+      alreadyUsed.add(item.name);
+      usedThisWeek.set(category, alreadyUsed);
       const speed = item.dose === 'speed' || item.dose === 'power' || category === 2 ||
         (category === 0 && /toss|throw|slam/i.test(item.name));
       const hold = item.dose === 'hold' || /plank|hollow hold|brace|hover|balance|hold/.test(item.name.toLowerCase());

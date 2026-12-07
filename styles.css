@@ -31,7 +31,16 @@ body {
   margin: 0;
   color: var(--ink);
   font: 16px/1.55 "DM Sans", system-ui, sans-serif;
-  background: linear-gradient(180deg,#10131978,#101319a6),var(--stadium-art) center top / cover fixed no-repeat;
+  position: relative;
+  background-color: var(--canvas);
+}
+body::before {
+  content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+  background-color:var(--canvas);
+  background-image:linear-gradient(180deg,#10131955 0%,#10131988 100%),var(--stadium-art);
+  background-size:100% 100%,min(100%,1500px) auto;
+  background-position:center,center 110px;
+  background-repeat:no-repeat;
 }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; }
@@ -494,6 +503,8 @@ body::after {
 }
 .layout { position: relative; z-index: 1; }
 .anatomy-layout { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.9fr); gap: clamp(18px,3vw,38px); align-items: start; }
+.coming-soon-panel { min-height:240px; display:grid; align-content:center; gap:12px; border-left:3px solid var(--orange); background:linear-gradient(115deg,#131820e8,#211a19db); }
+.coming-soon-panel p { max-width:68ch; }
 .athlete-map { position: relative; width: min(100%,680px); margin: 12px auto 0; border: 1px solid #ffffff26; background:linear-gradient(145deg,#111820d9,#1d1716d9); box-shadow:0 16px 42px #0005; }
 .athlete-map img { width: 100%; height: auto; display: block; }
 .muscle-point {
@@ -691,41 +702,30 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
 }
 
 @media (max-width: 700px) {
-  body { position: relative; background-image: none; }
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background-color: var(--canvas);
-    background-image: linear-gradient(180deg,#10131945 0%,#10131955 42%,#101319b8 86%,var(--canvas) 100%),var(--stadium-art);
-    background-size: 100% 100%,100% auto;
-    background-position: center,center top;
-    background-repeat: no-repeat;
-  }
+  body { background-image: none; }
+  body::before { background-image:linear-gradient(180deg,#10131945 0%,#1013197a 52%,#101319c8 100%),var(--stadium-art); background-size:100% 100%,min(100%,1100px) auto; background-position:center,center 82px; }
   body::after { position: fixed; }
   body.tv::before { display:none; }
   .workspace { min-width: 0; }
 }
 
-body.athlete-login-backdrop { position: relative; background-image: none; }
+body.athlete-login-backdrop { background-image: none; }
 body.athlete-login-backdrop::before {
-  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background-color: var(--canvas);
   background-image:
     linear-gradient(90deg,#101319e8 0%,#101319b8 40%,#10131955 82%,#101319a8 100%),
     linear-gradient(0deg,#101319e6 0%,#10131928 48%,#101319a8 100%),
     var(--athlete-login-art),var(--stadium-art);
-  background-size: 100% 100%,100% 100%,min(42vw,600px) auto,cover;
-  background-position: center,center,right 5% center,center top;
+  background-size: 100% 100%,100% 100%,min(42vw,600px) auto,min(100%,1500px) auto;
+  background-position: center,center,right 5% center,center 110px;
   background-repeat: no-repeat;
 }
 @media (max-width: 700px) {
   body[data-page="program"]::before {
     background-image:linear-gradient(180deg,#10131945 0%,#101319b0 62%,#101319e8 100%),var(--stadium-art);
-    background-size:100% 100%,100% auto;
-    background-position:center,center top;
+    background-size:100% 100%,min(100%, 1100px) auto;
+    background-position:center,center 82px;
     background-repeat:no-repeat;
   }
   body.athlete-login-backdrop::before {
@@ -733,9 +733,13 @@ body.athlete-login-backdrop::before {
       linear-gradient(180deg,#10131960 0%,#101319a8 42%,#101319e6 100%),
       linear-gradient(90deg,#101319d8 0%,#10131970 62%,#1013193a 100%),
       var(--athlete-login-art),var(--stadium-art);
-    background-size: 100% 100%,100% 100%,min(82vw,420px) auto,100% auto;
-    background-position: center,center,right 2% center,center 92px;
+    background-size: 100% 100%,100% 100%,min(82vw,420px) auto,min(100%,1100px) auto;
+    background-position: center,center,right 2% center,center 34%;
   }
+}
+
+@media (min-width: 701px) {
+  body::before { background-position:center,center 110px; }
 }
 
 /* Exercise vault movement references and compact GRIT session cards */

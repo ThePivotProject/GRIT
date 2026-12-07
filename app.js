@@ -2,10 +2,10 @@ import { paymentLink, invoiceAmount, invoiceCents, invoiceDraft } from './family
 import { movementFocus, sessionFocus } from './workout-focus.js?v=19';
 import { nextSession } from './appointments.js?v=18';
 import { startNativeDictation, startLocalDictation } from './private-dictation.js?v=18';
-import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=20';
+import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=21';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
-import { addedCore, categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=20';
+import { addedCore, categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=21';
 import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, stanceRegions, muscleLabels } from './anatomy.js?v=16';
 import { bindJumpPhoto } from './jump-photo.js?v=11';
 import { motionTests, scanMotion } from './motion-test.js?v=22';
@@ -155,7 +155,6 @@ function athleteHomeMarkup(profile, previewMode = false) {
   return `<section class="athlete-home-hero">
     ${previewMode ? `<div class="eyebrow">${isCoach()?'ATHLETE VIEW PREVIEW · COACH TOOLS HIDDEN':'ATHLETE HOME PREVIEW · SAMPLE VIEW'}</div>` : '<div class="eyebrow">YOUR GRIT HOME</div>'}
     ${selector}<h1>${profile?.display_name ? `Today’s the day, <em>${escape(profile.display_name)}.</em>` : 'Today’s the day.'}</h1>
-    <p>Show up with purpose. Keep building. Better than yesterday.</p>
     <blockquote>“To give anything less than your best is to sacrifice the gift.”<cite>Steve Prefontaine</cite></blockquote>
   </section>
   <section class="athlete-home-top">
@@ -718,46 +717,10 @@ function anatomyView() {
 }
 function lab() {
   return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
-    ${heading('Performance Metrics', 'Start with the Smith-machine hip thrust. Upload a side-view clip, review the estimate, and save it to an athlete.')}</section>
-    <section class="panel video-lab-panel"><div class="eyebrow">VIDEO LAB · FIRST TEST</div><h2>Hip-thrust bar acceleration</h2>
-      <p>Use a short, steady side-view clip. For this first tracker, the bar or plate needs one visible green marker and two red markers 45 cm apart along its vertical path. The known 45 cm plate diameter can provide the scale if it is in the same plane as the bar. The estimate is video-based; it does not measure force.</p>
-      <label>Upload the original iPhone slow-motion clip<input id="clip" type="file" accept="video/*"></label>
-      <video id="video" controls playsinline preload="metadata"></video>
-      <div class="program-fields"><label>Playback rate<select id="rate"><option value="0.25">¼× review</option><option value="0.5" selected>½× review</option><option value="1">1×</option></select></label>
-        <input id="fps" type="hidden" value="240"></div>
-      <details><summary>Frame-by-frame review</summary><div class="actions"><button id="frame-back" class="secondary" type="button">−1 frame</button><button id="frame-forward" class="secondary" type="button">+1 frame</button></div></details>
-      <form id="motion-form" class="motion-form"><input type="hidden" name="test" value="hipthrust"><input type="hidden" name="inches" value="45"><input type="hidden" name="calibration_unit" value="cm">
-        <p id="motion-target" class="field-help"></p>
-        <details id="motion-options"><summary>Clip timing and selection</summary><div class="program-fields">
-          <label>Clip timing<select name="multiplier"><option value=".125" selected>iPhone 240 fps slow-motion clip</option><option value="1">Original real-time timing</option><option value=".25">120 fps slowed to 30 fps</option><option value=".5">60 fps slowed to 30 fps</option></select></label>
-          <label>Start in clip (seconds)<input name="start" type="number" min="0" step=".01" placeholder="Clip start"></label>
-          <label>End in clip (seconds)<input name="end" type="number" min=".05" step=".01" placeholder="Clip end"></label></div></details>
-        <div class="actions"><button id="motion-run" type="submit">Analyze hip thrust</button><button id="motion-stop" class="secondary" type="button" disabled>Stop</button>
-          <button id="motion-use" class="secondary" type="button" disabled>Use this result</button></div>
-        <output id="motion-result" aria-live="polite"></output>
-      </form>
-      <p class="field-help">This first version needs the colored markers for reliable tracking. It reports an estimated average bar speed and acceleration across the marked rise; it does not identify six reps automatically yet.</p>
-    </section>
-    <section class="panel metric-save-panel"><h2>Save a result</h2><output id="result" aria-live="polite"></output>
-      ${coached().length ? `<form id="metric-form"><label>Athlete<select name="athlete" required>${athletes()}</select></label>
-        <label>Test name<input name="test" value="Smith machine hip thrust · bar acceleration estimate" maxlength="100" required></label>
-        <button id="save-metric" disabled>Save measurement</button></form>` : '<p>Sign in as a coach to save this result to an athlete profile.</p>'}
-    </section>
-    <details class="panel other-performance-tools"><summary>Other performance tools</summary>
-      <section class="jump-photo-panel"><div class="eyebrow">JUMP PHOTOS</div><h2>Jump photo estimate</h2>
-        <div class="program-fields"><label>Jump test<select id="jump-photo-kind"><option value="vertical">Vertical jump</option><option value="broad">Standing broad jump</option></select></label>
-          <label>Known distance between red markers (in)<input id="jump-reference" type="number" min="1" step="any" value="24"></label></div>
-        <p id="jump-photo-targets"></p><label>Choose jump photo<input id="jump-photo-file" type="file" accept="image/*"></label>
-        <div id="jump-photo-editor" hidden><canvas id="jump-photo-canvas" tabindex="0" aria-label="Jump photo with measurement markers"></canvas>
-          <label>Point to adjust<select id="jump-point"><option value="0">1 · Red reference</option><option value="1">2 · Red reference</option><option value="2">3 · Green mark</option><option value="3">4 · Green mark</option></select></label>
-          <p class="field-help">Tap the photo to place or correct the selected marker.</p>
-          <div class="actions"><button id="jump-photo-detect" type="button" class="secondary">Detect markers again</button><button id="jump-photo-reset" type="button" class="secondary">Place markers manually</button></div></div>
-        <output id="jump-photo-result" aria-live="polite"></output><button id="jump-photo-use" type="button" disabled>Use jump estimate</button>
-      </section>
-      <details><summary>Manual measurement</summary><form id="measure-form"><label>Performance test<select name="kind"><option value="speed">Video average speed</option><option value="vertical">Vertical jump</option><option value="broad">Standing broad jump</option><option value="swing">Swing segment speed</option><option value="medball">Medicine ball speed</option><option value="first">First-step speed</option></select></label>
-        <label>Recording FPS<input name="fps" type="number" min=".01" step="any" value="240" required></label><label>Elapsed frames<input name="frames" type="number" min="1" step="1" required></label>
-        <label>Travel in inches<input name="distance" type="number" min=".001" step="any" required></label><button id="calculate">Calculate average speed</button></form></details>
-    </details>`;
+    ${heading('Performance Metrics', 'Video and movement testing is being rebuilt for a simpler upload-first workflow.')}</section>
+    <section class="panel coming-soon-panel"><div class="eyebrow">COMING SOON</div><h2>Performance Lab</h2>
+      <p>Jump, swing, acceleration, and bar-speed tests are temporarily unavailable while the measurement workflow is rebuilt. No test results will be collected from this page.</p>
+    </section>`;
 }
 function portal() {
   const accessRoute = /^#portal\/(?:access|athlete)\/[a-f0-9]{64}$/.test(location.hash);
@@ -2738,7 +2701,7 @@ function render() {
   const navLinks=$('primary-links');
   const navToggle=document.querySelector('.nav-toggle');
   const linkRows=isCoach()&&!athleteFacing
-    ? [['Home','#home'],['Athlete roster','#roster'],['GRIT Training','#program'],['Session floor','#session'],['Exercise library','#library'],['Anatomy','#anatomy'],['Performance Lab','#lab'],['Family portal','#portal']]
+    ? [['Home','#home'],['Athlete roster','#roster'],['GRIT Training','#program'],['Session floor','#session'],['Exercise library','#library'],['Anatomy','#anatomy'],['Performance Metrics · Coming Soon','#lab'],['Family portal','#portal']]
     : page==='athlete-preview'&&!user
       ? [['Athlete home preview','#athlete-preview'],['Exercise library','#library'],['Anatomy','#anatomy']]
     : isAthlete()||page==='athlete-preview'
