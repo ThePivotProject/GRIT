@@ -605,8 +605,18 @@ body::after {
 
 /* Softer edges and distinct typography on anatomy and workout building. */
 .anatomy-feature,.movement-panel,.athlete-map,.anatomy-detail,.movement-risk,.muscle-key,.muscle-risk { border-radius:12px; }
-.anatomy-feature > p:not(.anatomy-intro) { color:#f2d4c1; font:italic 400 clamp(1.25rem,2.2vw,1.9rem)/1.08 var(--serif); }
-.anatomy-intro { max-width:68ch; color:#eee1d8; font:500 clamp(.98rem,1.25vw,1.1rem)/1.55 "DM Sans",system-ui,sans-serif; }
+.anatomy-feature .anatomy-lead { max-width:58ch; margin:0 0 10px; color:#f2d4c1; font:650 clamp(1.05rem,1.55vw,1.3rem)/1.35 "DM Sans",system-ui,sans-serif; }
+.anatomy-feature .anatomy-intro { max-width:68ch; margin:0 0 12px; color:#eee1d8; font:400 clamp(.98rem,1.15vw,1.08rem)/1.6 "DM Sans",system-ui,sans-serif; }
+.video-lab-panel { margin-bottom:16px; border-top:2px solid var(--orange); background:linear-gradient(145deg,#171a20ed,#11141aed); }
+.video-lab-panel h2 { margin:4px 0 10px; font:750 clamp(1.75rem,3.2vw,2.45rem)/1 var(--athletic); }
+.video-lab-panel > p { max-width:76ch; margin:9px 0; }
+.video-lab-panel video { width:min(100%,920px); max-height:58vh; margin:14px 0; background:#07090d; }
+.video-lab-panel .motion-form { display:grid; gap:10px; margin-top:14px; padding:16px 0; border-top:1px solid var(--line); }
+.video-lab-panel output,#result { display:block; min-height:1.6em; margin:8px 0; color:#ffe0ca; font-weight:700; }
+.metric-save-panel { border-left:2px solid var(--orange); }
+.other-performance-tools { margin:14px 0; padding:14px 18px; border:1px solid #ffffff20; background:#11151acc; }
+.other-performance-tools > summary { color:#f5dfd1; font-weight:700; }
+.other-performance-tools > details { margin-top:14px; }
 .movement-panel { border:1px solid #ffffff23; background:linear-gradient(145deg,#141820e8,#171515e3); }
 .anatomy-detail { border:1px solid #ffffff26; }
 .build-panel,.workout-review,.home-builder { border-radius:12px; }
@@ -686,21 +696,22 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
     content: "";
     position: fixed;
     inset: 0;
-    z-index: -1;
+    z-index: 0;
     pointer-events: none;
     background-color: var(--canvas);
     background-image: linear-gradient(180deg,#10131910 0%,#10131912 42%,#10131978 78%,var(--canvas) 100%),var(--stadium-art);
     background-size: 100% 100%,100% auto;
-    background-position: center,center 92px;
+    background-position: center,center center;
     background-repeat: no-repeat;
   }
   body::after { position: fixed; }
+  body.tv::before { display:none; }
   .workspace { min-width: 0; }
 }
 
 body.athlete-login-backdrop { position: relative; background-image: none; }
 body.athlete-login-backdrop::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background-color: var(--canvas);
   background-image:
     linear-gradient(90deg,#101319e8 0%,#101319b8 40%,#10131955 82%,#101319a8 100%),
@@ -711,6 +722,12 @@ body.athlete-login-backdrop::before {
   background-repeat: no-repeat;
 }
 @media (max-width: 700px) {
+  body[data-page="program"]::before {
+    background-image:linear-gradient(180deg,#10131924 0%,#101319b0 62%,#101319e8 100%),var(--stadium-art);
+    background-size:100% 100%,100% auto;
+    background-position:center,center center;
+    background-repeat:no-repeat;
+  }
   body.athlete-login-backdrop::before {
     background-image:
       linear-gradient(180deg,#10131960 0%,#101319a8 42%,#101319e6 100%),
@@ -945,7 +962,6 @@ body[data-page="roster"] .athlete-switcher {
 
 /* Phone training flow: one clean canvas, clear steps, and fewer nested cards. */
 @media(max-width:700px) {
-  body[data-page="program"]::before { background: var(--canvas); }
   body[data-page="program"] main { padding-inline: 16px; }
   body[data-page="program"] .feature-heading {
     padding: 20px 0 17px; margin: 0; border: 0; border-bottom: 1px solid var(--line);

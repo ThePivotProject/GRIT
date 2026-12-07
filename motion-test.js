@@ -2,9 +2,10 @@ import { findColorMarkers } from './jump-photo.js?v=11';
 
 export const motionTests = {
   hipthrust: {
-    name:'Smith machine hip thrust · average concentric bar speed',
-    target:'Film from a steady side view with one 45 cm plate visible in the same plane as the bar. Upload the original iPhone slow-motion clip. Confirm the plate diameter and mark the bar position at the start and top of the lift; the result is an estimated average speed for the selected rep.',
+    name:'Smith machine hip thrust · estimated bar acceleration',
+    target:'Use a steady side view, one visible green marker on the bar or plate, and two red markers 45 cm apart along the bar’s rising path. Keep all markers in the same plane. The test estimates average acceleration across one marked rise; it does not detect all repetitions or measure force.',
     rising:true,
+    acceleration:true,
   },
   swing: {
     name:'Swing segment average speed',
