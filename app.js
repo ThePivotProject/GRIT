@@ -5,8 +5,8 @@ import { startNativeDictation, startLocalDictation } from './private-dictation.j
 import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=22';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
-import { addedCore, categories, exercises, homeWorkout, makePlan, workoutBrief, workoutFocus } from './training.js?v=21';
-import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportFigureRegions, sportBackRegions, muscleLabels } from './anatomy.js?v=19';
+import { addedCore, categories, exercises, homeWorkout, makePlan, workoutBrief, workoutFocus } from './training.js?v=22';
+import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportBackRegions, sportMovementFigures, muscleLabels } from './anatomy.js?v=20';
 import { oneRepBarSpeed } from './hip-thrust-test.js?v=1';
 import { sportAnatomy } from './sports-anatomy.js?v=14';
 import { speedSessions, changeOfDirectionGuide } from './speed-sessions.js?v=1';
@@ -97,6 +97,7 @@ let planOwner = '';
 let workoutAthleteIntent = '';
 let pendingVoiceWorkoutText = '';
 let lastSavedPlan = null;
+let programTemplateRows = [];
 let homeworkPathIntent = false;
 let pendingHomeworkChoices = null;
 let calendarEvents = [];
@@ -566,15 +567,55 @@ async function loadCoachProgramRequests() {
     };
   } catch(error) { if(target.isConnected&&coach===user?.id)target.textContent='Training requests could not be loaded. '+explain(error); }
 }
+const programPhaseNames={offseason:'Off-season',inseason:'In-season',injury_prevention:'Injury prevention',sport_specific:'Sport-specific'};
+async function loadCoachProgramTemplates() {
+  const list=$('program-template-list'),select=$('program-template-select');
+  if(!list||!select||!isCoach())return;
+  const coach=user?.id;
+  list.textContent='Loading private templates…';
+  try {
+    const rows=await get(db.from('grit_program_templates').select('id,template_name,program_phase,sport,focus,weeks,sessions_per_week,plan,created_at')
+      .order('created_at',{ascending:false}).limit(40));
+    if(!list.isConnected||coach!==user?.id||!isCoach())return;
+    programTemplateRows=rows;
+    select.innerHTML='<option value="">Choose a saved template</option>'+rows.map(row=>`<option value="${escape(row.id)}">${escape(row.template_name)} · ${row.weeks} weeks</option>`).join('');
+    list.innerHTML=rows.length?rows.map(row=>`<article class="program-template-card" data-program-template="${escape(row.id)}">
+      <div><div class="eyebrow">${escape(programPhaseNames[row.program_phase]||'Training block')} · ${row.weeks} WEEKS · ${row.sessions_per_week} SESSIONS / WEEK</div>
+        <h3>${escape(row.template_name)}</h3><p>${escape(row.sport)} · ${escape(workoutFocus[row.focus]||row.focus)}</p></div>
+      <button class="secondary" type="button" data-remove-program-template="${escape(row.id)}">Remove template</button></article>`).join(''):'<p>No saved templates yet. Generate a 4–8 week plan, review it, and save it here.</p>';
+    list.onclick=async event=>{
+      const button=event.target.closest('[data-remove-program-template]');
+      if(!button||!isCoach()||coach!==user?.id)return;
+      button.disabled=true;
+      try {
+        await get(db.from('grit_program_templates').delete().eq('id',button.dataset.removeProgramTemplate).select('id').single());
+        announce('Reusable template removed.');
+        await loadCoachProgramTemplates();
+      } catch(error) {button.disabled=false;announce(explain(error));}
+    };
+  } catch(error) { if(list.isConnected&&coach===user?.id)list.textContent='Saved templates are unavailable. '+explain(error); }
+}
 function program() {
   if (!isCoach()) return athleteTraining();
   return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
-    ${heading('GRIT Training', 'Build today’s workout or a 2–6 week plan.')}</section>
+    ${heading('GRIT Training', 'Coach-built sessions, reusable program blocks and athlete assignment.')}</section>
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
   <section class="training-paths" aria-label="Choose a training task">
     <button type="button" class="training-path" data-training-path="homework"><span class="eyebrow">01 · NEXT WEEK</span><strong>Assign two workout outlines</strong><small>The athlete picks one and studies its main lift or an unfamiliar movement.</small></button>
     <button type="button" class="training-path" data-training-path="custom"><span class="eyebrow">02 · FROM THE VAULT</span><strong>Build from the exercise vault</strong><small>Choose one movement for stretch, core, main lift and athletic movement.</small></button>
-    <button type="button" class="training-path" data-training-path="generate"><span class="eyebrow">03 · PROGRAMMING</span><strong>Generate today or 2–6 weeks</strong><small>Use the individualized workout and training plan builder.</small></button>
+    <button type="button" class="training-path" data-training-path="generate"><span class="eyebrow">03 · PROGRAMMING</span><strong>Generate today or a training block</strong><small>Create a coach-reviewed workout or a progressive 2–8 week plan.</small></button>
+    <button type="button" class="training-path" data-training-path="templates"><span class="eyebrow">04 · REUSABLE PLANS</span><strong>Program template studio</strong><small>Save, adapt, print and assign 4–8 week programs.</small></button>
+  </section>
+  <section class="panel training-path-panel program-template-studio" id="program-template-studio" hidden>
+    <div class="eyebrow">GRIT PROGRAM STUDIO</div><h2>Reusable 4–8 week templates</h2>
+    <p>Templates are private to your coach account. Build a 4–8 week block, then load a copy for an athlete, adjust the start date, review every session, and print or assign it to their training page.</p>
+    <form id="program-template-apply-form" class="program-fields">
+      <label>Saved template<select id="program-template-select" name="template" required><option value="">Loading saved templates…</option></select></label>
+      <label>Athlete<select name="athlete" required>${athletes()}</select></label>
+      <label>First session date<input name="start" type="date" value="${today()}" required></label>
+      <button type="submit">Open template for this athlete</button>
+    </form>
+    <div id="program-template-list" class="program-template-list" aria-live="polite"><p>Loading private templates…</p></div>
   </section>
   <section class="panel training-path-panel" id="homework-builder" hidden><div class="eyebrow">NEXT WEEK’S HOMEWORK</div><h2>Two workouts to choose from</h2>
     <p>Generate two coach-reviewable outlines. The athlete picks one and studies its main lift or one movement they haven’t learned yet.</p>
@@ -593,8 +634,8 @@ function program() {
       ${[['stretch','Stretch'],['core','Core'],['main_lift','Main lift'],['movement','Movement']].map(([key,label])=>`<label>${label}<select name="${key}" required><option value="">Choose from exercise vault</option>${workoutPicker.map((exercise,i)=>`<option value="${i}">${escape(exercise.name)}</option>`).join('')}</select></label>`).join('')}
       <div class="actions"><button type="submit">Review this workout</button><a class="button secondary" href="#library">Browse exercise vault ↗</a></div>
     </form></section>
-  <details class="training-generator-disclosure" id="generator-disclosure"><summary><strong>Generate today’s workout or a 2–6 week program</strong><span>Open builder</span></summary>
-  <section class="panel build-panel"><div class="build-panel-heading"><div><div class="eyebrow">WORKOUT BUILDER</div><h2>What are we building?</h2></div><span class="build-step">01 / BUILD</span></div>
+  <details class="training-generator-disclosure" id="generator-disclosure"><summary><strong>Generate today’s workout or a 2–8 week program</strong><span>Open builder</span></summary>
+  <section class="panel build-panel"><div class="build-panel-heading"><div><div class="eyebrow">WORKOUT + PROGRAM BUILDER</div><h2>Build the next block</h2></div><span class="build-step">01 / BUILD</span></div>
   ${isCoach() ? `<form id="voice-note-form" class="brief-panel" hidden>
     <h3>Private progress note</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
     <label>Note<textarea name="note" required maxlength="4000"></textarea></label>
@@ -618,12 +659,18 @@ function program() {
       </fieldset>
     </div>
 
+    <section class="program-athlete-visual" aria-label="Selected athlete">
+      <div class="program-athlete-photo"><img id="program-athlete-photo" alt="" hidden><span id="program-athlete-photo-placeholder">GRIT</span></div>
+      <div><div class="eyebrow">PROGRAMMING FOR</div><h3 id="program-athlete-name">Select an athlete</h3><p id="program-athlete-meta">Sport, position and athlete profile</p></div>
+    </section>
     <div class="program-fields core-program-fields">
     <label>Athlete<select id="plan-athlete" name="athlete">${athletes()}</select></label>
+    <label>Program title<input name="program_title" maxlength="90" value="GRIT Performance Block"></label>
+    <label>Program pathway<select name="phase"><option value="offseason">Off-season</option><option value="inseason">In-season</option><option value="injury_prevention">Injury prevention</option><option value="sport_specific">Sport-specific</option></select></label>
     <label>First workout<input name="start" type="date" required value="${today()}"></label>
     <label>Start time<input name="time" type="time"></label>
     <label>Session length<select name="minutes"><option value="20">20 min</option><option value="25">25 min</option><option value="30" selected>30 min</option></select></label>
-    <label>Plan length<select name="weeks">${[2,3,4,5,6].map(n => `<option value="${n}">${n} weeks</option>`).join('')}</select></label>
+    <label>Plan length<select name="weeks">${[2,3,4,5,6,7,8].map(n => `<option value="${n}" ${n===4?'selected':''}>${n} weeks</option>`).join('')}</select></label>
     <label>Sessions each week<select name="frequency"><option>1</option><option selected>2</option><option>3</option></select></label>
     <p id="training-goal" class="training-goal"></p>
     </div><details class="program-settings"><summary>Optional athlete and equipment settings</summary><div class="program-fields">
@@ -651,7 +698,8 @@ function program() {
         `<label><input type="checkbox" name="cleared" value="${escape(item.name)}">${escape(item.name)}</label>`).join('')}</div></details>
     <button>Generate workout</button></form>
     <div id="home-result"></div></details></details>
-  <section class="panel workout-review" id="workout-review"><div class="row"><div><div class="eyebrow">NEXT STEP</div><h2>Review and assign</h2></div><div class="actions"><button id="print-plan" class="secondary" ${preview.length ? '' : 'disabled'}>Print</button><button id="publish-plan" ${isCoach() && preview.length && planOwner ? '' : 'disabled'}>Save to athlete profile</button></div></div>
+  <section class="panel workout-review" id="workout-review"><div class="row"><div><div class="eyebrow">NEXT STEP</div><h2>Review and assign</h2></div><div class="actions"><button id="print-plan" class="secondary" ${preview.length ? '' : 'disabled'}>Print / export PDF</button><button id="save-program-template" class="secondary" disabled>Save reusable template</button><button id="publish-plan" ${isCoach() && preview.length && planOwner ? '' : 'disabled'}>Assign to athlete</button></div></div>
+  <section class="program-athlete-visual review-athlete-visual" aria-label="Program athlete"><div class="program-athlete-photo"><img id="review-athlete-photo" alt="" hidden><span id="review-athlete-photo-placeholder">GRIT</span></div><div><div class="eyebrow">PROGRAM FOR</div><h3 id="review-athlete-name">Select an athlete</h3><p id="review-athlete-meta">Sport · phase · program length</p></div></section>
   <p id="plan-for">${planOwner ? 'Assign to ' + escape(coached().find(a => a.id === planOwner)?.display_name || '') : 'Generate a workout to review it here.'}</p>
   <section id="injury-review-gate" class="injury-review-gate" hidden><div class="eyebrow">COACH REVIEW</div><p id="injury-review-text"></p><label class="visibility-check"><input id="confirm-injury-review" type="checkbox"> I reviewed this draft against the athlete’s restrictions.</label><small>The note stays on this device and is not shared with the athlete or family.</small></section>
   <div id="plan-preview">${preview.length ? editablePlan() : '<p class="empty-preview">Your workout draft will appear here.</p>'}</div></section>`;
@@ -1804,11 +1852,14 @@ function validPlan() {
 }
 function bindProgram() {
   if (!isCoach()) { bindTrainingRequests(); return; }
+  void loadCoachProgramTemplates();
   for(const button of document.querySelectorAll('[data-training-path]')) button.addEventListener('click',()=>{
     $('homework-builder').hidden=button.dataset.trainingPath!=='homework';
     $('custom-builder').hidden=button.dataset.trainingPath!=='custom';
     $('generator-disclosure').open=button.dataset.trainingPath==='generate';
-    const target=button.dataset.trainingPath==='homework'?$('homework-builder'):button.dataset.trainingPath==='custom'?$('custom-builder'):$('generator-disclosure');
+    $('program-template-studio').hidden=button.dataset.trainingPath!=='templates';
+    const target=button.dataset.trainingPath==='homework'?$('homework-builder'):button.dataset.trainingPath==='custom'?$('custom-builder'):
+      button.dataset.trainingPath==='templates'?$('program-template-studio'):$('generator-disclosure');
     target?.scrollIntoView({block:'start',behavior:'smooth'});
   });
   const assignmentTarget=$('homework-coach-assignment');
@@ -1873,7 +1924,50 @@ function bindProgram() {
     $('publish-plan').disabled = !isCoach() || !planOwner || !validPlan() ||
       (injuryReviewRequired && !$('confirm-injury-review').checked);
     $('print-plan').disabled = !validPlan();
+    const weeks=Number(setup.elements.weeks.value),frequency=Number(setup.elements.frequency.value);
+    $('save-program-template').disabled=!isCoach()||!validPlan()||weeks<4||weeks>8||preview.length!==weeks*frequency;
   };
+  formAction('program-template-apply-form',async(data,form)=>{
+    if(!isCoach())throw new Error('Only a coach can load program templates.');
+    const row=programTemplateRows.find(item=>item.id===data.template);
+    const athlete=coached().find(item=>item.id===data.athlete);
+    if(!row||!Array.isArray(row.plan)||!row.plan.length)throw new Error('Choose a saved program template.');
+    if(!athlete)throw new Error('Choose an athlete from your roster.');
+    const oldStart=new Date(row.plan[0].scheduled_on+'T12:00:00Z'),newStart=new Date(data.start+'T12:00:00Z');
+    if(!Number.isFinite(+oldStart)||!Number.isFinite(+newStart))throw new Error('Choose a valid first session date.');
+    const offset=Math.round((newStart-oldStart)/86400000);
+    preview=JSON.parse(JSON.stringify(row.plan)).map(item=>{
+      const date=new Date(item.scheduled_on+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+offset);
+      return {...item,scheduled_on:date.toISOString().slice(0,10)};
+    });
+    planOwner=athlete.id;selected=athlete.id;workoutAthleteIntent='';
+    setup.elements.athlete.value=athlete.id;setup.elements.start.value=data.start;
+    setup.elements.weeks.value=String(row.weeks);setup.elements.frequency.value=String(row.sessions_per_week);
+    setup.elements.focus.value=row.focus;setup.elements.sport.value=row.sport;setup.elements.phase.value=row.program_phase;
+    setup.elements.program_title.value=row.template_name;
+    injuryReviewRequired=false;$('injury-review-gate').hidden=true;$('injury-notes').value='';$('confirm-injury-review').checked=false;
+    $('plan-preview').innerHTML=editablePlan();$('generator-disclosure').open=true;
+    $('plan-for').textContent=`Template “${row.template_name}” for ${athlete.display_name}. Review all sessions, prescriptions and cues before assigning.`;
+    updateAssignment();
+    $('workout-review').scrollIntoView({block:'start',behavior:'smooth'});
+    if(form.isConnected)form.elements.template.value=row.id;
+    announce('Template loaded for '+athlete.display_name+'. Review and adjust every session before saving.');
+  });
+  listen('save-program-template','click',async event=>{
+    const button=event.currentTarget;
+    if(button.disabled||!isCoach()||!validPlan())return;
+    const weeks=Number(setup.elements.weeks.value),frequency=Number(setup.elements.frequency.value);
+    if(weeks<4||weeks>8||preview.length!==weeks*frequency)return announce('Reusable templates must contain a complete 4–8 week block.');
+    button.disabled=true;
+    const plan=preview.map(({id,athlete_id,...item})=>item);
+    try {
+      await get(db.from('grit_program_templates').insert({coach_id:user.id,template_name:setup.elements.program_title.value.trim()||'GRIT Performance Block',
+        program_phase:setup.elements.phase.value,sport:setup.elements.sport.value,focus:setup.elements.focus.value,weeks,sessions_per_week:frequency,plan}).select('id').single());
+      await loadCoachProgramTemplates();
+      announce('Reusable '+weeks+'-week template saved privately to your coach account.');
+    } catch(error) {announce(explain(error));}
+    finally {if(button.isConnected)updateAssignment();}
+  });
   listen('confirm-injury-review','change',updateAssignment);
   listen('injury-notes','input', () => {
     if (!preview.length) return;
@@ -1889,6 +1983,14 @@ function bindProgram() {
     const profile = coached().find(a => a.id === selected);
     const goal = profile?.goals;
     $('training-goal').textContent = goal ? 'Athlete goals · ' + goal : '';
+    $('program-athlete-name').textContent=profile?.display_name||'Select an athlete';
+    $('program-athlete-meta').textContent=profile?[profile.sport,profile.position,profile.age?`Age ${profile.age}`:''].filter(Boolean).join(' · '):'Sport, position and athlete profile';
+    const athleteImage=$('program-athlete-photo');athleteImage.dataset.athlete=profile?.id||'';
+    void profilePhoto(profile,athleteImage,$('program-athlete-photo-placeholder'));
+    $('review-athlete-name').textContent=profile?.display_name||'Select an athlete';
+    $('review-athlete-meta').textContent=profile?[profile.sport,profile.position,programPhaseNames[setup.elements.phase.value],`${setup.elements.weeks.value} weeks`].filter(Boolean).join(' · '):'Sport · phase · program length';
+    const reviewPhoto=$('review-athlete-photo');reviewPhoto.dataset.athlete=profile?.id||'';
+    void profilePhoto(profile,reviewPhoto,$('review-athlete-photo-placeholder'));
     if (profile) {
       const sport = [...setup.elements.sport.options].find(option => option.value.toLowerCase() === (profile.sport || '').toLowerCase());
       if (sport) setup.elements.sport.value = sport.value;
@@ -1907,6 +2009,12 @@ function bindProgram() {
   listen('plan-athlete', 'change', () => {
     if ($('plan-athlete').value !== workoutAthleteIntent) workoutAthleteIntent='';
     showGoal();
+  });
+  listen('plan-form','change',event=>{
+    if(['phase','weeks','sport','position'].includes(event.target.name)){
+      const profile=coached().find(a=>a.id===$('plan-athlete').value);
+      $('review-athlete-meta').textContent=profile?[profile.sport,profile.position,programPhaseNames[setup.elements.phase.value],`${setup.elements.weeks.value} weeks`].filter(Boolean).join(' · '):'Sport · phase · program length';
+    }
   });
   const briefMode=$('brief-mode'), briefArea=$('brief-input-area');
   listen('brief-mode','change',()=>{briefArea.hidden=!briefMode.value; if(briefMode.value==='type') $('workout-brief').focus();});
@@ -2017,7 +2125,9 @@ function bindProgram() {
       development:data.development || goal, groups:[], seed:crypto.getRandomValues(new Uint32Array(1))[0] % 1000000,
       position:data.position || profile?.position || '', sport:brief.sport || data.sport };
     if (brief.pain) throw new Error('The brief mentions pain or injury. Review readiness with the appropriate professional before prescribing. Edit the brief after review.');
-    preview = data.mode === 'single' ? [makeTimedWorkout(settings,data.start)] : makePlan(settings);
+    preview = data.mode === 'single' ? [makeTimedWorkout(settings,data.start)] : makePlan(settings).map((item,index)=>({
+      ...item,title:`Week ${Math.floor(index/settings.frequency)+1} · Session ${index%settings.frequency+1} · ${data.program_title.trim()||'GRIT Performance Block'}`,
+    }));
     planOwner = data.athlete;
     $('print-plan').disabled = false;
     $('plan-preview').innerHTML = (preview[0]?.brief ? `<p class="field-help">${escape(preview[0].brief)}</p>` : '') + editablePlan();
@@ -2025,6 +2135,7 @@ function bindProgram() {
     $('injury-review-gate').hidden = !injuryReviewRequired;
     $('injury-review-text').textContent = injuryNotes;
     $('confirm-injury-review').checked = false;
+    showGoal();
     updateAssignment();
     $('plan-for').textContent = planOwner ? 'Assign to ' + coached().find(a => a.id === planOwner)?.display_name :
       'Generate and print a workout without signing in. Select an athlete before generating to assign it.';
@@ -2091,7 +2202,8 @@ function bindProgram() {
     $('print-workout')?.remove();
     const sheet = document.createElement('section');
     sheet.id = 'print-workout';
-    sheet.innerHTML = '<h1>GRIT • Workout plan</h1>' + preview.map(item =>
+    const athlete=coached().find(a=>a.id===planOwner);
+    sheet.innerHTML = `<h1>GRIT · ${escape(athlete?.display_name||'Workout plan')}</h1><p>${escape(athlete?.sport||'')} · ${escape(programPhaseNames[setup.elements.phase.value]||'Training plan')} · ${setup.elements.weeks.value} weeks</p>` + preview.map(item =>
       `<section><h2>${escape(item.scheduled_on)} · ${escape(item.title)}</h2>${exerciseRows(item.exercises)}</section>`).join('');
     document.body.append(sheet);
     window.addEventListener('afterprint', () => sheet.remove(), { once:true });
@@ -2642,11 +2754,11 @@ function bindAnatomy() {
   let selectedMuscle = '';
   let viewpoint = 'stance';
   const stanceKey = () => $('anatomy-sport').value;
-  const getStance = () => sportFigureRegions[stanceKey()] || null;
+  const getStance = () => sportMovementFigures[stanceKey()]?.[movement.value] || null;
   const mapPoints = () => {
     if (viewpoint === 'front') return athleteRegions.front;
     if (viewpoint === 'back') return sportBackRegions[stanceKey()] || athleteRegions.back;
-    return Object.fromEntries(list()[movement.value].roles.map(([id]) => [id,getStance()[id]]).filter(([,point]) => point));
+    return Object.fromEntries(list()[movement.value].roles.map(([id]) => [id,getStance()?.regions?.[id]]).filter(([,point]) => point));
   };
   const paintMap = () => {
     const targets = mapPoints();
@@ -2656,10 +2768,11 @@ function bindAnatomy() {
     const map = $('athlete-map');
     map.classList.toggle('stance-map',pose);
     const sport = $('anatomy-sport').value;
-    const art = viewpoint === 'front' ? './images/athlete-front' : './images/anatomy-' + sport + (viewpoint === 'back' ? '-back' : '-athlete');
-    const alt = pose && sport === 'softball'
-      ? 'Illustrated youth softball athlete in a dynamic pitching stride, with muscle learning markers over clothing'
-      : pose && sport === 'baseball' ? 'Illustrated youth baseball athlete in a batting stance, with muscle learning markers over clothing' :
+    const movementTitle=list()[movement.value].title;
+    const art = viewpoint === 'front' ? './images/athlete-front' : viewpoint === 'back'
+      ? './images/anatomy-' + sport + '-back'
+      : './images/' + getStance().image;
+    const alt = pose ? 'Youth ' + sport + ' athlete in a ' + movementTitle.toLowerCase() + ' action pose, with approximate muscle learning markers over clothing' :
       viewpoint === 'back' ? 'Illustrated youth ' + sport + ' athlete, back view with muscle learning markers over clothing' :
       (viewpoint === 'front' ? 'Front' : 'Back') + ' view of a clothed athlete';
     map.innerHTML = `<img src="${art}.webp" width="720" height="1080" alt="${alt}">
@@ -3125,7 +3238,7 @@ db.auth.onAuthStateChange((_event, session) => {
       const isPrivatePortalLink = /^#portal\/(?:access|athlete)\//.test(location.hash);
       if (!isPrivatePortalLink) history.replaceState(null,'',next.app_metadata?.role==='athlete'?'#home':'#portal');
     }
-    profiles = []; selected = ''; pairing = ''; calendarEvents = []; preview = []; planOwner = ''; scores = startingScores();
+    profiles = []; selected = ''; pairing = ''; calendarEvents = []; preview = []; planOwner = ''; programTemplateRows=[]; scores = startingScores();
     completedMovements.clear();
     openWorkout = null;
     if ($('workout-fullscreen').open) $('workout-fullscreen').close();

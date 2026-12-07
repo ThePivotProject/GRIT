@@ -128,6 +128,33 @@ export const stanceRegions = {
   },
 };
 
+// Each action uses a distinct sport pose; overlays mark approximate muscle regions on clothing.
+export const sportMovementFigures = {
+  softball: {
+    pitching:{ image:'anatomy-softball-pitching', regions:stanceRegions['softball-pitching'] },
+    hitting:{ image:'stances/hitting', regions:stanceRegions.hitting },
+    fielding:{ image:'stances/fielding', regions:stanceRegions.fielding },
+    catching:{ image:'stances/catching', regions:stanceRegions.catching },
+  },
+  baseball: {
+    pitching:{ image:'anatomy-baseball-pitching', regions:stanceRegions.pitching },
+    hitting:{ image:'anatomy-baseball-hitting', regions:stanceRegions.hitting },
+    fielding:{ image:'anatomy-baseball-fielding', regions:stanceRegions.fielding },
+    catching:{ image:'anatomy-baseball-catching', regions:stanceRegions.catching },
+  },
+  speed: {
+    acceleration:{ image:'anatomy-speed-acceleration', regions:{
+      glutes:[44,52,17,55], quads:[57,65,82,65], calves:[35,82,17,85], hipflexors:[60,51,82,49], core:[51,42,19,40],
+    } },
+    sprint:{ image:'anatomy-speed-sprint', regions:{
+      hamstrings:[44,68,18,71], glutes:[45,51,18,54], calves:[68,82,84,84], hipflexors:[59,52,82,50], core:[52,39,20,38],
+    } },
+    cutting:{ image:'anatomy-speed-cutting', regions:{
+      quads:[60,64,82,64], glutes:[45,52,18,55], adductors:[51,63,18,66], hamstrings:[43,69,18,72], calves:[34,82,17,85], core:[53,43,82,40],
+    } },
+  },
+};
+
 export const muscleLabels = {
   delts:'Deltoids', chest:'Pecs', arms:'Upper arm', serratus:'Serratus', core:'Core',
   forearms:'Forearm', hipflexors:'Hip flexors', adductors:'Adductors', quads:'Quads',

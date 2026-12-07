@@ -101,7 +101,7 @@ export function makePlan(settings) {
   const { focus, weeks, frequency, start, atHome, age, experience, intensity, workload, equipment, position,
     sport, sets, reps, speedReps, recovery, location, development, groups = [] } = settings;
   const base = new Date(start + 'T12:00:00Z');
-  if (!Object.hasOwn(emphasis, focus) || ![2,3,4,5,6].includes(weeks) ||
+  if (!Object.hasOwn(emphasis, focus) || ![2,3,4,5,6,7,8].includes(weeks) ||
       ![1,2,3].includes(frequency) || !Number.isFinite(+base)) throw new Error('Check program inputs.');
   const foundation = age <= 12 || experience === 'new' || workload === 'high' || recovery === 'low' || intensity === 'low';
   const home = atHome || location === 'home';

@@ -1,9 +1,11 @@
-const cacheName = 'grit-shell-v59';
-const shell = ['./styles.css?v=52', './app.js?v=52','./hip-thrust-test.js?v=1','./exercise-instructions.js?v=1','./speed-sessions.js?v=1','./family-records.js?v=22', './training.js?v=21','./workout-focus.js?v=19','./appointments.js?v=18','./private-dictation.js?v=18','./timed-workout.js?v=22', './coach-exercises.js?v=7', './anatomy.js?v=19', './sports-anatomy.js?v=16',
+const cacheName = 'grit-shell-v62';
+const shell = ['./styles.css?v=53', './app.js?v=55','./hip-thrust-test.js?v=1','./exercise-instructions.js?v=1','./speed-sessions.js?v=1','./family-records.js?v=22', './training.js?v=22','./workout-focus.js?v=19','./appointments.js?v=18','./private-dictation.js?v=18','./timed-workout.js?v=22', './coach-exercises.js?v=7', './anatomy.js?v=20', './sports-anatomy.js?v=16',
   './calendar.js', './config.js', './vendor/supabase.js', './fonts/barlow-condensed.woff2', './fonts/dm-sans.woff2', './fonts/instrument-serif-italic.woff2',
   './images/grit-background-approved.webp','./images/grit-collage-clean.webp','./images/grit-stadium-no-runner.webp','./images/center-athlete-landmine.webp','./images/softball-pitcher-cutout.webp','./images/grit-collage-updated.webp','./images/baseball-hitter-cutout.webp','./images/grit-collage-muted.webp','./images/athlete-front.webp','./images/athlete-back.webp',
   './images/stances/pitching.webp','./images/stances/softball-pitching-mid.webp','./images/stances/hitting.webp','./images/stances/catching.webp','./images/stances/fielding.webp',
   './images/anatomy-softball-athlete.webp','./images/anatomy-baseball-athlete.webp','./images/anatomy-softball-back.webp','./images/anatomy-baseball-back.webp',
+  './images/anatomy-softball-pitching.webp','./images/anatomy-baseball-pitching.webp','./images/anatomy-baseball-hitting.webp','./images/anatomy-baseball-fielding.webp','./images/anatomy-baseball-catching.webp',
+  './images/anatomy-speed-acceleration.webp','./images/anatomy-speed-sprint.webp','./images/anatomy-speed-cutting.webp',
   './icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./manifest.webmanifest'];
 const allowed = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 self.addEventListener('install', event => {
