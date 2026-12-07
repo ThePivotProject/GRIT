@@ -567,6 +567,14 @@ body::after {
 .progress-history .list { margin-top:12px; }
 .progress-history .list li { border-color:#ffffff1c; }
 .progress-history .list p { white-space:pre-wrap; line-height:1.65; }
+.grit-level-card { border-left:3px solid var(--orange); }
+.grit-level-readout { display:flex; align-items:baseline; gap:14px; margin:10px 0; }
+.grit-level-readout span { color:#ffc09b; font-size:.78rem; font-weight:800; letter-spacing:.13em; }
+.grit-level-number { font:800 clamp(3rem,9vw,5rem)/.9 var(--athletic); color:#fffaf4; }
+.grit-reflection-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 16px; margin-top:18px; }
+.grit-reflection-form > .field-help { grid-column:1/-1; margin:0; }
+.grit-reflection-form > button { align-self:end; }
+@media (max-width:620px) { .grit-reflection-form { grid-template-columns:1fr; } }
 .athlete-next { display:flex; flex-direction:column; justify-content:center; min-height:185px; border-left:3px solid var(--orange); }
 .athlete-next h2 { font:800 clamp(1.7rem,3.5vw,2.8rem)/.95 var(--athletic); }
 .athlete-profile-card { display:grid; grid-template-columns:minmax(105px,155px) minmax(0,1fr); align-items:center; gap:20px; }

@@ -165,8 +165,21 @@ function athleteHomeMarkup(profile, previewMode = false) {
   </section>
   <section class="athlete-home-card athlete-progress-notes" id="athlete-home-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2>
     <div id="athlete-home-progress-list">${previewMode?'Your dated coaching notes will appear here.':'Loading your notes…'}</div></section>
+  ${!previewMode ? `<section class="athlete-home-card grit-level-card"><div class="eyebrow">YOUR GRIT LEVEL · JUST YOU</div><h2>Better than your baseline</h2>
+    <div id="grit-level-summary">Your personal trend will build from your check-ins.</div>
+    <form id="grit-reflection-form" class="grit-reflection-form">
+      <p class="field-help">Rate each answer for you today: 1 = a hard day for that quality; 5 = strong for you. No one is compared with anyone else.</p>
+      <label>Purposeful effort today<select name="effort" required><option value="">Choose 1–5</option>${[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
+      <label>Focus in session<select name="focus" required><option value="">Choose 1–5</option>${[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
+      <label>Discipline when motivation dipped<select name="discipline" required><option value="">Choose 1–5</option>${[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
+      <label>Hope about your next step<select name="hope" required><option value="">Choose 1–5</option>${[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
+      <label>When effort or focus dipped, how soon did you reset?<select name="reset_speed" required><option value="">Choose one</option>
+        <option value="no_dip">It stayed steady</option><option value="next_rep">Next rep</option><option value="within_set">Within the set</option>
+        <option value="next_set">Next set</option><option value="later">Later in the session</option><option value="not_yet">Still working on the reset</option></select></label>
+      <label>How has life felt this week?<select name="week_context" required><option value="">Choose one</option><option value="lighter">Lighter</option><option value="typical">Typical</option><option value="heavier">Heavier</option><option value="private">I’ll keep that private</option></select></label>
+      <button type="submit">Save private check-in</button><p class="field-help" id="grit-reflection-status" role="status">Your check-ins are visible only to you and your coach.</p>
+    </form></section>` : ''}
   <section class="athlete-home-card athlete-homework-card" id="athlete-homework"><div class="eyebrow">THIS WEEK’S HOMEWORK</div>
-    <p>${profile?.homework?.trim() ? escape(profile.homework).replace(/\n/g,'<br>') : 'Choose one workout for next week, then study a movement from it.'}</p>
     <div id="athlete-homework-assignment"></div></section>
   <section class="athlete-home-card athlete-training-card"><div class="row"><div><div class="eyebrow">YOUR TRAINING</div><h2>What you’re working on</h2></div><a href="#portal">Full week →</a></div>
     <div id="athlete-home-training"><p>${previewMode?'Your coach-assigned workout will appear here.':'Loading assigned training…'}</p></div></section>
@@ -215,6 +228,19 @@ async function bindAthleteHome(profile, previewMode = false) {
   if (image) { image.dataset.athlete=id; void profilePhoto(profile,image,$('athlete-home-photo-placeholder')); }
   void showNextSession(id,$('athlete-home-next'));
   if (!previewMode) void showImportedProgressNotes(id,$('athlete-home-progress-list'));
+  if (!previewMode && isAthlete()) {
+    void loadGritLevel(id,$('grit-level-summary'));
+    formAction('grit-reflection-form',async(data,form)=>{
+      if (!isAthlete() || profiles[0]?.id !== id) throw new Error('Your athlete profile is not active. Sign in again and retry.');
+      const value=key=>Number(data[key]);
+      await get(db.from('grit_self_reflections').insert({athlete_id:id,effort:value('effort'),focus:value('focus'),discipline:value('discipline'),hope:value('hope'),
+        reset_speed:data.reset_speed,week_context:data.week_context}));
+      form.reset();
+      await loadGritLevel(id,$('grit-level-summary'));
+      const status=$('grit-reflection-status');
+      if(status) status.textContent='Saved privately. Your personal trend updates as you check in.';
+    },message=>{const status=$('grit-reflection-status');if(status)status.textContent=message;});
+  }
   void loadHomeworkAssignment(id,$('athlete-homework-assignment'),!previewMode && isAthlete());
   const training=$('athlete-home-training');
   if (!training) return;
@@ -324,16 +350,7 @@ function roster() {
   </div><div id="roster-next" class="next-session" hidden></div>
     <section class="assigned-workouts"><div class="eyebrow">ATHLETE TRAINING</div><h3>Assigned workouts</h3><div id="roster-assigned-plans" role="status">Choose an athlete to load saved workouts.</div></section>
     <section class="coach-athlete-drafts"><div class="eyebrow">ATHLETE-BUILT DRAFTS · COACH VIEW</div><p class="field-help">Personal drafts stay separate from assigned training. Review them here before choosing whether to use anything.</p><div id="coach-athlete-drafts">Choose an athlete to load personal drafts.</div></section>
-    <section id="roster-homework-card" class="homework-card" hidden>
-      <div class="eyebrow">ATHLETE HOMEWORK</div><p id="roster-homework-read"></p>
-    </section>
     <section class="homework-assignment coach-homework-review"><div class="eyebrow">THREE-WORKOUT HOMEWORK</div><div id="roster-homework-assignment">Choose an athlete to review the latest homework.</div></section>
-    <form id="homework-form" class="homework-editor" hidden>
-      <input type="hidden" name="athlete_id">
-      <label for="homework-text">Homework movement or focus</label>
-      <textarea id="homework-text" name="homework" maxlength="1000" placeholder="Assign a movement, reps, or a short focus for the week."></textarea>
-      <div class="actions"><button type="submit">Save homework</button><button type="button" class="secondary" id="homework-dictate">Dictate homework</button><button type="button" class="secondary" id="homework-clear">Clear</button></div>
-    </form>
     <details class="profile-disclosure"><summary>Edit profile and development focus</summary><form id="profile-form"><input type="hidden" name="id" value="${escape(current?.id||'')}">
       <div class="program-fields"><label>Display name<input maxlength="100" name="name" required value="${escape(current?.display_name||'')}"></label>
       <label>Sport<input maxlength="100" name="sport" value="${escape(current?.sport||'')}"></label>
@@ -801,7 +818,7 @@ function formAction(id, handler, status = announce) {
 }
 async function reloadProfiles() {
   const account = user?.id;
-  const result = account ? await get(db.from('grit_athletes').select('id,display_name,sport,position,grit_motto,goals,strengths,development_focus,photo_path,homework,coach_id').order('display_name').limit(1000)) : [];
+  const result = account ? await get(db.from('grit_athletes').select('id,display_name,sport,position,grit_motto,goals,strengths,development_focus,photo_path,coach_id').order('display_name').limit(1000)) : [];
   if (account === user?.id) profiles = result;
 }
 async function profilePhoto(profile, image, placeholder) {
@@ -995,10 +1012,8 @@ async function showAthlete(id, mode) {
 }
 function showHomework(id, target) {
   if (!target) return;
-  const athlete = profiles.find(item => item.id === id);
-  const homework = athlete?.homework?.trim() || '';
   target.hidden = !id;
-  target.innerHTML = homework ? `<div class="eyebrow">THIS WEEK’S HOMEWORK</div><p>${escape(homework).replace(/\n/g,'<br>')}</p><div id="portal-homework-assignment"></div>` : '<div id="portal-homework-assignment"></div>';
+  target.innerHTML = '<div class="eyebrow">THIS WEEK’S HOMEWORK</div><div id="portal-homework-assignment"></div>';
   if (id && target) void loadHomeworkAssignment(id,$('portal-homework-assignment')||target,isAthlete());
 }
 async function loadHomeworkAssignment(id,target,allowSubmit=false) {
@@ -1124,6 +1139,42 @@ async function showImportedProgressNotes(id, target) {
       `<details class="progress-history"><summary>See ${notes.length - 1} earlier ${notes.length === 2 ? 'entry' : 'entries'}</summary><ul class="list">${notes.slice(1).map(item).join('')}</ul></details>` : ''}`;
   } catch (error) {
     if (target.isConnected && target.dataset.athlete === id) target.textContent = 'Your progress notes could not be loaded. ' + explain(error);
+  }
+}
+
+const resetValue = { next_rep:5, within_set:4, next_set:3, later:2, not_yet:1 };
+function reflectionScore(row) {
+  const ratings=[row.effort,row.focus,row.discipline,row.hope].map(Number);
+  let total=ratings.reduce((sum,value)=>sum+value,0), weight=ratings.length;
+  if (resetValue[row.reset_speed]) { total+=resetValue[row.reset_speed]*2; weight+=2; }
+  return (total/weight-1)*25;
+}
+async function loadGritLevel(id,target) {
+  if(!target||!id||!isAthlete()) return;
+  target.dataset.athlete=id;
+  target.textContent='Loading your personal trend…';
+  try {
+    const since=new Date(Date.now()-44*86400000).toISOString();
+    const rows=await get(db.from('grit_self_reflections').select('effort,focus,discipline,hope,reset_speed,submitted_at')
+      .eq('athlete_id',id).gte('submitted_at',since).order('submitted_at',{ascending:false}).limit(100));
+    if(!target.isConnected||target.dataset.athlete!==id) return;
+    const now=Date.now(), recent=rows.filter(row=>now-Date.parse(row.submitted_at)<=14*86400000);
+    const baseline=rows.filter(row=>{const age=now-Date.parse(row.submitted_at);return age>14*86400000&&age<=44*86400000;});
+    const mean=list=>list.length?list.reduce((sum,row)=>sum+reflectionScore(row),0)/list.length:null;
+    const current=recent.length>=2?mean(recent):null, prior=baseline.length>=3?mean(baseline):null;
+    const badge=current===null?'<strong class="grit-level-number">—</strong>':'<strong class="grit-level-number">'+Math.round(current)+'</strong>';
+    let message='';
+    if(current===null) message=`<p>Complete two check-ins in two weeks to build your first personal trend. ${recent.length} of 2 recent check-ins recorded.</p>`;
+    else if(prior===null) message=`<p>Your last two weeks are averaging ${Math.round(current)} out of 100. Keep checking in; your previous-month baseline is still building.</p>`;
+    else {
+      const delta=Math.round(current-prior), direction=delta>1?'up':delta < -1?'down':'steady';
+      message=`<p>Last 14 days: <strong>${Math.round(current)}</strong> · Previous 30-day baseline: <strong>${Math.round(prior)}</strong> · ${direction==='up'?'+':''}${delta} points.</p>`;
+    }
+    const hint=recent.length<2?`<p class="field-help">${recent.length} of 2 recent check-ins recorded. The level is personal, never compared with another athlete.</p>`:
+      '<p class="field-help">A rolling self-check, never a ranking. Reset after a dip counts twice; a steady day is neither rewarded nor penalized as a recovery. Physical benchmarks stay separate until comparable results repeat.</p>';
+    target.innerHTML=`<div class="grit-level-readout"><span>YOUR 14-DAY LEVEL</span>${badge}</div>${message}${hint}`;
+  } catch(error) {
+    if(target.isConnected&&target.dataset.athlete===id) target.textContent='Your personal GRIT trend is unavailable right now. '+explain(error);
   }
 }
 
@@ -1451,13 +1502,6 @@ function bindRoster() {
     fields.id.value = item?.id || '';
     for (const [field,key] of [['name','display_name'],['sport','sport'],['position','position'],['motto','grit_motto'],['goals','goals'],['strengths','strengths'],['development_focus','development_focus']]) fields[field].value = item?.[key] || '';
     fields.photo.value = '';
-    const homeworkForm = $('homework-form');
-    const homeworkCard = $('roster-homework-card');
-    homeworkForm.hidden = !item;
-    homeworkCard.hidden = !item?.homework?.trim();
-    homeworkForm.elements.athlete_id.value = item?.id || '';
-    homeworkForm.elements.homework.value = item?.homework || '';
-    $('roster-homework-read').textContent = item?.homework || '';
     $('profile-title').textContent = item?.display_name || 'New athlete';
     $('profile-identity').textContent = [item?.sport,item?.position].filter(Boolean).join(' · ') || 'Sport and position';
     $('profile-motto').textContent = item?.grit_motto || 'Add a personal GRIT motto.';
@@ -1492,25 +1536,6 @@ function bindRoster() {
       }
     }).catch(error => { if (progressForm.isConnected) announce(explain(error)); });
   };
-  formAction('homework-form', async (data, form) => {
-    const id = data.athlete_id;
-    const item = coached().find(profile => profile.id === id);
-    if (!item || selected !== id || form.elements.athlete_id.value !== id) throw new Error('Choose the athlete whose homework you’re updating.');
-    const homework = data.homework.trim();
-    await get(db.from('grit_athletes').update({homework: homework || null}).eq('id',id).select('id').single());
-    await reloadProfiles();
-    if (!form.isConnected || selected !== id || form.elements.athlete_id.value !== id) return;
-    $('roster-homework-read').textContent = homework;
-    $('roster-homework-card').hidden = !homework;
-    const portalHomework = $('portal-homework');
-    if (portalHomework?.dataset.athlete === id) showHomework(id,portalHomework);
-    announce(homework ? 'Athlete homework saved and shared to their training page.' : 'Athlete homework cleared.');
-  });
-  listen('homework-dictate','click',event => dictateInto($('homework-text'),event.currentTarget,text => {
-    const cleaned = text.trim().replace(/^(?:hey\s+)?add\s+homework(?:\s+as)?\s*[:,.-]?\s*/i,'');
-    $('homework-text').value = cleaned || text.trim();
-  },true));
-  listen('homework-clear','click',() => { $('homework-text').value = ''; $('homework-form').requestSubmit(); });
   listen('roster-athlete','change',event => editRosterProfile(event.target.value === '__new' ? '' : event.target.value));
   listen('roster-create-workout','click',event => {
     const athlete = coached().find(profile => profile.id === selected);
@@ -2888,7 +2913,7 @@ db.auth.onAuthStateChange((_event, session) => {
     }
     if (authReady && next?.id === user?.id && next?.app_metadata?.role === user?.app_metadata?.role) return;
     const generation = ++accessGeneration;
-    stopCommandVoice('Voice control stopped because the account changed.');
+    stopCommandVoice('',true);
     clearAthleteLoginBackdrop();
     user = next;
     if (next?.app_metadata?.role !== 'coach' && next) {
@@ -2923,7 +2948,7 @@ function updateCommandButton() {
   button.setAttribute('aria-label',commandListening?'Stop hands-free voice control':'Start hands-free voice control');
   button.title=commandListening?'Stop hands-free voice control':'Start hands-free voice control';
 }
-function stopCommandVoice(message='Voice control is off.') {
+function stopCommandVoice(message='Voice control is off.', quiet=false) {
   clearTimeout(commandWorkoutTimer);
   commandWorkoutBuffer='';
   commandListening=false;
@@ -2937,7 +2962,7 @@ function stopCommandVoice(message='Voice control is off.') {
     try { request.stop(); } catch {}
   }
   updateCommandButton();
-  announce(message);
+  announce(quiet ? '' : message);
 }
 function startCommandVoice(mode='commands') {
   if (mode==='workout' && commandMode!=='workout') commandWorkoutBuffer='';
@@ -3186,4 +3211,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=37').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=38').catch(() => {});
