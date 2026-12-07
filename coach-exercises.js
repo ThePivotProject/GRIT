@@ -29,6 +29,27 @@ const groups = {
 };
 
 const confirmed = {
+  'Pigeon Pose': ['Dynamic Stretch','hipflexors','Bodyweight','Keep the front hip comfortable; use hand support and do not force depth.','hold',true],
+  'Flexor Slow Lunge forward': ['Dynamic Stretch','hipflexors','Bodyweight and pad','Keep the torso tall and use a small hip shift without arching the low back.','reps',true],
+  'Speed stretch (Calf and Achilles)': ['Dynamic Stretch','calves','Wall','Keep the back heel down for the calf, then gently bend the back knee for the Achilles.','hold',true],
+  'Shoulders against wall / lean into': ['Dynamic Stretch','delts','Wall','Keep the shoulder relaxed and use a gentle, pain-free range.','hold',true],
+  'Hollow Body Raise': ['Core and stability','core','Bodyweight','Lift shoulders and bent legs only while the low back stays supported.','reps',true],
+  'Staggered Sit Ups': ['Core and stability','core','Bodyweight','Keep both feet grounded, curl without pulling the neck, and lower slowly.','reps',true],
+  'Windshield Wipers': ['Core and stability','obliques','Bodyweight','Use a small side-to-side range and keep shoulders on the floor.','reps',true],
+  'Russian Twists': ['Core and stability','obliques','Bodyweight','Keep feet supported and rotate a small amount through the rib cage.','reps',true],
+  'Plank Leg Drops': ['Core and stability','core','Bodyweight','Move one leg a short distance while keeping hips steady.','reps',true],
+  'Battle Rope!': ['Upper-body strength','delts','Battle rope','Use smooth alternating waves and stop before posture or shoulder comfort changes.','hold',false],
+  'Curtsey Squats': ['Single-leg strength','glutes','Bodyweight','Step diagonally behind with a shallow, controlled range and front foot planted.','reps',true],
+  'Jumping Lunges': ['Sport-specific athleticism','glutes','Clear movement area','Start with split squats; add a small jump only after balanced landings are consistent.','power',false],
+  'Chest Flys': ['Upper-body strength','chest','Light dumbbells or chest-fly machine','Keep elbows softly bent and lower only as far as the shoulders feel comfortable.','reps',false],
+  'Calf Raises 3 Ways!': ['Single-leg strength','calves','Bodyweight and support','Rise and lower slowly; use only foot angles that remain comfortable.','reps',true],
+  'Line Hops': ['Speed and agility','calves','Clear movement area','Use low two-foot hops and quiet, controlled contacts.','power',false],
+  'Single Leg Line Hops': ['Speed and agility','calves','Clear movement area','Hop a short distance and pause to balance before the next contact.','power',false],
+  'Pogo Jumps': ['Sport-specific athleticism','calves','Clear movement area','Use low, quick contacts and stop when landings get loud.','power',false],
+  'First Step Drill': ['Speed and agility','glutes','Clear running lane','Use the stance already taught, accelerate through a short marker, then slow down safely.','speed',false],
+  'Over the shoulder runs': ['Speed and agility','calves','Clear running lane','Use a clear straight path and controlled pace while checking the target over one shoulder.','speed',false],
+  'Heel Walks': ['Dynamic Stretch','calves','Wall or rail for support','Lift the toes and take short steps while balanced on the heels.','reps',true],
+  'Calf Raise in Lunge': ['Single-leg strength','calves','Bodyweight and support','Use a short split stance and lift the back heel with control.','reps',true],
   'Flutter Kicks 15,20,30 seconds': ['Core and stability','core','Bodyweight','Keep ribs down and shorten the kick if the low back arches.','hold',true],
   'Hollow Body Hold': ['Core and stability','core','Bodyweight','Keep the lower back gently down. Bend the knees to shorten the lever.','hold',true],
   'Heel Taps': ['Core and stability','core','Bodyweight','Keep the pelvis still and alternate controlled taps.','reps',true],
@@ -47,16 +68,27 @@ const confirmed = {
   '5-10-5 Drill': ['Speed and agility','glutes','Cones and clear lane','Brake before the line, control the plant, then drive out.','speed',false],
 };
 
+// Standard movements with a clear, specific athlete guide can be used for
+// self-built drafts. Unclear GRIT-only names remain coach-demonstration first.
+const documentedStandard = new Set([
+  'Pigeon Pose','Flexor Slow Lunge forward','Speed stretch (Calf and Achilles)','Shoulders against wall / lean into',
+  'Hollow Body Raise','Staggered Sit Ups','Windshield Wipers','Russian Twists','Plank Leg Drops',
+  'Trap Bar B Stance Deadlift','Battle Rope!','Curtsey Squats','Front Squats','Jumping Lunges','Chest Flys',
+  'Trap Bar Squats','Calf Raises 3 Ways!','U-Drill','Line Hops','Single Leg Line Hops','Pogo Jumps',
+  'First Step Drill','Over the shoulder runs','Single Leg Hop Ups','Heel Walks','Calf Raise in Lunge',
+]);
+
 const defaultAnatomy = {'Dynamic Stretch':'hipflexors', Core:'core', 'Main Lift':'', Agility:''};
 
 export const coachCategories = Object.keys(groups);
 export const coachExercises = Object.entries(groups).flatMap(([category,names]) => names.map(name => {
   const standard = Object.hasOwn(confirmed,name) ? confirmed[name] : null;
+  const hasAthleteGuide = Boolean(standard) || documentedStandard.has(name);
   const [trainingCategory,anatomy,equipment,cue,dose,home] = standard ||
     ['',defaultAnatomy[category],'Coach to confirm','Review the setup and coaching cues before prescribing.','',false];
   return {
     name, category: trainingCategory || category, vaultCategory:category, anatomy, equipment, cue, dose, home,
-    sport:'GRIT coach vault', level:standard ? 'Coach assessment' : 'Coach review required',
-    source:'Coach vault', reviewRequired:!standard,
+    sport:'GRIT coach vault', level:hasAthleteGuide ? 'Coach assessment' : 'Coach review required',
+    source:'Coach vault', reviewRequired:!hasAthleteGuide,
   };
 }));

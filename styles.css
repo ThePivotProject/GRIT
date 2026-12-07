@@ -768,21 +768,31 @@ body.athlete-login-backdrop::before {
 .cod-guide li strong { color:var(--ink); }
 .vault-safety-note { margin-top:12px; font-size:.78rem; }
 .exercise-detail { margin:8px 0; border-bottom:1px solid var(--line); background:#11151bd9; }
-.exercise-detail > summary { min-height:76px; display:grid; grid-template-columns:84px minmax(0,1fr) auto; align-items:center; gap:12px; padding:7px 10px; cursor:pointer; list-style:none; }
-.exercise-detail > summary img { width:84px; height:60px; object-fit:cover; }
+.exercise-detail > summary { min-height:64px; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; padding:12px 14px; cursor:pointer; list-style:none; }
 .exercise-detail > summary span { color:var(--ink); font-weight:740; }
 .exercise-detail > summary small { color:var(--orange); }
-.exercise-detail-content { display:grid; grid-template-columns:minmax(160px,.55fr) minmax(0,1fr); gap:16px; padding:0 12px 14px; }
-.exercise-detail-content figure { position:relative; margin:0; min-width:0; }
-.exercise-detail-content figure img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; }
-.exercise-detail-content figcaption { position:absolute; inset:auto 0 0; display:flex; align-items:center; gap:6px; padding:6px 8px; background:#080b11d9; color:var(--muted); font-size:.7rem; }
+.exercise-detail-content { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; padding:0 14px 16px; }
 .exercise-detail-content > div { display:grid; align-content:start; gap:8px; }
 .exercise-detail-content > div p { font-size:.88rem; }
 .exercise-row-list { padding:0; }
-.exercise-row-list .exercise-row { display:grid; grid-template-columns:56px minmax(0,1fr); align-items:center; gap:10px; }
-.exercise-row img { width:56px; height:46px; object-fit:cover; }
+.exercise-row-list .exercise-row { display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:10px; }
 .exercise-row > div { min-width:0; }
 .exercise-row > div small { display:block; }
+.exercise-how-to { margin-top:10px; border-top:1px solid #ffffff20; padding-top:8px; }
+.exercise-how-to summary { color:#ffb38a; font-weight:700; cursor:pointer; }
+.exercise-how-to ol,.exercise-steps { padding-left:1.35rem; }
+.exercise-how-to li,.exercise-steps li { margin:.45rem 0; line-height:1.55; color:#efe9e5; }
+.athlete-training-note,.athlete-self-builder,.athlete-self-saved { margin:18px 0; padding:clamp(16px,3vw,28px); border:1px solid #ffffff25; background:linear-gradient(145deg,#131922e8,#0a0e15d9); }
+.athlete-training-note { border-left:3px solid var(--orange); }
+.athlete-training-note p,.athlete-self-help { color:var(--muted); }
+.athlete-self-workout-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.athlete-self-workout-form .athlete-self-help { grid-column:1/-1; margin:0; }
+.athlete-self-workout-form button { grid-column:1/-1; justify-self:start; }
+.athlete-self-saved-card { margin:12px 0; padding:0 14px 14px; border-top:1px solid #ffffff26; }
+.athlete-self-saved-card > summary { padding:14px 0; cursor:pointer; color:#ffb38a; font-weight:700; }
+.coach-athlete-drafts { margin:18px 0; padding-top:16px; border-top:1px solid #ffffff25; }
+.athlete-home-links a[href="#program"] { border-color:#ff6a2a88; }
+@media(max-width:700px) { .athlete-self-workout-form { grid-template-columns:minmax(0,1fr); } .athlete-self-workout-form .athlete-self-help,.athlete-self-workout-form button { grid-column:auto; } }
 @media(max-width:700px) {
   .vault-sessions > summary { grid-template-columns:auto minmax(0,1fr); gap:9px; padding:10px 11px; }
   .vault-open-label { grid-column:2; }
@@ -791,9 +801,7 @@ body.athlete-login-backdrop::before {
   .vault-session-card > summary { min-height:88px; }
   .cod-guide ul { grid-template-columns:minmax(0,1fr); }
   .exercise-detail-content { grid-template-columns:minmax(0,1fr); }
-  .exercise-detail-content figure img { aspect-ratio:16/9; max-height:210px; }
-  .exercise-detail > summary { grid-template-columns:68px minmax(0,1fr) auto; }
-  .exercise-detail > summary img { width:68px; height:54px; }
+  .exercise-detail > summary { grid-template-columns:minmax(0,1fr) auto; }
 }
 
 .next-session { margin: 12px 0; padding: 13px 16px; border-left: 3px solid var(--orange); background: #25202a; }
