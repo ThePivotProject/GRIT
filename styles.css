@@ -241,6 +241,20 @@ summary { cursor: pointer; font-weight: 760; }
 .session-workout-outline h3 { margin:4px 0 8px; font:750 1.35rem/1 var(--athletic); }
 .session-workout-outline .list { margin:0; }
 .session-open-form,.session-close-form { display:grid; gap:12px; }
+.session-self-assessment { padding:13px 14px; border-left:3px solid var(--orange); background:#ffffff08; }
+.session-self-assessment h3 { margin:4px 0; font:750 1.3rem/1 var(--athletic); }
+.session-self-assessment>p { margin-bottom:8px; font-size:.9rem; }
+.session-rating-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.session-rating-grid label { margin:0; }
+.session-wellbeing { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 14px; min-width:0; padding:14px; border:1px solid #ffffff28; border-top:2px solid var(--orange); background:#ffffff06; }
+.session-wellbeing legend,.session-photo-capture legend { padding:0 7px; color:var(--orange); font:800 1rem var(--athletic); letter-spacing:.08em; text-transform:uppercase; }
+.session-wellbeing>p,.session-photo-capture>p { grid-column:1/-1; font-size:.9rem; }
+.session-photo-capture { display:grid; grid-template-columns:1fr auto; align-items:center; gap:10px 14px; min-width:0; padding:14px; border:1px solid #ffffff28; border-top:2px solid var(--orange); background:#ffffff06; }
+.session-camera-button { cursor:pointer; justify-self:start; }
+.homework-agreement { display:flex!important; align-items:center; gap:10px; margin:0!important; font-size:.9rem!important; }
+.homework-agreement input[type=checkbox] { flex:none; width:20px; height:20px; accent-color:var(--orange); }
+.session-photo-preview { grid-column:1/-1; width:min(100%,420px); max-height:360px; object-fit:contain; border:1px solid var(--line); }
+.photo-consent { grid-column:1/-1; }
 .session-close-form>label>span { display:inline-block; margin-left:5px; color:var(--orange); }
 .homework-builder-heading { padding:13px 0 3px; border-top:1px solid var(--line); }
 .homework-builder-heading h3 { margin:4px 0; font:750 1.45rem/1 var(--athletic); }
@@ -253,6 +267,11 @@ summary { cursor: pointer; font-weight: 760; }
 .session-homework-assignment h3 { margin:4px 0; font:750 1.5rem/1 var(--athletic); }
 .session-homework-assignment>p { margin:3px 0 10px; font-size:.9rem; }
 .homework-tier-display { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.homework-tier-display>div.is-chosen { border:1px solid var(--orange); background:#ff8b5820; }
+.homework-choice-note { margin:10px 0; padding:9px 11px; border-left:2px solid var(--orange); background:#ffffff08; }
+.homework-success-photo { max-width:420px; margin:12px 0; }
+.homework-success-photo img { display:block; width:100%; max-height:440px; object-fit:cover; border:1px solid var(--line); }
+.homework-success-photo figcaption { color:#ffc09b; font:700 1rem var(--athletic); margin-top:5px; }
 .homework-tier-display>div { display:grid; gap:4px; padding:10px; border-left:2px solid var(--orange); background:#ffffff08; }
 .homework-tier-display span { font-size:.85rem; color:var(--muted); }
 .coach-homework-review:has(.session-homework-assignment) { display:block; }
@@ -342,10 +361,16 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
 .tv-homework-title { margin-top:8px; color:#fff; font:800 clamp(1.4rem,2vw,2rem)/1 var(--athletic); }
 .tv-homework-levels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:8px; }
 .tv-homework-levels>span { display:grid; gap:3px; padding:7px 10px; border-top:2px solid var(--orange); background:#ffffff0b; }
+.tv-homework-levels>span.is-chosen { border:1px solid var(--orange); background:#ff8b5820; }
 .tv-homework-levels strong { font:750 clamp(.95rem,1.2vw,1.15rem)/1 var(--athletic); }
 .tv-homework-levels small { color:var(--muted); font-size:.8rem; }
 .tv-controls { display: flex; justify-content: flex-end; gap: 10px; }
 .tv-controls > * { min-height: 40px; }
+@media(max-width:700px) {
+  .session-wellbeing,.session-rating-grid { grid-template-columns:minmax(0,1fr); }
+  .session-photo-capture { grid-template-columns:minmax(0,1fr); }
+  .session-photo-capture>p,.photo-consent,.session-photo-preview { grid-column:1; }
+}
 .voice-active { color: #16100c !important; background: var(--orange) !important; box-shadow: 0 0 0 4px #ff9a6c45; }
 .coach-today { border-left: 3px solid var(--orange); }
 .coach-week { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
@@ -833,7 +858,7 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
 
 @media (max-width: 700px) {
   body { background-image: none; }
-  body::before { background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art); background-size:100% 100%,100% 100%,100vw auto; background-position:center,center,center top; background-repeat:no-repeat; background-attachment:fixed; }
+  body::before { background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art); background-size:100% 100%,100% 100%,min(100vw,calc(100svh * 1.77778)) auto; background-position:center,center,center 6svh; background-repeat:no-repeat; background-attachment:fixed; }
   body::after { position: fixed; }
   body.tv::before { display:none; }
   .workspace { min-width: 0; }
@@ -854,8 +879,8 @@ body.athlete-login-backdrop::before {
 @media (max-width: 700px) {
   body[data-page="program"]::before {
     background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art);
-    background-size:100% 100%,100% 100%,100vw auto;
-    background-position:center,center,center top;
+    background-size:100% 100%,100% 100%,min(100vw,calc(100svh * 1.77778)) auto;
+    background-position:center,center,center 6svh;
     background-repeat:no-repeat;
   }
   body.athlete-login-backdrop::before {
@@ -863,8 +888,8 @@ body.athlete-login-backdrop::before {
       linear-gradient(180deg,#10131910 0%,#10131940 100%),
       radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),
       var(--stadium-art);
-      background-size: 100% 100%,100% 100%,100vw auto;
-      background-position: center,center,center top;
+      background-size: 100% 100%,100% 100%,min(100vw,calc(100svh * 1.77778)) auto;
+      background-position: center,center,center 6svh;
       background-attachment:fixed;
   }
 }

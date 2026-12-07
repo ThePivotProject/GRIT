@@ -480,7 +480,7 @@ function athleteTraining() {
   return `<section class="training-framework training-framework-hero" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
       <h2>A framework for reaching your highest potential.</h2>
       <p>Build discipline through consistent effort. Pursue your highest level in your sport. Be a respectful, encouraging presence in your family and community.</p>
-      <strong>30 minutes together. The rest of the week is yours.</strong></section>
+      <strong>30 minutes together. The rest of the week is yours to grind, to improve, to develop, to grow, and to be you. Be intentional. Let’s go.</strong></section>
     <section class="feature-heading athlete-training-heading"><div class="eyebrow">YOUR TRAINING</div>
     ${heading('Request training','Your coach creates and assigns every workout and program.')}</section>
     ${trainingProgramCards()}${trainingRequestPanel()}`;
@@ -603,7 +603,7 @@ function program() {
   return `<section class="training-framework training-framework-hero" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
     <h2>A framework for reaching your highest potential.</h2>
     <p>Build discipline through consistent effort. Pursue your highest level in your sport. Be a respectful, encouraging presence in your family and community.</p>
-    <strong>30 minutes together. The rest of the week is yours.</strong></section>
+    <strong>30 minutes together. The rest of the week is yours to grind, to improve, to develop, to grow, and to be you. Be intentional. Let’s go.</strong></section>
   <section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('GRIT Training', 'Coach-built sessions, reusable program blocks and athlete assignment.')}</section>
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
@@ -762,13 +762,22 @@ function session() {
         <div id="session-workout-outline" class="session-workout-outline"><p>Select an athlete to load the exact assigned workout.</p></div>
         <form id="session-open-form"><label>What are you grateful for?<textarea name="grateful_for" maxlength="500" required placeholder="One thing you’re grateful for today"></textarea></label>
           <label>What are you proud of?<textarea name="proud_of" maxlength="500" required placeholder="A choice, effort or moment you’re proud of"></textarea></label>
-          <p class="field-help" id="session-open-status" role="status">Choose an athlete to review the exact workout, then capture these two opening thoughts.</p></form>
+          <label>What are you looking forward to?<textarea name="looking_forward" maxlength="500" required placeholder="Something you’re looking forward to today or this week"></textarea></label>
+          <fieldset class="session-wellbeing"><legend>Quick check-in</legend><p>Answer honestly. Anything other than “Yes” is a cue for your coach to check in privately with you.</p>
+            ${[['safe_status','Are you safe?'],['supported_status','Are you supported?'],['believed_status','Are you believed in?'],['loved_status','Are you loved?']].map(([key,label])=>`<label>${label}<select name="${key}" required><option value="">Choose an answer</option><option value="yes">Yes</option><option value="not_sure">Not sure</option><option value="need_support">I’d like to talk</option></select></label>`).join('')}
+          </fieldset>
+          <p class="field-help" id="session-safety-followup" role="status"></p>
+          <p class="field-help" id="session-open-status" role="status">Choose an athlete, review the exact workout, and complete the opening check-in.</p></form>
       </section>
       <section class="panel session-wrapup" id="session-wrapup" hidden><div class="eyebrow">AFTER WE TRAIN · CLOSE WITH INTENTION</div><h2>Be Bold. Leave with something.</h2>
         <form id="session-close-form" class="session-close-form">
           <label>What movement represents you and brings your energy up? <span class="eyebrow">BE BOLD</span><select name="be_bold_movement" required><option value="">Choose a movement</option>${workoutPicker.map(ex=>`<option value="${escape(ex.name)}">${escape(ex.name)}</option>`).join('')}</select></label>
           <label>What did you learn?<textarea name="learned" maxlength="1200" required></textarea></label>
           <label>What understanding are you leaving with, and how are you better because of it?<textarea name="takeaway" maxlength="1200" required></textarea></label>
+          <div class="session-self-assessment"><div class="eyebrow">QUICK SELF-ASSESSMENT</div><h3>How did you show up today?</h3><p>Rate your whole session from 1 to 5. You can say your ratings while the microphone is listening.</p>
+            <div class="session-rating-grid">${[['self_effort','Effort'],['self_resilience','Resilience'],['self_willingness','Willingness']].map(([key,label])=>`<label>${label}<select name="${key}" required><option value="">Rate 1–5</option>${[1,2,3,4,5].map(value=>`<option value="${value}">${value}</option>`).join('')}</select></label>`).join('')}</div>
+          </div>
+          <label>Coach feedback for the athlete<textarea name="coach_feedback" maxlength="800" required placeholder="One specific strength you saw, or their next step"></textarea></label>
           <div class="homework-builder-heading"><div class="eyebrow">ONE MOVEMENT · THREE WAYS</div><h3>Set next week’s homework</h3><p>Pick one movement, then set three coach-approved effort levels. The athlete chooses the level that fits their week.</p></div>
           <label>Homework movement<select name="homework_movement" required><option value="">Choose one movement</option>${workoutPicker.map(ex=>`<option value="${escape(ex.name)}">${escape(ex.name)}</option>`).join('')}</select></label>
           <div class="homework-tier-grid">
@@ -776,6 +785,14 @@ function session() {
             <fieldset class="homework-tier"><legend>Get better</legend><label>Sets<input name="better_sets" type="number" min="1" max="5" value="2" required></label><label>Reps or time<input name="better_reps" maxlength="40" value="6 quality reps" required></label></fieldset>
             <fieldset class="homework-tier"><legend>Be gritty</legend><label>Sets<input name="gritty_sets" type="number" min="1" max="5" value="3" required></label><label>Reps or time<input name="gritty_reps" maxlength="40" value="8 quality reps" required></label></fieldset>
           </div>
+          <label>Which homework level are you choosing?<select name="homework_choice" required><option value="">Choose a level</option><option>Have fun</option><option>Get better</option><option>Be gritty</option></select></label>
+          <label class="homework-agreement"><input name="homework_agreed" type="checkbox" required><span>I understand my homework and agree to the level I chose.</span></label>
+          <fieldset class="session-photo-capture"><legend>Mark the next step</legend><p>Optional celebration photo · ask the athlete first.</p>
+            <label class="button secondary session-camera-button" for="session-homework-photo">Take a homework photo</label>
+            <input id="session-homework-photo" name="homework_photo" class="sr-only" type="file" accept="image/*" capture="environment">
+            <label class="homework-agreement photo-consent"><input name="homework_photo_consent" type="checkbox"><span>The athlete agrees to take and save this photo.</span></label>
+            <img id="session-homework-photo-preview" class="session-photo-preview" alt="Homework celebration photo preview" hidden>
+          </fieldset>
           <label>Complete by<input name="homework_due_on" type="date" value="${today(7)}" required></label>
           <div class="actions"><button type="submit">Save session closeout and homework</button><button type="button" id="cancel-session-wrapup" class="secondary">Keep session open</button></div>
           <p id="session-close-status" class="field-help" role="status"></p>
@@ -806,7 +823,7 @@ function session() {
     ${isCoach() ? `<div class="voice-score-control"><div><strong>Live voice scoring</strong><small>Voice cues update the selected athlete’s score; save the session to keep them.</small></div>
       <button id="voice-score-toggle" class="secondary" type="button" aria-pressed="false">Start listening</button></div>
       <p id="voice-score-status" class="field-help" role="status">Microphone is off. Start it only when you’re ready.</p>
-      <p class="field-help">“Let’s go” awards +1 Effort point each time heard. “Give a point” / “take a point” adjusts Effort by 1; “effort up/down,” “attitude up/down,” or “resilience up/down” adjusts that category by your configured step. Select one athlete first. Recognition can’t identify the speaker, so any detected voice can trigger the selected athlete’s points. Your browser may process audio through its speech service; GRIT saves score values when you save the session, not audio.</p>` : ''}
+      <p class="field-help">While listening: encouragement like “good job” or “let’s go” earns +1 Attitude; self-defeating phrases like “I can’t,” “I won’t,” or “this sucks” deduct 5 Resilience; “resilient,” “gritty,” or “grit” earns +5 Resilience. Pain, injury, safety concerns and requests for a break are exempt. During closeout, say “Effort four, Resilience five, Willingness four,” choose a homework tier aloud, then say “I understand my homework and agree.” Any detected speaker affects the selected athlete; speech recognition can mishear, so review each answer. GRIT saves scores, not audio.</p>` : ''}
     <output id="session-score-moment" class="score-moment" aria-live="polite">The next choice can change the moment.</output><div id="grit-scores"></div>
     <div class="actions"><button class="secondary" id="dock-resilience" type="button">Deduct resilience</button></div>
     <p class="field-help">Coach adjustment after encouragement. Pain, safety concerns and needed breaks are never a reason to deduct.</p>
@@ -1103,7 +1120,7 @@ async function syncDisplayIdentity(id, plans = []) {
       session_title:(currentPlan?.title || 'GRIT training session').slice(0,160),
       next_session:nextAthlete && next ? `${nextAthlete.display_name} · ${sessionTimeLabel(next.starts_at)}`.slice(0,160) : 'Next session to be scheduled',
       workout_display:exercises, score_message:'', session_prompt_state:'opening',
-      session_prompts:['What are you grateful for?','What are you proud of?'],homework_display:[],
+        session_prompts:['What are you grateful for?','What are you proud of?','What are you looking forward to?','Are you safe, supported, believed in and loved?'],homework_display:[],
     };
   }
   paintClock({ ...timer, ...displayIdentity });
@@ -1165,16 +1182,22 @@ async function loadSessionHomework(id,target,allowSubmit=false) {
   if(!id){target.textContent='Choose an athlete to see session homework.';return;}
   target.textContent='Loading session homework…';
   try {
-    const rows=await get(db.from('grit_session_reflections').select('id,session_date,workout_title,homework_movement,homework_levels,homework_due_on,created_at')
+    const rows=await get(db.from('grit_session_reflections').select('id,session_date,workout_title,homework_movement,homework_levels,homework_due_on,homework_choice,homework_agreed,self_effort,self_resilience,self_willingness,coach_feedback,homework_photo_path,created_at')
       .eq('athlete_id',id).not('homework_movement','is',null).order('created_at',{ascending:false}).limit(3));
     if(!target.isConnected||target.dataset.athlete!==id)return;
-    target.innerHTML=rows.length?rows.map(row=>{
+    target.innerHTML=rows.length?(await Promise.all(rows.map(async row=>{
       const levels=Array.isArray(row.homework_levels)?row.homework_levels:[];
+      let photo='';
+      if(row.homework_photo_path){try{photo=(await get(db.storage.from('grit-session-photos').createSignedUrl(row.homework_photo_path,28800))).signedUrl||'';}catch{}}
       return `<article class="session-homework-assignment"><div class="eyebrow">ONE MOVEMENT · DUE ${escape(fmt(row.homework_due_on))}</div>
         <h3>${escape(row.homework_movement)}</h3><p>${escape(row.workout_title)} · session ${escape(fmt(row.session_date))}</p>
-        <div class="homework-tier-display">${levels.map(level=>`<div><strong>${escape(level.label)}</strong><span>${escape(level.sets)} sets · ${escape(level.reps)}</span></div>`).join('')}</div>
+        ${row.homework_choice?`<p class="homework-choice-note">Athlete chose: <strong>${escape(row.homework_choice)}</strong>${row.homework_agreed?' · Agreed':''}</p>`:''}
+        <div class="homework-tier-display">${levels.map(level=>`<div class="${level.label===row.homework_choice?'is-chosen':''}"><strong>${escape(level.label)}</strong><span>${escape(level.sets)} sets · ${escape(level.reps)}</span></div>`).join('')}</div>
+        ${photo?`<figure class="homework-success-photo"><img src="${escape(photo)}" alt="Athlete’s homework commitment photo"><figcaption>One step taken. Keep building.</figcaption></figure>`:''}
+        ${(row.self_effort||row.self_resilience||row.self_willingness)?`<p class="homework-choice-note">Session self-check · Effort ${escape(row.self_effort||'—')} · Resilience ${escape(row.self_resilience||'—')} · Willingness ${escape(row.self_willingness||'—')}</p>`:''}
+        ${row.coach_feedback?`<p class="homework-choice-note">Coach note · ${escape(row.coach_feedback)}</p>`:''}
       </article>`;
-    }).join(''):'<p>No session homework assigned yet. Your coach will add one at the end of a GRIT session.</p>';
+    }))).join(''):'<p>No session homework assigned yet. Your coach will add one at the end of a GRIT session.</p>';
   } catch(error){if(target.isConnected&&target.dataset.athlete===id)target.textContent='Session homework could not be loaded. '+explain(error);}
 }
 function showHomework(id, target) {
@@ -2202,10 +2225,10 @@ function paintClock(state) {
   const promptState=$('display-prompt-state');
   const prompts=$('display-prompts');
   const homework=$('display-homework');
-  const stateLabels={opening:'BEFORE WE TRAIN · GRATITUDE & PRIDE',training:'LIVE SESSION · KEEP BUILDING',wrapup:'BE BOLD · CLOSE WITH INTENTION',homework:'HOMEWORK · ONE MOVEMENT · THREE WAYS',idle:'READY FOR GRIT'};
+  const stateLabels={opening:'BEFORE WE TRAIN · ARRIVE WITH INTENTION',training:'LIVE SESSION · KEEP BUILDING',wrapup:'BE BOLD · CLOSE WITH INTENTION',homework:'HOMEWORK · ONE MOVEMENT · THREE WAYS',idle:'READY FOR GRIT'};
   if(promptState)promptState.textContent=stateLabels[state.session_prompt_state]||stateLabels.idle;
   if(prompts&&Array.isArray(state.session_prompts))prompts.innerHTML=state.session_prompts.map(item=>`<li>${escape(item)}</li>`).join('')||'<li>Work the plan. Better than yesterday.</li>';
-  if(homework&&Array.isArray(state.homework_display))homework.innerHTML=state.homework_display.length?`<div class="tv-homework-title">${escape(state.homework_display[0].movement||'Homework movement')}</div><div class="tv-homework-levels">${state.homework_display.map(level=>`<span><strong>${escape(level.label)}</strong><small>${escape(level.sets)} sets · ${escape(level.reps)}</small></span>`).join('')}</div>`:'';
+  if(homework&&Array.isArray(state.homework_display))homework.innerHTML=state.homework_display.length?`<div class="tv-homework-title">${escape(state.homework_display[0].movement||'Homework movement')}</div><div class="tv-homework-levels">${state.homework_display.map(level=>`<span class="${level.chosen?'is-chosen':''}"><strong>${escape(level.label)}</strong>${level.chosen?'<small>ATHLETE CHOICE</small>':''}<small>${escape(level.sets)} sets · ${escape(level.reps)}</small></span>`).join('')}</div>`:'';
   for (const name of dimensionNames) {
     const value = state['score_'+name];
     const meter = $('display-score-'+name), output = $('display-value-'+name);
@@ -2335,7 +2358,19 @@ listen('fullscreen-workout-pause','click',()=> $('session-pause')?.click());
 
 function bindSessionClock() {
   paintSessionStages();
-  listen('session-length','change', () => {
+    listen('session-homework-photo','change',event=>{
+      const file=event.target.files?.[0],preview=$('session-homework-photo-preview');
+      if(!preview)return;
+      if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);
+      if(!file){preview.hidden=true;preview.removeAttribute('src');preview.dataset.objectUrl='';return;}
+      preview.dataset.objectUrl=URL.createObjectURL(file);preview.src=preview.dataset.objectUrl;preview.hidden=false;
+    });
+    listen('session-open-form','change',()=>{
+      const statuses=['safe_status','supported_status','believed_status','loved_status'].map(name=>$('session-open-form')?.elements[name]?.value||'');
+      const followup=$('session-safety-followup');
+      if(followup)followup.textContent=statuses.some(value=>value&&value!=='yes')?'Please check in privately before continuing. The athlete can share only what they are comfortable sharing.':'';
+    });
+    listen('session-length','change', () => {
     sessionMinutes = Number($('session-length').value);
     sessionStages = defaultStages(sessionMinutes);
     resetSessionClock();
@@ -2356,7 +2391,8 @@ function bindSessionClock() {
         workout_title:liveSessionPlan?.title||'GRIT Training Session',grateful_for:String(data.get('grateful_for')||'').trim(),
         proud_of:String(data.get('proud_of')||'').trim()}).select('id').single());
       liveSessionReflectionId=record.id;
-      $('session-open-status').textContent='Opening check-in saved. The session is ready.';
+      const checkin=['safe_status','supported_status','believed_status','loved_status'].some(name=>data.get(name)!=='yes');
+      $('session-open-status').textContent=checkin?'Opening check-in saved. Please check in privately before continuing.':'Opening check-in saved. The session is ready.';
     }
     if (!left(sessionTime)) resetSessionClock();
     sessionTime.ends_at = new Date(Date.now()+sessionTime.seconds*1000).toISOString();
@@ -2382,9 +2418,25 @@ function bindSessionClock() {
       {label:'Get better',sets:Number(data.better_sets),reps:data.better_reps.trim()},
       {label:'Be gritty',sets:Number(data.gritty_sets),reps:data.gritty_reps.trim()},
     ];
+    const photoFile=data.homework_photo;
+    const hasPhoto=photoFile instanceof File&&photoFile.size>0;
+    if(hasPhoto&&data.homework_photo_consent!=='on')throw new Error('Get the athlete’s okay before saving their celebration photo.');
+    if(hasPhoto&&(!photoFile.type.startsWith('image/')||photoFile.size>25*1024*1024))throw new Error('Choose an image under 25 MB for the optional homework photo.');
+    let photoPath=null;
+    if(hasPhoto){
+      const photo=await cleanProfilePhoto(photoFile);
+      if(photo.size>5*1024*1024)throw new Error('This photo is still larger than 5 MB after preparation. Choose a smaller photo.');
+      photoPath=`${athleteId}/${liveSessionReflectionId}.jpg`;
+      await get(db.storage.from('grit-session-photos').upload(photoPath,photo,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'}));
+    }
+    for(const level of levels)level.chosen=level.label===data.homework_choice;
     const saved=await get(db.from('grit_session_reflections').update({be_bold_movement:data.be_bold_movement,
       learned:data.learned.trim(),takeaway:data.takeaway.trim(),homework_movement:data.homework_movement,
-      homework_levels:levels,homework_due_on:data.homework_due_on,status:'complete',completed_at:new Date().toISOString()})
+      homework_levels:levels,homework_due_on:data.homework_due_on,homework_choice:data.homework_choice,
+      homework_agreed:data.homework_agreed==='on',homework_agreed_at:data.homework_agreed==='on'?new Date().toISOString():null,
+      self_effort:Number(data.self_effort),self_resilience:Number(data.self_resilience),self_willingness:Number(data.self_willingness),
+      coach_feedback:String(data.coach_feedback||'').trim()||null,homework_photo_path:photoPath,
+      status:'complete',completed_at:new Date().toISOString()})
       .eq('id',liveSessionReflectionId).eq('athlete_id',athleteId).select('id').single());
     $('session-close-status').textContent='Saved. The athlete’s homework is now on their home and profile.';
     form.querySelectorAll('input,select,textarea,button[type=submit]').forEach(input=>{input.disabled=true;});
@@ -2393,9 +2445,11 @@ function bindSessionClock() {
       `Be Bold · ${data.be_bold_movement}`,
       'What did you learn?',
       'What understanding are you leaving with, and how are you better because of it?',
+      `Self-check · Effort ${data.self_effort} · Resilience ${data.self_resilience} · Willingness ${data.self_willingness}`,
+      `Homework agreed · ${data.homework_choice}`,
     ],levels.map(level=>({...level,movement:data.homework_movement})));
     await loadSessionHomework(athleteId,$('roster-homework-assignment'),false);
-    announce('Session reflection and one movement at three effort levels saved to the athlete’s home.');
+    announce(`Session reflection saved. The athlete chose ${data.homework_choice}${hasPhoto?' and added a celebration photo':''}.`);
     liveSessionReflectionId='';
   });
 }
@@ -2407,8 +2461,10 @@ function revealSessionWrapup(){
       'Be Bold · What movement represents you and brings your energy up?',
       'What did you learn?',
       'What understanding are you leaving with, and how are you better because of it?',
+      'Rate your Effort, Resilience and Willingness from 1–5.',
+      'Choose a homework level, then say: “I understand my homework and agree.”',
     ]);
-    announce('Session complete. Capture the Be Bold movement, learning and homework.');
+    announce('Session complete. Set homework, make room for the athlete’s choice, and finish the check-in.');
   }
 }
 function bindSession() {
@@ -2459,6 +2515,10 @@ function bindSession() {
     finally { button.disabled = false; }
   });
   let recordId;
+  let scoringRequestSequence=0;
+  let lastVoiceCueText='';
+  let lastVoiceCueAt=0;
+  let lastVoiceCueRequest=0;
   let scoreMoment='';
   let lastNegativeDimension='';
   const scoreBox = $('grit-scores');
@@ -2513,6 +2573,7 @@ function bindSession() {
     }
     try {
       const request = new Speech();
+      const requestId=++scoringRequestSequence;
       scoringRecognition = request;
       scoringActive = true;
       request.lang = 'en-US';
@@ -2527,7 +2588,7 @@ function bindSession() {
         for (let i = event.resultIndex; i < event.results.length; i++) {
           if (event.results[i].isFinal) heard.push(event.results[i][0].transcript.trim());
         }
-        for (const transcript of heard) applyVoiceScoreCue(transcript);
+        for (const transcript of heard) applyVoiceScoreCue(transcript,requestId);
       };
       request.onerror = event => {
         if (!scoringActive || scoringRecognition !== request) return;
@@ -2551,14 +2612,45 @@ function bindSession() {
       voiceStatus.textContent = 'Could not start speech recognition. Check microphone permissions and try again.';
     }
   };
-  const applyVoiceScoreCue = transcript => {
+  const applyVoiceScoreCue = (transcript,requestId) => {
     let remaining = transcript.toLowerCase().replace(/[’]/g,"'");
-    const letsGoCount = [...remaining.matchAll(/\blet'?s\s+go\b/g)].length;
+    const normalized=remaining.replace(/\s+/g,' ').trim();
+    const now=Date.now();
+    if(requestId!==lastVoiceCueRequest&&normalized===lastVoiceCueText&&now-lastVoiceCueAt<1400)return;
+    lastVoiceCueText=normalized;lastVoiceCueAt=now;lastVoiceCueRequest=requestId;
     const messages = [];
-    if (letsGoCount) {
-      changeScore('effort', letsGoCount, '“Let’s go” heard · +' + letsGoCount + ' Effort point' + (letsGoCount === 1 ? '' : 's') + '.');
-      messages.push('“Let’s go” +' + letsGoCount + ' Effort');
-      remaining = remaining.replace(/\blet'?s\s+go\b/g,' ');
+    let automaticText=remaining
+      .replace(/\b(?:effort|attitude|resilience|grit)\s+(?:up|down)\b/g,' ')
+      .replace(/\blevel\s+(?:up|down)(?:\s+(?:effort|attitude|resilience))?\b/g,' ');
+    const positivePatterns=[
+      /\blet'?s\s+go\b/g,/\b(?:good|great|nice|excellent|awesome)\s+job\b/g,
+      /\b(?:good|great|excellent|nice)\s+(?:work|rep)\b/g,/\bwell\s+done\b/g,/\bway\s+to\s+go\b/g,
+      /\bkeep\s+(?:going|it\s+up)\b/g,/\byou(?:'ve|\s+have)\s+got\s+this\b/g,
+      /\byou\s+(?:got|can do)\s+(?:it|this)\b/g,/\byou'?re\s+doing\s+great\b/g,
+      /\bproud\s+of\s+you\b/g,/\bthat'?s\s+it\b/g,/\bthere\s+you\s+go\b/g,
+    ];
+    const countMatches=(text,patterns)=>patterns.reduce((total,pattern)=>total+[...text.matchAll(pattern)].length,0);
+    const encouragementCount=countMatches(automaticText,positivePatterns);
+    if(encouragementCount){
+      changeScore('attitude',encouragementCount,'Encouragement heard · +'+encouragementCount+' Attitude point'+(encouragementCount===1?'':'s')+'.');
+      messages.push('encouragement +'+encouragementCount+' Attitude');
+    }
+    const safetyLanguage=/\b(?:pain|hurt|hurting|injury|injured|sore|break|rest|dizzy|sick|unsafe|stop|need\s+to\s+sit|sit\s+down)\b/.test(automaticText);
+    const negativePatterns=[
+      /\b(?:i\s+)?(?:can't|cannot)(?!\s+wait\b)(?:\s+(?:do|finish|continue|keep\s+going|handle|move|try|this|it|that))?\b/g,
+      /\b(?:i\s+)?(?:won't|will\s+not)(?:\s+(?:do|finish|continue|try|this|it|that))?\b/g,
+      /\bi\s+don't\s+want\s+to\b/g,/\bthis\s+sucks\b/g,/\bi\s+hate\s+(?:this|it)\b/g,
+      /\bi\s+give\s+up\b/g,/\bi'?m\s+done\b/g,/\bthis\s+is\s+impossible\b/g,
+    ];
+    const negativeCount=safetyLanguage?0:countMatches(automaticText,negativePatterns);
+    if(negativeCount){
+      changeScore('resilience',-5*negativeCount,'Self-defeating language heard · −'+(5*negativeCount)+' Resilience. Safety and pain disclosures are not docked.');
+      messages.push('negative statement −'+(5*negativeCount)+' Resilience');
+    }
+    const gritCount=countMatches(automaticText,[/\bresilient\b/g,/\bgritty\b/g,/\bgrit\b/g]);
+    if(gritCount){
+      changeScore('resilience',5*gritCount,'Resilience recognized · +'+(5*gritCount)+' Resilience.');
+      messages.push('resilient/gritty/grit +'+(5*gritCount)+' Resilience');
     }
     const categoryCue = remaining.match(/\b(effort|attitude|resilience|grit)\s+(up|down)\b|\blevel\s+(up|down)(?:\s+(effort|attitude|resilience))?\b/);
     if (categoryCue) {
@@ -2578,6 +2670,23 @@ function bindSession() {
         changeScore('effort',delta,(delta > 0 ? '+' : '−')+Math.abs(delta)+' Effort point'+(amount === 1 ? '' : 's')+'.');
         messages.push((delta > 0 ? '+' : '−')+amount+' Effort');
       }
+    }
+    const closeForm=$('session-close-form');
+    if(closeForm&&!$('session-wrapup')?.hidden){
+      const numberWord={one:1,two:2,three:3,four:4,five:5};
+      const ratingPattern=/\b(effort|resilience|willingness)\s*(?:(?:is|at|a|of|score(?:\s+is)?)\s*)?(one|two|three|four|five|[1-5])\b/g;
+      let ratingMatch;const captured=[];
+      while((ratingMatch=ratingPattern.exec(remaining))){
+        const value=numberWord[ratingMatch[2]]||Number(ratingMatch[2]);
+        const select=closeForm.elements['self_'+ratingMatch[1]];
+        if(select&&value>=1&&value<=5){select.value=String(value);captured.push(ratingMatch[1]+' '+value);}
+      }
+      const tier=remaining.match(/\b(?:i\s+(?:choose|chose|pick|picked|will\s+do|am\s+doing)|my\s+choice\s+is)\s+(have\s+fun|get\s+better|be\s+gritty)\b/);
+      if(tier){const label=tier[1].replace(/\b\w/g,letter=>letter.toUpperCase());closeForm.elements.homework_choice.value=label;captured.push('homework '+label);}
+      if(/\bi\s+(?:understand(?:\s+the)?\s+homework\s+and\s+agree|agree\s+(?:to\s+)?(?:the\s+)?homework)\b/.test(remaining)){
+        closeForm.elements.homework_agreed.checked=true;captured.push('homework agreement');
+      }
+      if(captured.length)voiceStatus.textContent='Closeout captured by voice · '+captured.join(' · ')+'. Review answers and save.';
     }
     if (messages.length) voiceStatus.textContent = transcript + ' · ' + messages.join(' · ');
   };
@@ -2614,7 +2723,7 @@ function bindSession() {
     $('session-open-form')?.querySelectorAll('input,select,textarea,button').forEach(input=>input.disabled=false);
     $('session-close-form')?.querySelectorAll('input,select,textarea,button').forEach(input=>{input.disabled=false;delete input.dataset.locked;});
     if($('session-wrapup'))$('session-wrapup').hidden=true;
-    if($('session-open-status'))$('session-open-status').textContent='Choose an athlete to review the exact workout, then capture these two opening thoughts.';
+    if($('session-open-status'))$('session-open-status').textContent='Choose an athlete, review the exact workout, and complete the opening check-in.';
     if($('session-close-status'))$('session-close-status').textContent='';
     resetSessionClock();paintSessionClock();
     selected = $('score-athlete').value;
