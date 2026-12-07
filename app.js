@@ -154,7 +154,7 @@ async function cleanProfilePhoto(file) {
 }
 
 function athleteHomeMarkup(profile, previewMode = false) {
-  const selfBuildLink = previewMode && !user ? '#athlete-preview' : '#program';
+  const selfBuildLink = previewMode ? '#athlete-preview' : '#program';
   const selector = previewMode && isCoach() ? `<label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>
     `<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>` : '';
   return `<section class="athlete-home-hero">
@@ -196,7 +196,7 @@ function athleteHomeMarkup(profile, previewMode = false) {
   <section class="athlete-home-card athlete-training-card"><div class="row"><div><div class="eyebrow">YOUR TRAINING</div><h2>What you’re working on</h2></div><a href="#portal">Full week →</a></div>
     <div id="athlete-home-training"><p>${previewMode?'Your coach-assigned workout will appear here.':'Loading assigned training…'}</p></div></section>
   <section class="athlete-home-links" aria-label="Athlete resources">
-    <a class="athlete-home-card" href="${selfBuildLink}"><span class="eyebrow">BUILD YOUR OWN TRAINING</span><strong>Choose four movements from the exercise vault <span>→</span></strong></a>
+    <a class="athlete-home-card" href="${selfBuildLink}"><span class="eyebrow">TRAIN WITH A PLAN</span><strong>Request a workout or program <span>→</span></strong></a>
     <a class="athlete-home-card" href="#portal"><span class="eyebrow">YOUR PROGRESS</span><strong>Training, results and shared notes <span>→</span></strong></a>
     <a class="athlete-home-card" href="#anatomy"><span class="eyebrow">PERFORMANCE ANATOMY</span><strong>Understand how you move <span>→</span></strong></a>
     <a class="athlete-home-card" href="#library"><span class="eyebrow">EXERCISE VAULT</span><strong>Explore the movements <span>→</span></strong></a>
@@ -212,8 +212,8 @@ function home() {
       <blockquote class="hero-motto">“To give anything less than your best is to sacrifice the gift.”</blockquote>
       <figcaption>Steve Prefontaine</figcaption>
     </figure>
-    <div class="actions">${user ? '<a class="button" href="#session">Open session floor</a>' :
-      '<button id="home-login">Sign in to GRIT</button>'}<a class="button secondary" href="#program">Build a workout →</a></div>
+    <div class="actions">${isCoach() ? '<a class="button" href="#session">Open session floor</a><a class="button secondary" href="#program">Coach workout studio →</a>' :
+      user ? '<a class="button" href="#portal">Request training →</a>' : '<button id="home-login">Sign in to GRIT</button>'}</div>
   </section>
   ${isCoach() ? `<section class="panel coach-today"><div class="row"><div><div class="eyebrow">COACH OVERVIEW</div><h2>Today’s GRIT sessions</h2><p id="today-session-count" role="status">Loading today’s schedule…</p></div>
       <div class="actions"><a class="button secondary" href="#athlete-preview">Preview athlete home</a><a class="button secondary" href="#session">Open session floor</a></div></div>
@@ -221,6 +221,7 @@ function home() {
       <details class="coach-week"><summary><span>GRIT this week</span><span id="week-session-count">Loading schedule…</span></summary>
         <div id="week-sessions" class="week-session-days" aria-live="polite"><p>Loading this week’s sessions…</p></div>
       </details></section>
+      <section class="panel coach-program-requests"><div class="eyebrow">COACH WORKFLOW</div><h2>Training requests</h2><div id="coach-program-request-list">Loading requests…</div></section>
       <section class="panel coach-grit-card-review"><div class="eyebrow">COMMUNITY · COACH REVIEW</div><h2>GRIT Cards to review</h2>
         <p>Messages stay private until you approve them for the selected teammate.</p>
         <div id="coach-grit-card-list">Loading submitted cards…</div></section>` : ''}
@@ -337,7 +338,7 @@ async function loadCoachTodaySessions() {
 }
 function bindHome() {
   listen('home-login','click',()=>openCoachPin());
-  if (isCoach()) void loadCoachGritCards();
+  if (isCoach()) { void loadCoachGritCards(); void loadCoachProgramRequests(); }
   if (isAthlete()) { void bindAthleteHome(profiles[0]); return; }
   const handleSessionAction = event => {
     const button=event.target.closest('[data-daily-session],[data-week-workout],[data-week-note]');
@@ -441,44 +442,44 @@ const planRows = (items, allowTimer = false) => {
     ${allowTimer && Array.isArray(item.exercises) && item.exercises.length ? `<button type="button" data-open-assigned="${index}">Open fullscreen workout</button>` : ''}
     ${allowTimer && Array.isArray(item.exercises) && item.exercises.some(ex=>ex.minutes) ? `<button class="secondary" type="button" data-load-assigned="${index}">Load session timer</button>` : ''}</details>`).join('');
 };
-const athleteExerciseGroups = {
-  stretch: ['Dynamic Stretch'],
-  core: ['Core', 'Core and stability'],
-  main_lift: ['Main Lift', 'Upper-body strength', 'Single-leg strength', 'Rotational power'],
-  movement: ['Agility', 'Speed and agility', 'Sport-specific athleticism'],
+const programRequestTypes = {
+  workout:'Workout request',
+  offseason:'Off-season program · 4–8 weeks',
+  inseason:'In-season program',
+  injury_prevention:'Injury-prevention focus',
+  sport_specific:'Sport-specific program',
 };
-const athleteExerciseOptions = slot => {
-  const allowed = athleteExerciseGroups[slot];
-  const choices = [...new Map(exercises.filter(item => allowed.includes(item.vaultCategory) || allowed.includes(item.category))
-    .map(item => [item.name.toLowerCase(), item])).values()].sort((a,b)=>a.name.localeCompare(b.name));
-  return `<option value="">Choose a movement</option>${choices.map(item=>`<option value="${escape(item.name)}">${escape(item.name)}${item.reviewRequired?' · coach demonstration first':''}</option>`).join('')}`;
-};
-function athleteTraining() {
-  const profile = profiles[0];
-  if (!profile) return `<section class="feature-heading"><div class="eyebrow">YOUR TRAINING</div>${heading('Build your workout','Your athlete profile is not available yet.')}</section>`;
-  return `<section class="feature-heading athlete-training-heading"><div class="eyebrow">YOUR TRAINING · ${escape(profile.display_name)}</div>
-    ${heading('Build your own workout','Choose one movement for each part of the session. Open any exercise to read how to do it.')}</section>
-    <section class="athlete-training-note"><strong>Your coach’s assigned workout stays your priority.</strong><p>This saves a separate personal draft; it does not replace or change your assigned plan. Keep loads and effort within what your coach has taught you.</p></section>
-    <section class="athlete-self-builder"><form id="athlete-self-workout-form" class="athlete-self-workout-form">
-      <label>Workout date<input name="scheduled_on" type="date" value="${today()}" required></label>
-      <label>Workout name<input name="title" maxlength="120" value="My GRIT workout" required></label>
-      ${[['stretch','Stretch'],['core','Core'],['main_lift','Main lift'],['movement','Movement']].map(([key,label])=>`<label>${label}<select name="${key}" required>${athleteExerciseOptions(key)}</select></label>`).join('')}
-      <p class="athlete-self-help">Each selected movement includes a step-by-step guide. If a movement says “coach demonstration first,” ask your coach to show you that GRIT variation before trying it.</p>
-      <button type="submit">Save my workout draft</button>
-    </form></section>
-    <section class="athlete-self-saved"><div class="row"><div><div class="eyebrow">YOUR OWN DRAFTS</div><h2>Workouts you built</h2></div></div><div id="athlete-self-workouts" aria-live="polite"><p>Loading your saved workouts…</p></div></section>`;
+function trainingProgramCards() {
+  return `<section class="training-program-preview" aria-label="Program options coming soon">
+    <div class="eyebrow">PROGRAM PATHWAYS · COMING SOON</div>
+    <div class="training-program-grid">${[
+      ['4–8 week off-season','Build a progressive foundation between seasons.'],
+      ['In-season','Support sport participation, workload and recovery.'],
+      ['Injury prevention','Build capacity for the demands of your sport.'],
+      ['Sport-specific','Develop qualities for your sport and position.'],
+    ].map(([title,description])=>`<article class="training-program-card"><span class="eyebrow">COMING SOON</span><h3>${title}</h3><p>${description}</p></article>`).join('')}</div>
+  </section>`;
 }
-async function loadAthleteDrafts(target, athleteId) {
-  if (!target || !athleteId || !isAthlete()) return;
-  target.dataset.athlete=athleteId;
-  target.innerHTML='<p>Loading your saved workouts…</p>';
-  try {
-    const rows=await get(db.from('grit_athlete_workout_drafts').select('id,scheduled_on,title,exercises,created_at')
-      .eq('athlete_id',athleteId).order('scheduled_on',{ascending:false}).limit(50));
-    if (!target.isConnected || target.dataset.athlete!==athleteId) return;
-    target.innerHTML=rows.length ? rows.map(item=>`<details class="athlete-self-saved-card"><summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>
-      ${exerciseRows(Array.isArray(item.exercises)?item.exercises:[])}<button class="secondary" type="button" data-delete-athlete-draft="${escape(item.id)}">Delete my draft</button></details>`).join('') : '<p>You have not saved a workout draft yet.</p>';
-  } catch(error) { if(target.isConnected&&target.dataset.athlete===athleteId) target.textContent='Saved drafts could not be loaded. '+explain(error); }
+function trainingRequestPanel() {
+  const canRequest=Boolean(user&&!isCoach()&&profiles.length);
+  const athleteField=canRequest&&profiles.length>1
+    ? `<label>Athlete<select name="athlete_id" required>${profiles.map((item,index)=>`<option value="${escape(item.id)}" ${index===0?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>`
+    : canRequest ? `<input type="hidden" name="athlete_id" value="${escape(profiles[0].id)}">` : '';
+  return `<section class="panel program-request-panel"><div class="eyebrow">COACH-LED TRAINING</div><h2>Request a workout or program</h2>
+    <p>Send a request to your GRIT coach. Your coach will build and assign training that fits your season, goals and current workload.</p>
+    ${canRequest?`<form id="training-request-form" class="program-fields">
+      ${athleteField}
+      <label>What would you like to request?<select name="request_type" required>${Object.entries(programRequestTypes).map(([key,label])=>`<option value="${key}">${escape(label)}</option>`).join('')}</select></label>
+      <label>What should your coach know?<textarea name="request_notes" maxlength="1000" placeholder="Share your goal, sport or timing. Avoid detailed medical information; tell your coach directly about pain or an injury."></textarea></label>
+      <button type="submit">Send request to my coach</button><p id="training-request-status" class="field-help" role="status">Your coach will review this request.</p>
+    </form><div id="training-request-history" class="training-request-history" aria-live="polite"></div>`
+    : `<div class="request-signin-note">${user?'Your athlete profile is not linked yet. Ask your coach to set up access.':'Sign in with your athlete or family link to send a request.'}</div>`}
+  </section>`;
+}
+function athleteTraining() {
+  return `<section class="feature-heading athlete-training-heading"><div class="eyebrow">YOUR TRAINING</div>
+    ${heading('Request training','Your coach creates and assigns every workout and program.')}</section>
+    ${trainingProgramCards()}${trainingRequestPanel()}`;
 }
 async function loadCoachAthleteDrafts(target, athleteId) {
   if (!target || !athleteId || !isCoach() || !coached().some(item=>item.id===athleteId)) return;
@@ -491,48 +492,88 @@ async function loadCoachAthleteDrafts(target, athleteId) {
     target.innerHTML=rows.length?rows.map(item=>`<details class="athlete-self-saved-card"><summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>${exerciseRows(Array.isArray(item.exercises)?item.exercises:[])}</details>`).join(''):'<p>No personal workout drafts yet.</p>';
   } catch(error) { if(target.isConnected&&target.dataset.athlete===athleteId) target.textContent='Athlete-built drafts could not be loaded. '+explain(error); }
 }
-function bindAthleteTraining() {
-  const profile=profiles[0];
-  if (!isAthlete() || !profile?.id) return;
-  const target=$('athlete-self-workouts');
-  void loadAthleteDrafts(target,profile.id);
-  formAction('athlete-self-workout-form',async(data,form)=>{
-    if (!isAthlete() || profiles[0]?.id!==profile.id) throw new Error('Your athlete account is not available. Sign in again.');
-    const sections=[['stretch','Stretch'],['core','Core'],['main_lift','Main lift'],['movement','Movement']];
-    const selectedItems=sections.map(([key,section])=>{
-      const item=exercises.find(candidate=>candidate.name===data[key] &&
-        (athleteExerciseGroups[key].includes(candidate.vaultCategory)||athleteExerciseGroups[key].includes(candidate.category)));
-      if (!item) throw new Error('Choose one movement for '+section.toLowerCase()+'.');
-      const dose=section==='Stretch'?'20–30 seconds':section==='Movement'?'3 controlled reps or short passes':'8 controlled reps';
-      return {name:item.name,section,sets:2,reps:dose,rest:section==='Movement'?75:45,
-        cue:item.cue||'',category:item.category,vaultCategory:item.vaultCategory||'',equipment:item.equipment||'',
-        reviewRequired:Boolean(item.reviewRequired),anatomy:item.reviewRequired?'':item.anatomy||''};
-    });
-    if (data.scheduled_on < today()) throw new Error('Choose today or a future date.');
-    await get(db.from('grit_athlete_workout_drafts').insert({athlete_id:profile.id,scheduled_on:data.scheduled_on,
-      title:data.title.trim(),exercises:selectedItems}).select('id').single());
-    if(form.isConnected) { form.reset(); form.elements.scheduled_on.value=today(); form.elements.title.value='My GRIT workout'; }
-    await loadAthleteDrafts(target,profile.id);
-    announce('Your four-part workout draft is saved. Your assigned coach workout is unchanged.');
-  });
-  listen('athlete-self-workouts','click',async event=>{
-    const button=event.target.closest('[data-delete-athlete-draft]');
-    if(!button || !isAthlete()) return;
-    button.disabled=true;
-    try {
-      await get(db.from('grit_athlete_workout_drafts').delete().eq('id',button.dataset.deleteAthleteDraft).eq('athlete_id',profile.id));
-      await loadAthleteDrafts(target,profile.id); announce('Your workout draft was deleted.');
-    } catch(error) { button.disabled=false; announce(explain(error)); }
-  });
+async function loadOwnTrainingRequests() {
+  const target=$('training-request-history');
+  if(!target||!user||isCoach())return;
+  const account=user.id;
+  target.textContent='Loading your requests…';
+  try {
+    const rows=await get(db.from('grit_program_requests').select('id,athlete_id,request_type,request_notes,status,coach_response,submitted_at')
+      .eq('submitted_by',account).order('submitted_at',{ascending:false}).limit(10));
+    if(!target.isConnected||user?.id!==account)return;
+    const names=new Map(profiles.map(profile=>[profile.id,profile.display_name]));
+    target.innerHTML=rows.length?`<h3>Your requests</h3><ul class="request-history-list">${rows.map(row=>`<li>
+      <div class="row"><strong>${escape(programRequestTypes[row.request_type]||'Training request')}</strong><span class="request-status">${escape(row.status.replace('_',' '))}</span></div>
+      ${profiles.length>1?`<small>${escape(names.get(row.athlete_id)||'Athlete')}</small>`:''}
+      ${row.request_notes?`<p>${escape(row.request_notes)}</p>`:''}${row.coach_response?`<p><strong>Coach:</strong> ${escape(row.coach_response)}</p>`:''}</li>`).join('')}</ul>`:'<p>You have not sent a training request yet.</p>';
+  } catch(error) { if(target.isConnected&&user?.id===account)target.textContent='Training requests are unavailable. '+explain(error); }
+}
+function bindTrainingRequests() {
+  if(!user||isCoach()||!profiles.length)return;
+  void loadOwnTrainingRequests();
+  formAction('training-request-form',async(data,form)=>{
+    if(!user||isCoach())throw new Error('Sign in with your athlete or family link to request training.');
+    const athleteId=String(data.athlete_id||profiles[0]?.id||'');
+    if(!profiles.some(profile=>profile.id===athleteId))throw new Error('Choose an athlete linked to your account.');
+    if(!Object.hasOwn(programRequestTypes,data.request_type))throw new Error('Choose a request type.');
+    const requestor=user.id, role=isAthlete()?'athlete':'family';
+    await get(db.from('grit_program_requests').insert({athlete_id:athleteId,submitted_by:requestor,submitted_by_role:role,
+      request_type:data.request_type,request_notes:String(data.request_notes||'').trim()||null}).select('id').single());
+    if(!form.isConnected||user?.id!==requestor)return;
+    form.reset();
+    const athleteSelect=form.elements.athlete_id;
+    if(athleteSelect)athleteSelect.value=athleteId;
+    const status=$('training-request-status');if(status)status.textContent='Request sent. Your coach can now review it.';
+    await loadOwnTrainingRequests();
+  },message=>{const status=$('training-request-status');if(status)status.textContent=message;});
+}
+async function loadCoachProgramRequests() {
+  const target=$('coach-program-request-list');
+  if(!target||!isCoach())return;
+  const coach=user?.id;
+  target.textContent='Loading training requests…';
+  try {
+    const rows=await get(db.from('grit_program_requests').select('id,athlete_id,submitted_by_role,request_type,request_notes,status,coach_response,submitted_at')
+      .in('status',['pending','in_progress']).order('submitted_at').limit(50));
+    if(!target.isConnected||coach!==user?.id||!isCoach())return;
+    const athletesById=new Map(coached().map(profile=>[profile.id,profile]));
+    const visible=rows.filter(row=>athletesById.has(row.athlete_id));
+    target.innerHTML=visible.length?visible.map(row=>{
+      const athlete=athletesById.get(row.athlete_id);
+      return `<article class="program-request-review" data-program-request="${escape(row.id)}">
+        <div class="eyebrow">${escape(athlete.display_name)} · ${escape(row.submitted_by_role)} · ${escape(fmt(row.submitted_at))}</div>
+        <h3>${escape(programRequestTypes[row.request_type]||'Training request')}</h3>
+        ${row.request_notes?`<p>${escape(row.request_notes)}</p>`:'<p>No extra notes.</p>'}
+        ${row.coach_response?`<p><strong>Your note:</strong> ${escape(row.coach_response)}</p>`:''}
+        <label>Reply or next step<textarea data-request-response maxlength="600" placeholder="Optional note for the athlete or family">${escape(row.coach_response||'')}</textarea></label>
+        <div class="actions"><button type="button" data-request-action="in_progress" data-id="${escape(row.id)}" data-athlete="${escape(row.athlete_id)}">Mark in progress</button>
+        <button type="button" class="secondary" data-request-action="complete" data-id="${escape(row.id)}">Complete request</button>
+        <button type="button" class="secondary" data-request-athlete="${escape(row.athlete_id)}">Open profile</button></div></article>`;
+    }).join(''):'<p>No open training requests.</p>';
+    target.onclick=async event=>{
+      const open=event.target.closest('[data-request-athlete]');
+      if(open){selected=open.dataset.requestAthlete;location.hash='#roster';return;}
+      const button=event.target.closest('[data-request-action]');
+      if(!button||!isCoach()||coach!==user?.id)return;
+      const card=button.closest('[data-program-request]'), response=card?.querySelector('[data-request-response]')?.value.trim()||'';
+      button.disabled=true;
+      try {
+        await get(db.from('grit_program_requests').update({status:button.dataset.requestAction,coach_response:response||null,reviewed_at:new Date().toISOString()})
+          .eq('id',button.dataset.id).select('id').single());
+        announce(button.dataset.requestAction==='complete'?'Training request marked complete.':'Training request marked in progress.');
+        await loadCoachProgramRequests();
+      } catch(error) {button.disabled=false;announce(explain(error));}
+    };
+  } catch(error) { if(target.isConnected&&coach===user?.id)target.textContent='Training requests could not be loaded. '+explain(error); }
 }
 function program() {
-  if (isAthlete()) return athleteTraining();
+  if (!isCoach()) return athleteTraining();
   return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('GRIT Training', 'Build today’s workout or a 2–6 week plan.')}</section>
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
   <section class="training-paths" aria-label="Choose a training task">
     <button type="button" class="training-path" data-training-path="homework"><span class="eyebrow">01 · NEXT WEEK</span><strong>Assign two workout outlines</strong><small>The athlete picks one and studies its main lift or an unfamiliar movement.</small></button>
-    <button type="button" class="training-path" data-training-path="custom"><span class="eyebrow">02 · FROM THE VAULT</span><strong>Build from scratch</strong><small>Start with an empty draft, then add movements and anatomy links.</small></button>
+    <button type="button" class="training-path" data-training-path="custom"><span class="eyebrow">02 · FROM THE VAULT</span><strong>Build from the exercise vault</strong><small>Choose one movement for stretch, core, main lift and athletic movement.</small></button>
     <button type="button" class="training-path" data-training-path="generate"><span class="eyebrow">03 · PROGRAMMING</span><strong>Generate today or 2–6 weeks</strong><small>Use the individualized workout and training plan builder.</small></button>
   </section>
   <section class="panel training-path-panel" id="homework-builder" hidden><div class="eyebrow">NEXT WEEK’S HOMEWORK</div><h2>Two workouts to choose from</h2>
@@ -738,7 +779,7 @@ function anatomyView() {
     <h1 class="page-title">Performance <em>anatomy</em></h1>
     <p class="anatomy-lead">Understanding how you move is your next best step.</p>
     <p class="anatomy-intro">Explore the muscle groups that support each movement. Learn what each muscle does, how to engage and strengthen it, what weakness may change in the body or in play, and ways to reduce injury risk. This is a learning guide, not a diagnosis.</p>
-    <a href="#program">Build a workout →</a>
+    <a href="#program">${isCoach()?'Open coach workout studio →':'Request a workout or program →'}</a>
   </section>
   <section class="panel movement-panel" aria-label="Sport anatomy">
     <div class="movement-panel-heading"><div><div class="eyebrow">EXPLORE BY SPORT</div><h2>Choose a sport and focus</h2></div></div>
@@ -806,6 +847,7 @@ function portal() {
     <section class="panel"><h2>GRIT progress</h2><div id="portal-scores"></div></section>
     <section class="panel"><h2>Shared progress notes</h2><div id="portal-family-notes"></div></section>
     <section class="panel family-payment-panel"><h2>Payments</h2><div id="portal-invoices"></div><div id="portal-payment-links"></div></section></div>
+    ${!isCoach()?`${trainingProgramCards()}${trainingRequestPanel()}`:''}
     ${isCoach() ? `<section class="panel"><div class="eyebrow">FAMILY PAYMENTS</div><h2>Payment QR image</h2><p>Upload the original QR image. It will appear for linked family accounts beside published invoices.</p>
       <form id="coach-payment-form"><label>Choose the PayPal QR image<input name="qr_image" type="file" accept="image/jpeg,image/png,image/webp"></label>
       <div class="coach-payment-preview"><img id="coach-payment-qr-preview" alt="Current family payment QR" hidden><span id="coach-payment-qr-placeholder">No QR image uploaded</span></div>
@@ -1761,7 +1803,7 @@ function validPlan() {
       step.sets <= 10 && Number.isInteger(step.rest) && step.rest >= 0 && step.rest <= 600));
 }
 function bindProgram() {
-  if (isAthlete()) { bindAthleteTraining(); return; }
+  if (!isCoach()) { bindTrainingRequests(); return; }
   for(const button of document.querySelectorAll('[data-training-path]')) button.addEventListener('click',()=>{
     $('homework-builder').hidden=button.dataset.trainingPath!=='homework';
     $('custom-builder').hidden=button.dataset.trainingPath!=='custom';
@@ -2815,6 +2857,7 @@ function bindLab() {
 function bindPortal() {
   bindShare();
   bindCoachPayments();
+  bindTrainingRequests();
   if (profiles.length === 1) $('portal-athlete').value = profiles[0].id;
   if (isAthlete()) {
     formAction('athlete-photo-form', async(data,form) => {
@@ -2913,7 +2956,7 @@ function render() {
     : page==='athlete-preview'&&!user
       ? [['Athlete home preview','#athlete-preview'],['Exercise library','#library'],['Anatomy','#anatomy']]
     : isAthlete()||page==='athlete-preview'
-      ? [['Home','#home'],['Build a workout','#program'],['My progress','#portal'],['Exercise library','#library'],['Anatomy','#anatomy']]
+      ? [['Home','#home'],['Request training','#program'],['My progress','#portal'],['Exercise library','#library'],['Anatomy','#anatomy']]
       : user ? [['Family portal','#portal'],['Anatomy','#anatomy']]
         : [['Home','#home'],['Exercise library','#library'],['Anatomy','#anatomy']];
   navLinks.innerHTML=linkRows.map(([label,href])=>`<a href="${href}">${label}</a>`).join('');
@@ -3263,6 +3306,11 @@ function openVoiceAthlete(destination) {
   announce('Opening '+destination.athlete.display_name+'’s '+(destination.route==='session'?'training session':'athlete profile')+'.');
 }
 function routeVoiceWorkout(transcript) {
+  if (!isCoach()) {
+    announce('Workout creation is coach-led. Open Request training to send your coach a request.');
+    if (route() !== 'program') location.hash = '#program';
+    return;
+  }
   clearTimeout(commandWorkoutTimer);
   commandWorkoutBuffer='';
   pendingVoiceWorkoutText=transcript;

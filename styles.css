@@ -638,6 +638,18 @@ body::after {
 .training-path small { color:var(--muted); font-size:.92rem; }
 .training-path-panel { margin:0 0 16px; border:1px solid #ffffff26; background:linear-gradient(145deg,#171a20ee,#11141aed); }
 .training-path-panel h2 { margin:6px 0 8px; font:800 clamp(1.7rem,3vw,2.35rem)/1 var(--athletic); }
+.training-program-preview { margin:18px 0; }
+.training-program-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:10px; }
+.training-program-card { min-height:118px; padding:15px; border-top:2px solid var(--orange); background:#14171bdc; }
+.training-program-card h3 { margin:8px 0 5px; font:750 1.35rem/1 var(--athletic); }
+.training-program-card p,.program-request-panel>p { font-size:.94rem; }
+.program-request-panel { margin:16px 0; }
+.training-request-history { margin-top:18px; }
+.request-history-list { display:grid; gap:8px; padding:0; list-style:none; }
+.request-history-list li,.program-request-review { padding:14px 0; border-top:1px solid var(--line); }
+.program-request-review h3 { margin:6px 0; }
+.program-request-review textarea { width:100%; min-height:76px; }
+.request-status { color:var(--orange); text-transform:capitalize; }
 .training-generator-disclosure { max-width:1120px; margin:0 auto 18px; border:1px solid #ffffff26; border-radius:12px; background:#11151ae8; }
 .training-generator-disclosure > summary { display:flex; justify-content:space-between; gap:18px; align-items:center; padding:18px 22px; color:#fff0e4; }
 .training-generator-disclosure > summary strong { font:750 clamp(1.3rem,2.3vw,1.75rem)/1.05 var(--athletic); }
@@ -662,6 +674,8 @@ body::after {
   .grit-card-form label:nth-child(2),.grit-card-form .field-help,.grit-impact-note { grid-column:1; }
   .training-paths { grid-template-columns:minmax(0,1fr); gap:8px; }
   .training-path { min-height:104px; padding:15px; }
+  .training-program-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .training-program-card { min-height:0; padding:12px; }
   .training-generator-disclosure > summary { align-items:flex-start; padding:15px; }
   .training-generator-disclosure > summary span { font-size:.8rem; }
 }
@@ -755,7 +769,7 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
 
 @media (max-width: 700px) {
   body { background-image: none; }
-  body::before { background-image:linear-gradient(180deg,#10131945 0%,#1013197a 52%,#101319c8 100%),var(--stadium-art); background-size:100% 100%,100vw auto; background-position:center,center top; background-repeat:no-repeat; background-attachment:scroll; }
+  body::before { background-image:linear-gradient(180deg,#10131920 0%,#10131950 56%,#101319a8 100%),var(--stadium-art); background-size:100% 100%,100vw auto; background-position:center,center top; background-repeat:no-repeat; background-attachment:scroll; }
   body::after { position: fixed; }
   body.tv::before { display:none; }
   .workspace { min-width: 0; }
@@ -775,7 +789,7 @@ body.athlete-login-backdrop::before {
 }
 @media (max-width: 700px) {
   body[data-page="program"]::before {
-    background-image:linear-gradient(180deg,#10131945 0%,#101319b0 62%,#101319e8 100%),var(--stadium-art);
+    background-image:linear-gradient(180deg,#10131925 0%,#10131978 62%,#101319d8 100%),var(--stadium-art);
     background-size:100% 100%,100vw auto;
     background-position:center,center top;
     background-repeat:no-repeat;
