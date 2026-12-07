@@ -505,6 +505,15 @@ body::after {
 .anatomy-layout { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.9fr); gap: clamp(18px,3vw,38px); align-items: start; }
 .coming-soon-panel { min-height:240px; display:grid; align-content:center; gap:12px; border-left:3px solid var(--orange); background:linear-gradient(115deg,#131820e8,#211a19db); }
 .coming-soon-panel p { max-width:68ch; }
+.hip-thrust-panel { display:grid; gap:15px; border-top:2px solid var(--orange); }
+.video-stage { position:relative; width:min(100%,1000px); margin:4px auto; border:1px solid #ffffff30; background:#080a0e; }
+.video-stage video { display:block; width:100%; height:auto; }
+#plate-overlay { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; touch-action:none; }
+#plate-overlay.is-annotating { pointer-events:auto; cursor:crosshair; }
+.hip-thrust-settings { align-items:end; }
+.hip-thrust-actions { flex-wrap:wrap; }
+.hip-thrust-actions button { flex:1 1 180px; }
+#hip-thrust-result { display:block; min-height:1.5em; padding:12px 0; color:var(--ink); font-weight:750; }
 .athlete-map { position: relative; width: min(100%,680px); margin: 12px auto 0; border: 1px solid #ffffff26; background:linear-gradient(145deg,#111820d9,#1d1716d9); box-shadow:0 16px 42px #0005; }
 .athlete-map img { width: 100%; height: auto; display: block; }
 .muscle-point {

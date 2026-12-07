@@ -5,10 +5,9 @@ import { startNativeDictation, startLocalDictation } from './private-dictation.j
 import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=22';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
-import { addedCore, categories, exercises, homeWorkout, makePlan, measure, workoutBrief, workoutFocus } from './training.js?v=21';
+import { addedCore, categories, exercises, homeWorkout, makePlan, workoutBrief, workoutFocus } from './training.js?v=21';
 import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, stanceRegions, muscleLabels } from './anatomy.js?v=16';
-import { bindJumpPhoto } from './jump-photo.js?v=11';
-import { motionTests, scanMotion } from './motion-test.js?v=22';
+import { oneRepBarSpeed } from './hip-thrust-test.js?v=1';
 import { sportAnatomy } from './sports-anatomy.js?v=14';
 import { speedSessions, changeOfDirectionGuide } from './speed-sessions.js?v=1';
 import { stepsForExercise } from './exercise-instructions.js?v=1';
@@ -717,10 +716,28 @@ function anatomyView() {
 }
 function lab() {
   return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
-    ${heading('Performance Metrics', 'Video and movement testing is being rebuilt for a simpler upload-first workflow.')}</section>
-    <section class="panel coming-soon-panel"><div class="eyebrow">COMING SOON</div><h2>Performance Lab</h2>
-      <p>Jump, swing, acceleration, and bar-speed tests are temporarily unavailable while the measurement workflow is rebuilt. No test results will be collected from this page.</p>
-    </section>`;
+    ${heading('Performance Metrics', 'One-rep Smith machine hip thrust · calibrated video estimate.')}</section>
+    <section class="panel hip-thrust-panel"><div class="eyebrow">AVAILABLE NOW · ONE REP</div><h2>Hip thrust bar speed</h2>
+      <p>Upload a side-view clip. Mark the outside edge of a 45 cm plate as the scale, then mark the plate center at the bottom and at lockout for one rep. GRIT estimates mean bar speed across that rise. It does not measure force or instantaneous speed.</p>
+      <label>Upload an iPhone slow-motion or regular video<input id="clip" type="file" accept="video/*"></label>
+      <div id="video-stage" class="video-stage" hidden><video id="video" controls playsinline preload="metadata"></video><canvas id="plate-overlay" aria-label="Video annotation canvas"></canvas></div>
+      <div class="program-fields hip-thrust-settings">
+        <label>Clip timing<select id="time-multiplier"><option value="0.125" selected>240 fps iPhone slow-motion playback</option><option value="0.25">120 fps slow-motion playback</option><option value="0.5">60 fps slow-motion playback</option><option value="1">Normal-speed video</option></select></label>
+        <label>Known plate diameter (cm)<input id="plate-diameter" type="number" min="10" max="100" step="0.1" value="45"></label>
+      </div>
+      <p class="field-help">Pause at a clear frame and draw an ellipse around the full plate face. Then pause at the rep’s bottom and lockout frames and tap the center of the same plate. Use one rep only.</p>
+      <div class="actions hip-thrust-actions"><button id="mark-plate" class="secondary" type="button" disabled>1 · Mark 45 cm plate</button>
+        <button id="mark-bottom" class="secondary" type="button" disabled>2 · Mark bottom</button>
+        <button id="mark-lockout" class="secondary" type="button" disabled>3 · Mark lockout</button>
+        <button id="calculate-hip-thrust" type="button" disabled>Calculate one rep</button>
+        <button id="clear-hip-thrust" class="secondary" type="button" disabled>Clear marks</button></div>
+      <p id="hip-thrust-status" class="field-help" role="status">Choose a clip to begin.</p><output id="hip-thrust-result" aria-live="polite"></output>
+    </section>
+    ${coached().length ? `<section class="panel metric-save-panel"><h2>Save this result</h2><form id="metric-form"><label>Athlete<select name="athlete" required>${athletes()}</select></label>
+      <label>Test name<input name="test" value="Smith machine hip thrust · one-rep mean bar speed" maxlength="100" required></label>
+      <button id="save-metric" disabled>Save measurement</button></form><p id="metric-status" role="status"></p></section>` : ''}
+    <section class="panel coming-soon-panel"><div class="eyebrow">COMING SOON</div><h2>Other performance tests</h2>
+      <p>Jump, swing, medicine-ball velocity, and acceleration tests will appear here as their video workflows are refined.</p></section>`;
 }
 function portal() {
   const accessRoute = /^#portal\/(?:access|athlete)\/[a-f0-9]{64}$/.test(location.hash);
@@ -2465,144 +2482,121 @@ function bindAnatomy() {
 }
 function bindLab() {
   const video = $('video');
-  const measurementLabels = { speed:'Video average speed', vertical:'Vertical jump', broad:'Standing broad jump', swing:'Swing segment average speed',
-    medball:'Medicine ball segment average speed', first:'First-step segment average speed' };
-  let calculation;
-  listen('clip','change', () => {
-    video.removeAttribute('src');
-    video.load();
-    if (videoUrl) URL.revokeObjectURL(videoUrl);
-    const file = $('clip').files[0];
-    if (file) { video.src = videoUrl = URL.createObjectURL(file); video.playbackRate = Number($('rate').value); }
-  });
-  listen('video','loadedmetadata', () => { video.playbackRate = Number($('rate').value); });
-  listen('video','error', () => announce('This browser could not read the video format.'));
-  listen('rate','change', () => { video.playbackRate = Number($('rate').value); });
-  const step = direction => {
-    const fps = Number($('fps').value);
-    if (video.readyState < 1 || !Number.isFinite(fps) || fps <= 0) return announce('Open a video and enter its original frame rate.');
-    video.pause();
-    video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + direction / fps));
-  };
-  listen('frame-back','click', () => step(-1));
-  listen('frame-forward','click', () => step(1));
-  listen('measure-form','input', () => {
-    calculation = null;
-    $('result').textContent = '';
-    if ($('save-metric')) $('save-metric').disabled = true;
-  });
-  listen('measure-form','change', event => {
-    if (event.target.name !== 'kind') return;
-    const kind = event.target.value;
-    const jump = kind === 'vertical' || kind === 'broad';
-    $('calculate').textContent = jump ? (kind === 'broad' ? 'Use measured distance' : 'Calculate jump height') : 'Calculate average speed';
-    $('measure-form').elements.frames.required = !jump;
-    $('measure-form').elements.fps.required = !jump;
-    if ($('metric-form')) $('metric-form').elements.test.value = measurementLabels[kind] || '';
-  });
-  formAction('measure-form', data => {
-    if (data.kind === 'vertical' || data.kind === 'broad') {
-      const inches = Number(data.distance);
-      if (!Number.isFinite(inches) || inches <= 0) throw new Error('Enter the measured jump distance in inches.');
-      calculation = { result:{ value:inches, unit:'in' }, method:data.kind === 'vertical' ? 'Measured vertical rise' : 'Measured broad jump distance' };
-      $('result').textContent = inches.toFixed(2) + ' in';
-      if ($('save-metric')) { delete $('save-metric').dataset.locked; $('save-metric').disabled = false; }
-      return;
-    }
-    const result = measure(+data.fps, +data.frames, +data.distance);
-    calculation = { result:{ value:result.speed, unit:'m/s' },
-      method:'Manual video distance and frame count (' + [data.fps, data.frames, data.distance].join(', ') + ')' };
-    $('result').textContent = result.seconds.toFixed(3) + ' s · ' + result.speed.toFixed(2) + ' m/s';
-    if ($('save-metric')) { delete $('save-metric').dataset.locked; $('save-metric').disabled = false; }
-  });
-  let measurementId;
-  function useMediaResult(test,value,unit,method,label) {
-    calculation = { result:{ value,unit }, method };
-    measurementId = undefined;
-    $('result').textContent = label + ' estimated';
-    if ($('metric-form')) $('metric-form').elements.test.value = test;
-    if ($('save-metric')) {
-      delete $('save-metric').dataset.locked;
-      $('save-metric').disabled = false;
-    }
-    $('result').scrollIntoView({block:'nearest'});
-  }
+  const canvas = $('plate-overlay'), stage = $('video-stage'), status = $('hip-thrust-status');
+  let mode = '';
+  let dragStart = null;
+  let dragCurrent = null;
+  let plate = null;
+  let bottom = null;
+  let lockout = null;
+  let result = null;
+  const save = $('save-metric');
 
-  if ($('jump-photo-canvas')) bindJumpPhoto((kind,value,method) => {
-    const form = $('measure-form');
-    form.elements.kind.value = kind;
-    form.elements.kind.dispatchEvent(new Event('change',{ bubbles:true }));
-    form.elements.distance.value = value.toFixed(1);
-    useMediaResult(measurementLabels[kind], value, 'in', method, measurementLabels[kind] + ' · ' + value.toFixed(1) + ' in');
-  });
-
-  const motion = $('motion-form');
-  const run = $('motion-run'), stop = $('motion-stop'), use = $('motion-use'), output = $('motion-result');
-  let scan = 0;
-  let chosen;
-  const resetMotion = () => {
-    scan++;
-    chosen = null;
-    use.disabled = true;
-    output.textContent = '';
-    $('motion-target').textContent = motionTests[motion.elements.test.value].target;
+  const pointerPoint = event => {
+    const rect = canvas.getBoundingClientRect();
+    return { x:(event.clientX-rect.left)*video.videoWidth/rect.width,
+      y:(event.clientY-rect.top)*video.videoHeight/rect.height };
   };
-  resetMotion();
-  listen('motion-form','input',resetMotion);
-  listen('motion-options','toggle',resetMotion);
-  listen('clip','change',resetMotion);
-  stop.addEventListener('click',()=>{ resetMotion(); output.textContent = 'Measurement stopped.'; });
-  formAction('motion-form', async data => {
-    const source = video.getAttribute('src');
-    if (!source || video.readyState < 1) throw new Error('Open a local video above first.');
-    const revision = ++scan;
-    chosen = null;
-    use.disabled = true;
-    stop.disabled = false;
-    output.textContent = 'Reading clip…';
+  const paint = () => {
+    if (!canvas.width || !canvas.height) return;
+    const context = canvas.getContext('2d');
+    context.clearRect(0,0,canvas.width,canvas.height);
+    if (plate) {
+      context.strokeStyle='#54e7a0'; context.lineWidth=Math.max(3,canvas.width/300);
+      context.beginPath(); context.ellipse(plate.x,plate.y,plate.rx,plate.ry,0,0,Math.PI*2); context.stroke();
+    }
+    for (const [mark,color,label] of [[bottom,'#ffb15e','B'],[lockout,'#66c9ff','L']]) if (mark) {
+      context.fillStyle=color; context.strokeStyle='#111'; context.lineWidth=Math.max(2,canvas.width/500);
+      context.beginPath(); context.arc(mark.x,mark.y,Math.max(8,canvas.width/90),0,Math.PI*2); context.fill(); context.stroke();
+      context.fillStyle='#111'; context.font=`bold ${Math.max(12,canvas.width/55)}px sans-serif`; context.textAlign='center'; context.textBaseline='middle'; context.fillText(label,mark.x,mark.y);
+    }
+    if (mode==='plate' && dragStart && dragCurrent) {
+      context.strokeStyle='#54e7a0'; context.lineWidth=Math.max(3,canvas.width/300);
+      context.beginPath(); context.ellipse((dragStart.x+dragCurrent.x)/2,(dragStart.y+dragCurrent.y)/2,
+        Math.abs(dragCurrent.x-dragStart.x)/2,Math.abs(dragCurrent.y-dragStart.y)/2,0,0,Math.PI*2); context.stroke();
+    }
+  };
+  const activate = (nextMode,instruction) => {
+    if (video.readyState < 1 || video.paused === false) video.pause();
+    mode=nextMode; dragStart=null; dragCurrent=null;
+    canvas.classList.toggle('is-annotating',Boolean(mode));
+    status.textContent=instruction;
+  };
+  const updateControls = () => {
+    const loaded=video.readyState>=1;
+    $('mark-plate').disabled=!loaded;
+    $('mark-bottom').disabled=!loaded||!plate;
+    $('mark-lockout').disabled=!loaded||!plate||!bottom;
+    $('calculate-hip-thrust').disabled=!loaded||!plate||!bottom||!lockout;
+    $('clear-hip-thrust').disabled=!plate&&!bottom&&!lockout;
+    if(save) save.disabled=!result;
+    paint();
+  };
+  listen('clip','change',()=>{
+    if(videoUrl) URL.revokeObjectURL(videoUrl);
+    videoUrl=''; plate=null; bottom=null; lockout=null; result=null; mode='';
+    $('hip-thrust-result').textContent='';
+    video.removeAttribute('src'); video.load(); stage.hidden=true; canvas.width=0; canvas.height=0;
+    const file=$('clip').files?.[0];
+    if(!file) { stage.hidden=true; updateControls(); return; }
+    if(file.type && !file.type.startsWith('video/')) { status.textContent='Choose a video file.'; return; }
+    videoUrl=URL.createObjectURL(file); video.src=videoUrl; stage.hidden=false;
+    status.textContent='Video loaded when playback controls appear. Pause at a clear side-view frame to mark the plate.';
+    video.load(); updateControls();
+  });
+  listen('video','loadedmetadata',()=>{
+    canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+    video.pause(); status.textContent='Pause on a clear frame, then draw around the outside of the visible 45 cm plate.'; updateControls();
+  });
+  listen('video','error',()=>{ status.textContent='This browser could not read that video. Try the original iPhone slow-motion file or export a compatible MP4.'; });
+  listen('mark-plate','click',()=>activate('plate','Drag a close ellipse around the outside edge of one 45 cm plate.'));
+  listen('mark-bottom','click',()=>activate('bottom','Pause at the bottom of one rep, then tap the center of the same plate.'));
+  listen('mark-lockout','click',()=>activate('lockout','Pause at lockout for that rep, then tap the center of the same plate.'));
+  listen('clear-hip-thrust','click',()=>{
+    plate=null; bottom=null; lockout=null; result=null; $('hip-thrust-result').textContent='';
+    if(save) save.disabled=true; activate('','Marks cleared. Start again at the calibration frame.'); updateControls();
+  });
+  canvas.addEventListener('pointerdown',event=>{
+    if(!mode||video.readyState<1)return;
+    event.preventDefault(); canvas.setPointerCapture(event.pointerId);
+    const point=pointerPoint(event);
+    if(mode==='plate') {dragStart=point;dragCurrent=point;paint();return;}
+    const mark={...point,time:video.currentTime};
+    if(mode==='bottom') {bottom=mark;lockout=null;status.textContent='Bottom marked. Move to the lockout frame, pause, and mark the center of that plate.';}
+    if(mode==='lockout') {lockout=mark;status.textContent='Both rep positions marked. Calculate the one-rep mean speed.';}
+    mode='';canvas.classList.remove('is-annotating');updateControls();
+  });
+  canvas.addEventListener('pointermove',event=>{if(mode==='plate'&&dragStart){dragCurrent=pointerPoint(event);paint();}});
+  canvas.addEventListener('pointerup',event=>{
+    if(mode!=='plate'||!dragStart)return;
+    dragCurrent=pointerPoint(event);
+    const rx=Math.abs(dragCurrent.x-dragStart.x)/2, ry=Math.abs(dragCurrent.y-dragStart.y)/2;
+    if(rx<4||ry<4){status.textContent='The ellipse was too small. Draw around the whole circular plate face.';dragStart=null;dragCurrent=null;paint();return;}
+    plate={x:(dragStart.x+dragCurrent.x)/2,y:(dragStart.y+dragCurrent.y)/2,rx,ry,diameterPixels:(rx+ry)};
+    bottom=null;lockout=null;result=null;mode='';canvas.classList.remove('is-annotating');
+    status.textContent=`Plate calibrated at ${plate.diameterPixels.toFixed(0)} video pixels across. Mark the bottom and lockout frames for one rep.`;
+    updateControls();
+  });
+  listen('calculate-hip-thrust','click',()=>{
     try {
-      const test = motionTests[data.test];
-      const useWindow = $('motion-options').open;
-      const gateInches = data.calibration_unit === 'cm' ? +data.inches / 2.54 : +data.inches;
-      const result = await scanMotion(source,{
-        start:useWindow && data.start ? +data.start : undefined,
-        end:useWindow && data.end ? +data.end : undefined,
-        inches:gateInches, multiplier:+data.multiplier, rising:test.rising,
-      },
-        percent => { if (scan === revision) output.textContent = 'Reading clip · ' + percent + '%'; },
-        () => scan === revision && run.isConnected);
-      if (scan !== revision || !run.isConnected) return;
-      const value = test.acceleration ? result.acceleration : test.timed ? result.seconds : result.speed;
-      const unit = test.acceleration ? 'm/s²' : test.timed ? 's' : 'm/s';
-      if (value === null) throw new Error(test.acceleration
-        ? 'Could not estimate acceleration across this marked rise. Try a clearer, longer clip with both red gates and the green marker visible.'
-        : 'The marker did not stay visible long enough to measure this segment. Try a clearer, longer clip.');
-      const label = value.toFixed(test.timed ? 3 : 2) + ' ' + unit;
-      chosen = {test:test.name,value,unit,label,
-        method:'Calibrated video gate estimate (' + data.inches + ' ' + data.calibration_unit + '; ' + data.multiplier + '× clip time)'};
-      output.textContent = test.acceleration
-        ? label + ' estimated · average bar speed ' + result.speed.toFixed(2) + ' m/s · rise from ' + result.start.toFixed(3) + ' s to ' + result.finish.toFixed(3) + ' s.'
-        : label + ' estimated · gates at ' + result.start.toFixed(3) + ' s and ' + result.finish.toFixed(3) + ' s in the clip.';
-      use.disabled = false;
-    } catch (error) {
-      if (scan === revision && output.isConnected) output.textContent = error.message;
-    } finally { if (stop.isConnected) stop.disabled = true; }
-  }, message => { output.textContent = message; });
-  use.addEventListener('click', () => {
-    if (chosen) useMediaResult(chosen.test,chosen.value,chosen.unit,chosen.method,chosen.test + ' · ' + chosen.label);
+      result=oneRepBarSpeed({plateDiameterPixels:plate?.diameterPixels,plateDiameterCm:Number($('plate-diameter').value),
+        bottomY:bottom?.y,topY:lockout?.y,bottomTime:bottom?.time,topTime:lockout?.time,
+        timeMultiplier:Number($('time-multiplier').value)});
+      $('hip-thrust-result').textContent=`Estimated travel ${result.travelCm.toFixed(1)} cm · elapsed ${result.elapsedSeconds.toFixed(3)} s · mean bar speed ${result.averageSpeedMps.toFixed(2)} m/s.`;
+      if(save) save.disabled=false;
+      status.textContent='One-rep estimate ready. Review your calibration and marked endpoints before saving.';
+    } catch(error) { result=null; if(save) save.disabled=true; $('hip-thrust-result').textContent=error.message; }
   });
-  listen('measure-form','input', () => { measurementId = undefined; });
-  formAction('metric-form', async (data, form) => {
-    if (!calculation || !data.test.trim()) throw new Error('Calculate a measurement and enter a test name first.');
-    const { result, method } = calculation;
-    measurementId ||= crypto.randomUUID();
-    await get(db.from('grit_metrics').upsert({ id:measurementId, athlete_id:data.athlete, test:data.test.trim(),
-      value:result.value, unit:result.unit, method }, { onConflict:'id', ignoreDuplicates:true }));
-    if (form.isConnected) {
-      calculation = null; measurementId = undefined; $('result').textContent = 'Measurement saved.';
-      $('save-metric').dataset.locked = 'true';
-    }
-  });
+  listen('time-multiplier','change',()=>{result=null;$('hip-thrust-result').textContent='';if(save)save.disabled=true;updateControls();});
+  listen('plate-diameter','input',()=>{result=null;$('hip-thrust-result').textContent='';if(save)save.disabled=true;updateControls();});
+  formAction('metric-form',async(data,form)=>{
+    if(!isCoach()||!result) throw new Error('Complete and review the one-rep estimate first.');
+    if(!coached().some(athlete=>athlete.id===data.athlete)) throw new Error('Choose an athlete on your roster.');
+    await get(db.from('grit_metrics').insert({athlete_id:data.athlete,test:data.test.trim(),
+      value:result.averageSpeedMps,unit:'m/s',method:`One-rep video estimate; ${$('plate-diameter').value} cm plate reference; ${result.travelCm.toFixed(1)} cm travel over ${result.elapsedSeconds.toFixed(3)} s.`}));
+    if(form.isConnected) {form.reset();result=null;$('hip-thrust-result').textContent='Measurement saved to the athlete profile.';updateControls();}
+  },message=>{const target=$('metric-status');if(target)target.textContent=message;});
+  updateControls();
 }
 function bindPortal() {
   bindShare();
