@@ -113,6 +113,7 @@ let scoreAthlete = '';
 
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('grit-timer') : null;
 const isCoach = () => user?.app_metadata?.role === 'coach';
+const isAthlete = () => user?.app_metadata?.role === 'athlete';
 const coached = () => isCoach() ? profiles.filter(profile => profile.coach_id === user.id) : [];
 const shareUrl = 'https://thepivotproject.github.io/GRIT/';
 const shareButton = '<button id="share-grit" class="secondary" type="button"><strong class="share-logo" aria-hidden="true">GRIT<span>.</span></strong> Share link</button>';
@@ -201,8 +202,8 @@ function roster() {
     ${shareButton} ${isCoach() ? '<button type="button" class="secondary" id="enroll-coach-pin">Set or reset my PIN</button>' : ''}
   </section>
   ${isCoach() ? `<section class="panel athlete-switcher"><div class="row"><label>Choose athlete<select id="roster-athlete"><option value="">Choose an athlete</option>${options}<option value="__new">+ Add athlete</option></select></label>
-    <div class="actions"><a class="button" id="roster-create-workout" href="#program" ${current?'':'hidden'}>Dictate a workout for this athlete</a>
-    <a class="button secondary" id="roster-open-session" href="#session" ${current?'':'hidden'}>Open Session Floor</a></div></div>
+    <div class="actions profile-hero-actions"><a class="button" id="roster-create-workout" href="#program" ${current?'':'hidden'}>Create workout</a>
+    <a class="button secondary" id="roster-open-session" href="#session" ${current?'':'hidden'}>Open live session</a></div></div>
   </section>
   <section class="panel athlete-profile-card" id="athlete-profile-card"><div class="athlete-profile-hero">
     <div class="athlete-photo-wrap"><img id="athlete-photo-preview" alt="Athlete profile photo" hidden><span id="athlete-photo-placeholder" aria-hidden="true">GRIT</span></div>
@@ -220,7 +221,7 @@ function roster() {
       <textarea id="homework-text" name="homework" maxlength="1000" placeholder="Assign a movement, reps, or a short focus for the week."></textarea>
       <div class="actions"><button type="submit">Save homework</button><button type="button" class="secondary" id="homework-dictate">Dictate homework</button><button type="button" class="secondary" id="homework-clear">Clear</button></div>
     </form>
-    <form id="profile-form"><input type="hidden" name="id" value="${escape(current?.id||'')}">
+    <details class="profile-disclosure"><summary>Edit profile and development focus</summary><form id="profile-form"><input type="hidden" name="id" value="${escape(current?.id||'')}">
       <div class="program-fields"><label>Display name<input maxlength="100" name="name" required value="${escape(current?.display_name||'')}"></label>
       <label>Sport<input maxlength="100" name="sport" value="${escape(current?.sport||'')}"></label>
       <label>Position or event<input maxlength="100" name="position" value="${escape(current?.position||'')}"></label>
@@ -229,13 +230,13 @@ function roster() {
       <div class="program-fields"><label>Shared training goals<textarea maxlength="1000" name="goals">${escape(current?.goals||'')}</textarea></label>
       <label>Strengths<textarea maxlength="1000" name="strengths">${escape(current?.strengths||'')}</textarea></label>
       <label>Development focus<textarea maxlength="1000" name="development_focus">${escape(current?.development_focus||'')}</textarea></label></div>
-      <div class="actions"><button>Save profile</button><button type="button" class="secondary" id="profile-dictate">Dictate goals</button></div></form>
-    <form id="progress-link-form" hidden>
+      <div class="actions"><button>Save changes</button><button type="button" class="secondary" id="profile-dictate">Dictate goals</button></div></form></details>
+    <details class="profile-disclosure"><summary>Progress documents and coaching notes</summary><form id="progress-link-form" hidden>
       <h3>GRIT Progress Notes</h3><label>Google document link<input name="document" type="url" required></label>
       <label class="visibility-check"><input name="visible" type="checkbox"> Show link to linked athletes and families</label>
       <div id="coach-progress-link"></div><button type="submit" class="secondary">Save link settings</button>
-    </form><section id="coach-progress-notes" hidden><h3>Private GRIT notes</h3><div id="coach-progress-note-list"></div></section>
-    <section id="coach-family-records" hidden>
+    </form><section id="coach-progress-notes" hidden><h3>Private GRIT notes</h3><div id="coach-progress-note-list"></div></section></details>
+    <details class="profile-disclosure coach-family-details"><summary>Family access, notes, and invoices</summary><section id="coach-family-records" hidden>
       <h3>Family PIN access</h3>
       <p>Create a private link for this athlete. Share it directly so the family can set their four-digit PIN.</p>
       <button type="button" class="secondary" id="issue-family-link">Create or reset family link</button>
@@ -246,7 +247,7 @@ function roster() {
       <h3>Shared progress notes</h3><div id="coach-family-notes"></div>
       <h3>Session invoices</h3><div id="coach-invoice-list"></div>
       <form id="roster-invoice-form">${invoiceFields()}<button>Save invoice draft</button></form>
-    </section></section>` : `<section class="panel">${user ? 'Sign in with a family link to open your athlete profile.' : prompt()}
+    </section></details></section>` : `<section class="panel">${user ? 'Sign in with a family link to open your athlete profile.' : prompt()}
       ${!user ? '<button id="roster-login">Coach sign-in</button>' : ''}</section>`}
   <p class="field-help profile-subhead">Private coaching notes and athlete details stay in this coach-only roster view.</p>`;
 }
@@ -273,9 +274,9 @@ const planRows = (items, allowTimer = false) => {
 };
 function program() {
   return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
-    ${heading('GRIT Training', 'Build a session for today or plan a full training block.')}<a href="#anatomy">Explore Performance Anatomy →</a></section>
+    ${heading('GRIT Training', 'Build today’s workout or a 2–6 week plan.')}</section>
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
-  <div class="grid program-grid"><section class="panel build-panel"><h2>Build your next session</h2>
+  <section class="panel build-panel"><div class="build-panel-heading"><div><div class="eyebrow">WORKOUT BUILDER</div><h2>What are we building?</h2></div><span class="build-step">01 / BUILD</span></div>
   ${isCoach() ? `<form id="voice-note-form" class="brief-panel" hidden>
     <h3>Private progress note</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
     <label>Note<textarea name="note" required maxlength="4000"></textarea></label>
@@ -286,11 +287,10 @@ function program() {
     ${invoiceFields()}<button>Save invoice draft</button></form>` : ''}
   <form id="plan-form">
     <input type="hidden" name="intensity" value="moderate">
-    <div class="brief-entry"><div class="eyebrow">START WITH A BRIEF</div><p id="brief-athlete-status" class="field-help" hidden></p><label>Describe your workout<textarea id="workout-brief" maxlength="1000" placeholder="30-minute workout tomorrow. Core, rotation and leg drive."></textarea></label>
-    <div class="actions"><button id="dictate-brief" type="button" class="secondary">Dictate brief</button>
-    <button id="apply-brief" type="button" class="secondary">Apply brief</button>
-    <button id="generate-brief" type="button">Build from brief</button><button id="view-workout-draft" type="button" class="secondary" ${preview.length ? '' : 'hidden'}>View draft</button></div>
-    <p class="field-help">Review the settings after applying the brief.</p></div>
+    <div class="brief-entry"><div class="brief-label"><div><div class="eyebrow">START WITH A BRIEF</div><p id="brief-athlete-status" class="field-help" hidden></p></div><button id="dictate-brief" type="button" class="secondary mic-button" aria-label="Dictate workout brief" title="Dictate workout brief"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg><span>Dictate</span></button></div>
+    <label class="sr-only" for="workout-brief">Describe your workout</label><textarea id="workout-brief" maxlength="1000" placeholder="Example: 30-minute session for tomorrow. Core strength, rotation and leg drive. Any recovery concerns…"></textarea>
+    <div class="brief-actions"><button id="generate-brief" type="button">Generate from brief</button><button id="view-workout-draft" type="button" class="secondary" ${preview.length ? '' : 'hidden'}>View draft</button></div>
+    </div>
     <div class="build-questions">
       <fieldset><legend>What’s your focus?</legend>
         <select name="focus" hidden aria-label="Training focus">${Object.entries(workoutFocus).map(([key,label]) =>
@@ -299,20 +299,19 @@ function program() {
           `<button type="button" class="secondary" data-choice="focus" data-value="${key}" aria-pressed="${key === 'strength'}">${escape(label)}</button>`).join('')}</div>
       </fieldset>
       <fieldset class="injury-question"><legend>Any injuries to consider?</legend>
-        <p class="field-help">Note restrictions, discomfort, or movements to work around. Leave blank if none.</p>
-        <label class="injury-notes-label">Coach note<textarea id="injury-notes" name="injuryNotes" maxlength="500" rows="2" placeholder="Optional training considerations"></textarea></label>
+        <label class="sr-only" for="injury-notes">Injuries to consider</label><textarea id="injury-notes" name="injuryNotes" maxlength="500" rows="2" placeholder="Optional — anything to work around?"></textarea>
       </fieldset>
     </div>
 
-    <div class="program-fields">
+    <div class="program-fields core-program-fields">
     <label>Athlete<select id="plan-athlete" name="athlete">${athletes()}</select></label>
-    <p id="training-goal"></p>
-    <label>First session<input name="start" type="date" required value="${today()}"></label>
-    <label>Start time <input name="time" type="time"></label>
-    <label>Single-session length<select name="minutes"><option value="20">20 minutes</option><option value="25">25 minutes</option><option value="30" selected>30 minutes</option></select></label>
-    <label>Weeks<select name="weeks">${[2,3,4,5,6].map(n => `<option>${n}</option>`).join('')}</select></label>
-    <label>Sessions per week<select name="frequency"><option>1</option><option selected>2</option><option>3</option></select></label>
-    </div><details class="program-settings"><summary>Athlete and training settings</summary><div class="program-fields">
+    <label>First workout<input name="start" type="date" required value="${today()}"></label>
+    <label>Start time<input name="time" type="time"></label>
+    <label>Session length<select name="minutes"><option value="20">20 min</option><option value="25">25 min</option><option value="30" selected>30 min</option></select></label>
+    <label>Plan length<select name="weeks">${[2,3,4,5,6].map(n => `<option value="${n}">${n} weeks</option>`).join('')}</select></label>
+    <label>Sessions each week<select name="frequency"><option>1</option><option selected>2</option><option>3</option></select></label>
+    <p id="training-goal" class="training-goal"></p>
+    </div><details class="program-settings"><summary>Optional athlete and equipment settings</summary><div class="program-fields">
       <label class="visibility-check"><input name="backFriendly" type="checkbox"> Back-friendly options</label>
       <label>Sport<select name="sport"><option>Diamond sports</option><option>Softball</option><option>Baseball</option><option>Football</option><option>Track</option><option>Multi-sport</option></select></label>
       <label>Position or event<input name="position" maxlength="80" placeholder="Catcher, outfield, 100 m"></label>
@@ -327,20 +326,19 @@ function program() {
       <label>Strength reps<input type="number" min="1" max="20" name="reps" value="8" required></label>
       <label>Speed / power reps<input type="number" min="1" max="10" name="speedReps" value="3" required></label>
     </div></details>
-    <div class="actions"><button name="mode" value="block">Generate block</button><button class="secondary" name="mode" value="single">Generate one workout</button></div>
+    <div class="build-submit-actions"><button name="mode" value="single">Generate today’s workout <span>→</span></button><button class="secondary" name="mode" value="block">Generate a training plan <span>→</span></button></div>
   </form></section>
-  <details class="panel home-builder"><summary><span class="eyebrow">OPTIONAL ADD-ON</span><strong>At-home workout</strong><span>Coach-assigned training comes first.</span></summary><form id="home-form">
-    <p>Follow coach-assigned training first. Add home work only on a day your coach has cleared.</p>
+  <details class="panel home-builder"><summary><span class="eyebrow">MORE TOOLS</span><strong>At-home workout</strong><span>Only use movements the coach has cleared.</span></summary><form id="home-form">
     <label>Training focus<select name="focus">${options}</select></label>
     <label>Recovery and workload<select name="readiness"><option value="low">Heavy training, low recovery, or unsure</option><option value="ready">Recovered and cleared for additional training</option></select></label>
     <label>Movements your coach has taught and cleared<select name="cleared" multiple size="5">${exercises.filter(item => item.home).map(item =>
       `<option>${escape(item.name)}</option>`).join('')}</select></label>
     <button>Generate workout</button></form>
-    <div id="home-result"></div></details></div>
-  <section class="panel" id="workout-review"><div class="row"><h2>Workout preview</h2><div class="actions"><button id="print-plan" class="secondary" ${preview.length ? '' : 'disabled'}>Print workout</button><button id="publish-plan" ${isCoach() && preview.length && planOwner ? '' : 'disabled'}>Save workout to athlete</button></div></div>
-  <p id="plan-for">${planOwner ? 'Assign to ' + escape(coached().find(a => a.id === planOwner)?.display_name || '') : 'Generate and print a workout without signing in. Select an athlete before generating to assign it.'}</p>
+    <div id="home-result"></div></details>
+  <section class="panel workout-review" id="workout-review"><div class="row"><div><div class="eyebrow">NEXT STEP</div><h2>Review and assign</h2></div><div class="actions"><button id="print-plan" class="secondary" ${preview.length ? '' : 'disabled'}>Print</button><button id="publish-plan" ${isCoach() && preview.length && planOwner ? '' : 'disabled'}>Save to athlete profile</button></div></div>
+  <p id="plan-for">${planOwner ? 'Assign to ' + escape(coached().find(a => a.id === planOwner)?.display_name || '') : 'Generate a workout to review it here.'}</p>
   <section id="injury-review-gate" class="injury-review-gate" hidden><div class="eyebrow">COACH REVIEW</div><p id="injury-review-text"></p><label class="visibility-check"><input id="confirm-injury-review" type="checkbox"> I reviewed this draft against the athlete’s restrictions.</label><small>The note stays on this device and is not shared with the athlete or family.</small></section>
-  <div id="plan-preview">${preview.length ? editablePlan() : '<p>Generate a block to review and adjust the sessions here.</p>'}</div></section>`;
+  <div id="plan-preview">${preview.length ? editablePlan() : '<p class="empty-preview">Your workout draft will appear here.</p>'}</div></section>`;
 }
 const workoutPicker = [...coachExercises,...addedCore];
 
@@ -490,10 +488,12 @@ function lab() {
     </section>`;
 }
 function portal() {
-  return heading('Family portal', 'View training and performance measurements for profiles linked to your account.') + `
+  return heading(isAthlete() ? 'Your GRIT profile' : 'Family portal', isAthlete() ? 'Your training, progress and athlete photo.' : 'View training and progress for profiles linked to your account.') + `
     <section class="panel">${profiles.length ? `<label>Athlete<select id="portal-athlete">${athletes(profiles)}</select></label>` :
     `<p>${user ? 'There are no athlete profiles linked to this account.' : 'Open the private family link from your coach to set or enter your PIN.'}</p>
 ${user ? '' : '<div id="family-pin-access"></div>'}`}</section>
+    ${isAthlete() ? `<section class="panel athlete-self-card"><div class="athlete-self-photo"><img id="athlete-self-photo" alt="Your GRIT profile photo" hidden><span id="athlete-self-placeholder">GRIT</span></div><div class="athlete-self-copy"><div class="eyebrow">MAKE IT YOURS</div><h2>Your profile photo</h2><p>Your photo appears on your profile and live session display.</p>
+      <form id="athlete-photo-form"><label>Choose a photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" required></label><button type="submit">Upload photo</button><p id="athlete-photo-status" class="field-help" role="status">Use a clear, appropriate photo. Max 5 MB.</p></form></div></section>` : ''}
     <section id="portal-next" class="panel next-session" hidden></section>
     <section id="portal-homework" class="panel homework-card" hidden></section>
     <div class="grid"><section class="panel"><h2>Assigned training</h2><div id="portal-progress-link"></div><div id="portal-plans"></div></section>
@@ -2144,10 +2144,35 @@ function bindPortal() {
   bindShare();
   bindCoachPayments();
   if (profiles.length === 1) $('portal-athlete').value = profiles[0].id;
+  if (isAthlete()) {
+    formAction('athlete-photo-form', async(data,form) => {
+      const athleteId = $('portal-athlete')?.value || profiles[0]?.id;
+      const profile = profiles.find(item=>item.id===athleteId);
+      const accountId = user?.id;
+      const file = data.photo;
+      if (!profile || !file || file.size === 0) throw new Error('Choose a profile photo first.');
+      if (!['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(file.type) || file.size > 5*1024*1024)
+        throw new Error('Choose a JPEG, PNG, WebP, or HEIC photo under 5 MB.');
+      const photo = await cleanProfilePhoto(file);
+      if (accountId !== user?.id || !isAthlete()) throw new Error('Your sign-in changed. Reopen your GRIT profile and try again.');
+      const storage = db.storage.from('grit-athlete-photos');
+      await get(storage.upload(athleteId,photo,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'}));
+      await get(db.rpc('grit_set_athlete_photo',{target_athlete_id:athleteId}));
+      await reloadProfiles();
+      if (!form.isConnected || accountId !== user?.id) return;
+      const updated = profiles.find(item=>item.id===athleteId);
+      void profilePhoto(updated,$('athlete-self-photo'),$('athlete-self-placeholder'));
+      void applyAthleteLoginBackdrop(updated);
+      form.reset();
+      $('athlete-photo-status').textContent='Profile photo updated.';
+    }, message => { if ($('athlete-photo-status')) $('athlete-photo-status').textContent=message; });
+  }
   void bindFamilyPin();
   const show = () => {
     selected = $('portal-athlete')?.value || '';
-    void applyAthleteLoginBackdrop(profiles.find(profile=>profile.id===selected));
+    const profile=profiles.find(profile=>profile.id===selected);
+    void applyAthleteLoginBackdrop(profile);
+    if (isAthlete()) void profilePhoto(profile,$('athlete-self-photo'),$('athlete-self-placeholder'));
     showAthlete(selected, 'portal');
     void loadPortalRecords(selected);
   };

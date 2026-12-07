@@ -16,8 +16,8 @@
   --muted: #c3c3cc;
   --canvas: #101319;
   --stadium-art: url("./images/grit-collage-clean.webp");
-  --panel: #1a1a20ed;
-  --field: #11131a;
+  --panel: #171a20d9;
+  --field: #12151acb;
   --line: #f5e5d328;
   --orange: #ff8b58;
   --action: #ff9a6c;
@@ -155,8 +155,8 @@ main { padding: 0 var(--pad) max(36px,env(safe-area-inset-bottom)); }
 .anatomy { grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); }
 .panel {
   padding: clamp(17px,2.5vw,31px); min-width: 0;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 20px;
-  box-shadow: 0 12px 40px #06060c2b;
+  background: linear-gradient(145deg,#20232bd9,#11141acd); border: 1px solid #f4e9dc20; border-radius: 18px;
+  box-shadow: 0 18px 56px #06060c38; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
 .panel h2 { margin-bottom: 12px; }
 .panel h3 { margin-bottom: 7px; }
@@ -168,19 +168,23 @@ main { padding: 0 var(--pad) max(36px,env(safe-area-inset-bottom)); }
 .button, button {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   min-height: 44px; padding: 9px 17px; border: 1px solid #ffa578;
-  border-radius: 999px; background: var(--action); color: #27150d;
+  border-radius: 10px; background: var(--action); color: #27150d;
   text-decoration: none; font-weight: 850; cursor: pointer;
 }
-.secondary { border-color: var(--line); background: #25252e; color: var(--ink); }
+.secondary { border-color: #f2e6d92b; background: #ffffff0a; color: var(--ink); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 button:disabled { opacity: .52; cursor: default; }
 button:not(:disabled):hover, .button:hover { filter: brightness(1.14); }
 label { display: grid; gap: 6px; margin: 10px 0; color: #e5dbd6; font-size: .88rem; font-weight: 720; }
 input, select, textarea {
-  min-height: 45px; width: 100%; padding: 9px 12px; border: 1px solid #b3a6a044;
-  border-radius: 11px; background: var(--field); color: var(--ink); font-weight: 500;
+  min-height: 47px; width: 100%; padding: 10px 13px; border: 1px solid #f0e1d82b;
+  border-radius: 12px; background: linear-gradient(145deg,#ffffff0a,#090c129e),var(--field); color: var(--ink); font-weight: 500;
+  box-shadow: inset 0 1px #ffffff08; transition: border-color .16s ease,background .16s ease,box-shadow .16s ease;
 }
-input[type=file] { max-width: 100%; }
+input:focus,select:focus,textarea:focus { border-color:#ff9a6caa; box-shadow:0 0 0 3px #ff8b5819, inset 0 1px #ffffff0c; outline:0; }
+input[type=file] { max-width: 100%; padding:7px; color:#d9d2ce; }
+input[type=file]::file-selector-button { min-height:32px; margin-right:9px; padding:6px 10px; border:1px solid #ffffff21; border-radius:8px; background:#ffffff0e; color:var(--ink); font:700 .8rem "DM Sans",sans-serif; }
 textarea { min-height: 88px; resize: vertical; }
+select { color-scheme:dark; }
 output { display: block; color: var(--orange); font-size: 1.25rem; }
 dialog {
   width: min(94vw,470px); max-height: 90dvh; padding: 25px;
@@ -660,18 +664,14 @@ body.athlete-login-backdrop::before {
 .page-title, .feature-heading h1 { font-weight: 740; letter-spacing: -.04em; }
 .panel h2, dialog h2 { font-weight: 700; letter-spacing: -.028em; }
 .panel h3 { font-weight: 670; }
-body[data-page="roster"] .panel, body[data-page="portal"] .panel {
-  border: 1px solid #f0e1d81b;
-  border-radius: 10px;
-  background: linear-gradient(150deg,#23242dea,#151720f5);
-}
+body[data-page="roster"] .panel, body[data-page="portal"] .panel { border:1px solid #f0e1d824; }
 body[data-page="roster"] .feature-heading, body[data-page="portal"] .page-title {
-  border-radius: 10px;
+  border-radius: 18px;
 }
 body[data-page="roster"] :is(button,.button,input,select,textarea),
 body[data-page="portal"] :is(button,.button,input,select,textarea),
-#login :is(button,input) { border-radius: 6px; }
-#login { border-radius: 12px; }
+#login :is(button,input) { border-radius: 10px; }
+#login { border-radius: 16px; }
 #coach-pin-content { margin-top: 12px; }
 #coach-family-records > h3 { margin-top: 24px; }
 #portal-invoices li, #coach-invoice-list li { padding-block: 12px; }
@@ -686,10 +686,105 @@ body[data-page="portal"] :is(button,.button,input,select,textarea),
   line-height: 1.12;
 }
 .hero-quote figcaption { margin-top: 7px; font-size: .8rem; letter-spacing: .08em; color: var(--muted); }
+.sr-only { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
+.build-panel { max-width:1120px; margin:0 auto 20px; }
+.build-panel-heading,.brief-label { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.build-panel-heading { margin-bottom:18px; padding-bottom:15px; border-bottom:1px solid #ffffff22; }
+.build-panel-heading h2 { margin:4px 0 0; font:800 clamp(1.8rem,4vw,2.7rem)/1 var(--athletic); }
+.build-step { color:#c4b9b2; font-size:.68rem; font-weight:850; letter-spacing:.18em; }
+.brief-entry { margin:0; padding:17px; border:1px solid #ffffff25; border-radius:14px; background:linear-gradient(140deg,#ffffff0b,#0c10189c); }
+.brief-entry .eyebrow { letter-spacing:.18em; }
+.brief-entry textarea { min-height:90px; border-color:#ffffff32; background:#0c1018b8; }
+.brief-label { margin-bottom:8px; }
+.brief-label p { margin:4px 0 0; }
+.mic-button { min-width:98px; gap:8px; color:#ffe2d0; }
+.mic-button svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.brief-actions { display:flex; gap:8px; margin-top:9px; }
+.brief-actions button { min-height:39px; }
+.build-questions { grid-template-columns:1fr; gap:8px; margin:14px 0; }
+.build-questions fieldset { padding:12px 0; border:0; border-bottom:1px solid #ffffff20; border-radius:0; background:transparent; }
+.build-questions legend { margin-bottom:8px; font-size:1.3rem; }
+.build-questions .choice-list button { min-height:38px; border-radius:9px; padding:6px 11px; }
+.build-questions .injury-question textarea { min-height:54px; }
+.core-program-fields { grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 14px; padding:2px 0 10px; }
+.core-program-fields label { font-size:.8rem; }
+.training-goal { grid-column:1/-1; align-self:center; margin:0 0 5px!important; color:#f2b28f; font-size:.86rem; }
+.program-settings { padding:12px 14px; border:1px solid #ffffff23; border-radius:12px; background:#ffffff06; }
+.program-settings summary,.profile-disclosure summary { list-style:none; display:flex; align-items:center; justify-content:space-between; gap:14px; color:#f6e8df; }
+.program-settings summary::-webkit-details-marker,.profile-disclosure summary::-webkit-details-marker { display:none; }
+.program-settings summary::after,.profile-disclosure summary::after { content:'+'; color:var(--orange); font:400 1.5rem/1 var(--athletic); }
+.program-settings[open] summary::after,.profile-disclosure[open] summary::after { content:'−'; }
+.build-submit-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
+.build-submit-actions button { min-height:53px; justify-content:space-between; text-align:left; }
+.build-submit-actions button span { color:inherit; font-size:1.15rem; }
+.home-builder { max-width:1120px; margin:0 auto 18px; }
+.home-builder summary { list-style:none; display:grid; grid-template-columns:auto 1fr; gap:3px 14px; align-items:center; }
+.home-builder summary::-webkit-details-marker { display:none; }
+.home-builder summary .eyebrow { grid-column:1/-1; font-size:.63rem; }
+.home-builder summary strong { font:800 1.35rem var(--athletic); }
+.home-builder summary span:last-child { color:var(--muted); font-size:.8rem; }
+.workout-review { max-width:1120px; margin:16px auto; }
+.workout-review > .row { align-items:center; gap:12px; }
+.workout-review h2 { margin:2px 0 0; font:800 1.6rem var(--athletic); }
+.empty-preview { padding:12px 0 4px; color:#bdb5b2; }
+.athlete-switcher { border-radius:16px; background:linear-gradient(115deg,#201e20d9,#11161edb); }
+.athlete-switcher .row { align-items:end; }
+.athlete-switcher label { max-width:380px; }
+.profile-hero-actions { justify-content:flex-end; }
+.athlete-profile-card { background:linear-gradient(135deg,#191b22eb,#11151bdc); }
+.athlete-profile-card .athlete-profile-hero { position:relative; grid-template-columns:minmax(120px,210px) minmax(0,1fr); gap:clamp(17px,3vw,36px); padding:clamp(4px,1vw,12px) 0 20px; border-bottom:1px solid #ffffff20; }
+.athlete-profile-card .athlete-photo-wrap { border-radius:14px; border-color:#f6a07850; box-shadow:0 12px 35px #0008; }
+.athlete-profile-card .athlete-profile-hero h2 { font:800 clamp(2rem,5vw,4.5rem)/.9 var(--athletic); }
+.athlete-profile-card .athlete-profile-hero blockquote { max-width:34ch; color:#f7c5a6; }
+.athlete-profile-card .next-session { margin-top:16px; padding:14px 17px; border-left:2px solid var(--orange); background:#ffffff07; }
+.assigned-workouts { margin-top:16px; padding-top:14px; border-top:1px solid #ffffff1e; }
+.assigned-workouts h3 { margin:4px 0 10px; font:800 1.5rem var(--athletic); }
+.profile-disclosure { margin-top:15px; padding:12px 14px; border:1px solid #ffffff21; border-radius:13px; background:#ffffff05; }
+.profile-disclosure > form { margin-top:14px; }
+.profile-disclosure form .program-fields { gap:0 14px; }
+.profile-subhead { margin-top:10px; }
+.athlete-self-card { display:grid; grid-template-columns:108px minmax(0,1fr); align-items:center; gap:18px; }
+.athlete-self-photo { position:relative; width:108px; aspect-ratio:1; overflow:hidden; border:1px solid #ff9a6c80; border-radius:13px; background:linear-gradient(145deg,#3a2c28,#11161d); }
+.athlete-self-photo img { width:100%; height:100%; display:block; object-fit:cover; }
+.athlete-self-photo span { position:absolute; inset:0; display:grid; place-items:center; color:var(--orange); font:800 1.5rem var(--athletic); }
+.athlete-self-copy h2 { margin:4px 0; font:800 1.8rem var(--athletic); }
+.athlete-self-copy p { margin:4px 0 8px; }
+.athlete-self-copy form { display:flex; flex-wrap:wrap; align-items:end; gap:8px 14px; }
+.athlete-self-copy label { flex:1; min-width:220px; margin:0; }
+.athlete-self-copy form button { min-height:43px; }
+.athlete-self-copy #athlete-photo-status { width:100%; margin:0; }
 @media (max-width: 700px) {
   html { overscroll-behavior-x: none; }
   body { overflow-x: clip; }
   .workspace, #content, #view { min-width: 0; }
+}
+@media(max-width:700px) {
+  .build-panel { padding:16px 13px; }
+  .build-panel-heading h2 { font-size:1.9rem; }
+  .brief-entry { padding:12px; }
+  .brief-entry textarea { min-height:80px; }
+  .core-program-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 10px; }
+  .build-submit-actions { grid-template-columns:1fr; }
+  .workout-review>.row { align-items:flex-start; flex-direction:column; }
+  .workout-review>.row .actions { width:100%; }
+  .workout-review>.row .actions button { flex:1; padding-inline:10px; }
+  body[data-page="program"] .choice-list button,body[data-page="program"] .choice-check span { border-radius:9px; }
+  body[data-page="program"] #plan-form>.actions { display:flex; }
+  body[data-page="program"] .home-builder { padding:14px; border:1px solid #ffffff22; border-radius:13px; background:#ffffff06; }
+  .athlete-switcher .row { align-items:stretch; }
+  .athlete-switcher label { max-width:none; }
+  .profile-hero-actions { display:grid; grid-template-columns:1fr 1fr; }
+  .profile-hero-actions .button { min-height:42px; padding:8px; }
+  .athlete-profile-card .athlete-profile-hero { grid-template-columns:92px minmax(0,1fr); gap:14px; }
+  .athlete-profile-card .athlete-photo-wrap { min-height:112px; border-radius:11px; }
+  .athlete-profile-card .athlete-profile-hero h2 { font-size:clamp(1.8rem,9vw,3rem); }
+  .athlete-profile-card .athlete-profile-hero blockquote { margin-top:7px; font-size:1.1rem; }
+  .profile-hero-actions { grid-column:1/-1; }
+  .athlete-self-card { grid-template-columns:76px minmax(0,1fr); gap:12px; padding:14px; }
+  .athlete-self-photo { width:76px; border-radius:10px; }
+  .athlete-self-copy h2 { font-size:1.5rem; }
+  .athlete-self-copy form { grid-column:1/-1; }
+  .athlete-self-copy label { min-width:100%; }
 }
 .masthead nav { flex: 1; justify-content: flex-end; }
 .nav-toggle { display: none; }
@@ -785,3 +880,22 @@ body[data-page="roster"] .athlete-switcher {
   body[data-page="program"] .exercise-prescription { grid-template-columns: 1fr 1.4fr 1fr; }
   body[data-page="program"] .injury-review-gate { padding: 13px; }
 }
+
+/* Final polish overrides for the simplified coach and athlete flows. */
+@media(max-width:700px) {
+  body[data-page="program"] .build-panel,
+  body[data-page="program"] #workout-review { padding:15px 12px; border:1px solid #ffffff20; border-radius:15px; background:linear-gradient(145deg,#20232bd9,#11141acd); box-shadow:0 14px 38px #05070c55; }
+  body[data-page="program"] .brief-entry { margin:8px 0 0; padding:12px; border:1px solid #ffffff22; border-radius:12px; background:linear-gradient(140deg,#ffffff0b,#0c10189c); }
+  body[data-page="program"] .brief-entry .actions { display:flex; flex-wrap:wrap; }
+  body[data-page="program"] .brief-entry .actions button { width:auto; }
+  body[data-page="program"] .build-questions fieldset { padding:12px 0; }
+  body[data-page="program"] .build-questions .choice-list button,
+  body[data-page="program"] .build-questions .choice-check span { border-radius:9px; }
+  body[data-page="program"] .program-settings { padding:12px; border:1px solid #ffffff23; border-radius:12px; background:#ffffff06; }
+  body[data-page="program"] .build-submit-actions { grid-template-columns:1fr; }
+  body[data-page="program"] .build-submit-actions button { width:100%; }
+  body[data-page="program"] .home-builder { margin:15px 0; padding:14px; border:1px solid #ffffff22; border-radius:13px; background:#ffffff06; }
+  body[data-page="program"] #workout-review { margin-top:15px; border-top:1px solid #ffffff20; }
+  body[data-page="program"] #workout-review>.row { padding:0 0 8px; }
+}
+body[data-page="roster"] .masthead nav a { border-radius:9px; }
