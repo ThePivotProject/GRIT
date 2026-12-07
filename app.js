@@ -2496,7 +2496,9 @@ function bindLab() {
       if (scan !== revision || !run.isConnected) return;
       const value = test.acceleration ? result.acceleration : test.timed ? result.seconds : result.speed;
       const unit = test.acceleration ? 'm/s²' : test.timed ? 's' : 'm/s';
-      if (value === null) throw new Error('The marker did not stay visible long enough to estimate acceleration. Try a longer first-step segment.');
+      if (value === null) throw new Error(test.acceleration
+        ? 'Could not estimate acceleration across this marked rise. Try a clearer, longer clip with both red gates and the green marker visible.'
+        : 'The marker did not stay visible long enough to measure this segment. Try a clearer, longer clip.');
       const label = value.toFixed(test.timed ? 3 : 2) + ' ' + unit;
       chosen = {test:test.name,value,unit,label,
         method:'Calibrated video gate estimate (' + data.inches + ' ' + data.calibration_unit + '; ' + data.multiplier + '× clip time)'};
