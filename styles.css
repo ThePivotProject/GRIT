@@ -15,7 +15,7 @@
   --ink: #f8f2e9;
   --muted: #c3c3cc;
   --canvas: #101319;
-  --stadium-art: url("./images/grit-background-approved.webp");
+  --stadium-art: linear-gradient(138deg,#a95331 0%,#543c3b 19%,#253149 45%,#111c30 71%,#09111f 100%);
   --panel: #171a20d9;
   --field: #12151acb;
   --line: #f5e5d328;
@@ -37,9 +37,9 @@ body {
 body::before {
   content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
   background-color:var(--canvas);
-  background-image:linear-gradient(180deg,#10131918 0%,#10131950 100%),var(--stadium-art);
-  background-size:100% 100%,min(100%,1500px) auto;
-  background-position:center,center 110px;
+  background-image:linear-gradient(180deg,#10131908 0%,#10131932 100%),radial-gradient(ellipse at 15% 9%,#ff8b5838 0%,transparent 38%),var(--stadium-art);
+  background-size:100% 100%,100% 100%,100% 100%;
+  background-position:center;
   background-repeat:no-repeat;
 }
 a { color: inherit; }
@@ -528,7 +528,6 @@ button, .button, input, select, textarea, dialog, .page-title, .feature-heading,
 .visibility-check input { width: 20px; min-height: 20px; accent-color: #ff9a6c; }
 [id$="-progress-link"]:not(:empty) { margin-bottom: 10px; }
 
-:root { --stadium-art: url("./images/grit-background-approved.webp"); }
 body::after {
   content: "";
   position: fixed;
@@ -536,10 +535,13 @@ body::after {
   pointer-events: none;
   z-index: 0;
   background-image:
-    linear-gradient(#f8f1e509 1px, transparent 1px),
-    linear-gradient(90deg,#f8f1e509 1px, transparent 1px);
-  background-size: 48px 48px;
+    linear-gradient(#dce7fa12 1px, transparent 1px),
+    linear-gradient(90deg,#dce7fa12 1px, transparent 1px),
+    linear-gradient(#ff9a6c1a 1px, transparent 1px),
+    linear-gradient(90deg,#ff9a6c1a 1px, transparent 1px);
+  background-size: 44px 44px,44px 44px,176px 176px,176px 176px;
 }
+body.tv::after { display:none; }
 .layout { position: relative; z-index: 1; }
 .anatomy-layout { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.9fr); gap: clamp(18px,3vw,38px); align-items: start; }
 .coming-soon-panel { min-height:240px; display:grid; align-content:center; gap:12px; border-left:3px solid var(--orange); background:linear-gradient(115deg,#131820e8,#211a19db); }
@@ -827,7 +829,7 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
 
 @media (max-width: 700px) {
   body { background-image: none; }
-  body::before { background-image:linear-gradient(180deg,#10131910 0%,#10131930 56%,#10131958 100%),var(--stadium-art); background-size:100% 100%,100vw auto; background-position:center,center top; background-repeat:no-repeat; background-attachment:scroll; }
+  body::before { background-image:linear-gradient(180deg,#10131908 0%,#10131932 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art); background-size:100% 100%,100% 100%,100% 100%; background-position:center; background-repeat:no-repeat; background-attachment:scroll; }
   body::after { position: fixed; }
   body.tv::before { display:none; }
   .workspace { min-width: 0; }
@@ -838,33 +840,33 @@ body.athlete-login-backdrop::before {
   content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background-color: var(--canvas);
   background-image:
-    linear-gradient(90deg,#10131970 0%,#10131935 40%,#10131915 82%,#1013195c 100%),
-    linear-gradient(0deg,#10131978 0%,#10131910 48%,#10131965 100%),
-    var(--athlete-login-art),var(--stadium-art);
-  background-size: 100% 100%,100% 100%,min(42vw,600px) auto,min(100%,1500px) auto;
-  background-position: center,center,right 5% center,center 110px;
+    linear-gradient(180deg,#10131910 0%,#1013193d 100%),
+    radial-gradient(ellipse at 15% 9%,#ff8b5838 0%,transparent 38%),
+    var(--stadium-art);
+  background-size: 100% 100%,100% 100%,100% 100%;
+  background-position: center;
   background-repeat: no-repeat;
 }
 @media (max-width: 700px) {
   body[data-page="program"]::before {
-    background-image:linear-gradient(180deg,#10131912 0%,#10131942 62%,#10131978 100%),var(--stadium-art);
-    background-size:100% 100%,100vw auto;
-    background-position:center,center top;
+    background-image:linear-gradient(180deg,#10131908 0%,#10131932 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art);
+    background-size:100% 100%,100% 100%,100% 100%;
+    background-position:center;
     background-repeat:no-repeat;
   }
   body.athlete-login-backdrop::before {
     background-image:
-      linear-gradient(180deg,#10131930 0%,#10131968 42%,#101319a0 100%),
-      linear-gradient(90deg,#10131968 0%,#10131938 62%,#10131920 100%),
-      var(--athlete-login-art),var(--stadium-art);
-      background-size: 100% 100%,100% 100%,min(82vw,420px) auto,100vw auto;
-      background-position: center,center,right 2% center,center top;
+      linear-gradient(180deg,#10131910 0%,#10131940 100%),
+      radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),
+      var(--stadium-art);
+      background-size: 100% 100%,100% 100%,100% 100%;
+      background-position: center;
       background-attachment:scroll;
   }
 }
 
 @media (min-width: 701px) {
-  body::before { background-position:center,center 110px; }
+  body::before { background-position:center,center,center; }
 }
 
 /* Exercise vault movement references and compact GRIT session cards */
