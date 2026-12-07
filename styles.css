@@ -755,7 +755,7 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
 
 @media (max-width: 700px) {
   body { background-image: none; }
-  body::before { background-image:linear-gradient(180deg,#10131945 0%,#1013197a 52%,#101319c8 100%),var(--stadium-art); background-size:100% 100%,min(100%,1100px) auto; background-position:center,center 82px; }
+  body::before { background-image:linear-gradient(180deg,#10131945 0%,#1013197a 52%,#101319c8 100%),var(--stadium-art); background-size:100% 100%,100vw auto; background-position:center,center top; background-repeat:no-repeat; background-attachment:scroll; }
   body::after { position: fixed; }
   body.tv::before { display:none; }
   .workspace { min-width: 0; }
@@ -776,8 +776,8 @@ body.athlete-login-backdrop::before {
 @media (max-width: 700px) {
   body[data-page="program"]::before {
     background-image:linear-gradient(180deg,#10131945 0%,#101319b0 62%,#101319e8 100%),var(--stadium-art);
-    background-size:100% 100%,min(100%, 1100px) auto;
-    background-position:center,center 82px;
+    background-size:100% 100%,100vw auto;
+    background-position:center,center top;
     background-repeat:no-repeat;
   }
   body.athlete-login-backdrop::before {
@@ -785,8 +785,9 @@ body.athlete-login-backdrop::before {
       linear-gradient(180deg,#10131960 0%,#101319a8 42%,#101319e6 100%),
       linear-gradient(90deg,#101319d8 0%,#10131970 62%,#1013193a 100%),
       var(--athlete-login-art),var(--stadium-art);
-    background-size: 100% 100%,100% 100%,min(82vw,420px) auto,min(100%,1100px) auto;
-    background-position: center,center,right 2% center,center 34%;
+      background-size: 100% 100%,100% 100%,min(82vw,420px) auto,100vw auto;
+      background-position: center,center,right 2% center,center top;
+      background-attachment:scroll;
   }
 }
 

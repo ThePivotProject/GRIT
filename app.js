@@ -369,7 +369,7 @@ function roster() {
   </section>
   ${isCoach() ? `<section class="panel athlete-switcher"><div class="row"><label>Choose athlete<select id="roster-athlete"><option value="">Choose an athlete</option>${options}<option value="__new">+ Add athlete</option></select></label>
     <div class="actions profile-hero-actions"><a class="button" id="roster-create-workout" href="#program" ${current?'':'hidden'}>Create workout</a>
-    <a class="button secondary" id="roster-assign-homework" href="#program" ${current?'':'hidden'}>Assign 3 homework workouts</a>
+    <a class="button secondary" id="roster-assign-homework" href="#program" ${current?'':'hidden'}>Assign two homework options</a>
     <a class="button secondary" id="roster-open-session" href="#session" ${current?'':'hidden'}>Open live session</a></div></div>
   </section>
   <section class="panel athlete-profile-card" id="athlete-profile-card"><div class="athlete-profile-hero">
@@ -380,7 +380,7 @@ function roster() {
   </div><div id="roster-next" class="next-session" hidden></div>
     <section class="assigned-workouts"><div class="eyebrow">ATHLETE TRAINING</div><h3>Assigned workouts</h3><div id="roster-assigned-plans" role="status">Choose an athlete to load saved workouts.</div></section>
     <section class="coach-athlete-drafts"><div class="eyebrow">ATHLETE-BUILT DRAFTS · COACH VIEW</div><p class="field-help">Personal drafts stay separate from assigned training. Review them here before choosing whether to use anything.</p><div id="coach-athlete-drafts">Choose an athlete to load personal drafts.</div></section>
-    <section class="homework-assignment coach-homework-review"><div class="eyebrow">THREE-WORKOUT HOMEWORK</div><div id="roster-homework-assignment">Choose an athlete to review the latest homework.</div></section>
+    <section class="homework-assignment coach-homework-review"><div class="eyebrow">WEEKLY HOMEWORK</div><div id="roster-homework-assignment">Choose an athlete to review the latest homework.</div></section>
     <details class="profile-disclosure"><summary>Edit profile and development focus</summary><form id="profile-form"><input type="hidden" name="id" value="${escape(current?.id||'')}">
       <div class="program-fields"><label>Display name<input maxlength="100" name="name" required value="${escape(current?.display_name||'')}"></label>
       <label>Sport<input maxlength="100" name="sport" value="${escape(current?.sport||'')}"></label>
@@ -531,18 +531,18 @@ function program() {
     ${heading('GRIT Training', 'Build today’s workout or a 2–6 week plan.')}</section>
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
   <section class="training-paths" aria-label="Choose a training task">
-    <button type="button" class="training-path" data-training-path="homework"><span class="eyebrow">01 · NEXT WEEK</span><strong>Assign 3 homework workouts</strong><small>Give the athlete three options and a movement to study.</small></button>
+    <button type="button" class="training-path" data-training-path="homework"><span class="eyebrow">01 · NEXT WEEK</span><strong>Assign two workout outlines</strong><small>The athlete picks one and studies its main lift or an unfamiliar movement.</small></button>
     <button type="button" class="training-path" data-training-path="custom"><span class="eyebrow">02 · FROM THE VAULT</span><strong>Build from scratch</strong><small>Start with an empty draft, then add movements and anatomy links.</small></button>
     <button type="button" class="training-path" data-training-path="generate"><span class="eyebrow">03 · PROGRAMMING</span><strong>Generate today or 2–6 weeks</strong><small>Use the individualized workout and training plan builder.</small></button>
   </section>
-  <section class="panel training-path-panel" id="homework-builder" hidden><div class="eyebrow">NEXT WEEK’S HOMEWORK</div><h2>Three workouts to choose from</h2>
-    <p>Generate three coach-reviewable options. The athlete picks one and studies one unfamiliar movement.</p>
+  <section class="panel training-path-panel" id="homework-builder" hidden><div class="eyebrow">NEXT WEEK’S HOMEWORK</div><h2>Two workouts to choose from</h2>
+    <p>Generate two coach-reviewable outlines. The athlete picks one and studies its main lift or one movement they haven’t learned yet.</p>
     <form id="homework-choice-form" class="program-fields"><label>Athlete<select name="athlete" required>${athletes()}</select></label>
       <label>Training focus<select name="focus">${Object.entries(workoutFocus).map(([key,label])=>`<option value="${key}">${escape(label)}</option>`).join('')}</select></label>
       <label>Due by<input name="due_on" type="date" value="${today(7)}" required></label>
       <label>Workout length<select name="minutes"><option value="20">20 minutes</option><option value="25">25 minutes</option><option value="30" selected>30 minutes</option></select></label>
       <label>Development focus<input name="development" maxlength="120" placeholder="Core, rotation, leg drive, first step"></label>
-      <div class="actions"><button type="submit">Generate and assign three options</button></div></form>
+      <div class="actions"><button type="submit">Generate two options</button></div></form>
     <div id="homework-coach-assignment" aria-live="polite"></div></section>
   <section class="panel training-path-panel" id="custom-builder" hidden><div class="eyebrow">CUSTOM WORKOUT</div><h2>Build from the vault</h2>
     <p>Choose one movement for each part of the session. You can adjust the prescriptions before saving.</p>
@@ -671,7 +671,7 @@ function session() {
     <label>Calendar ID<input name="calendar" type="text" required placeholder="Training calendar ID"></label><button>Load upcoming sessions</button></form>
     <ul class="list" id="calendar-list">${calendarMarkup()}</ul></details>` : ''}
     <section id="session-next" class="panel next-session" hidden></section><section id="session-athlete-card" class="panel session-athlete-card" hidden></section>
-    ${isCoach() ? '<section id="session-homework" class="panel session-homework" hidden><div class="eyebrow">NEXT WEEK · HOMEWORK DRAFT</div><p id="session-homework-status">Three choices will be prepared when the session starts.</p><div id="session-homework-assignment"></div></section>' : ''}
+    ${isCoach() ? '<section id="session-homework" class="panel session-homework" hidden><div class="eyebrow">NEXT WEEK · HOMEWORK DRAFT</div><p id="session-homework-status">Two choices will be prepared for review.</p><div id="session-homework-assignment"></div></section>' : ''}
     <section class="panel session-countdown">
     <div class="row"><h2>Session timer</h2><label>Session length<select id="session-length">
     <option value="25" ${sessionMinutes === 25 ? 'selected' : ''}>25 minutes</option>
@@ -1057,7 +1057,7 @@ async function loadHomeworkAssignment(id,target,allowSubmit=false) {
     const row=await get(db.from('grit_homework_assignments').select('id,athlete_id,due_on,options,assigned_at,selected_option,study_exercise,study_response,submitted_at,favorite_movement,athlete_ideas')
       .eq('athlete_id',id).order('assigned_at',{ascending:false}).limit(1).maybeSingle());
     if(!target.isConnected||target.dataset.athlete!==id) return;
-    target.innerHTML=row ? homeworkAssignmentMarkup(row,allowSubmit) : '<p>No three-workout assignment yet.</p>';
+    target.innerHTML=row ? homeworkAssignmentMarkup(row,allowSubmit) : '<p>No homework assignment yet.</p>';
     const form=target.querySelector('[data-homework-submit]');
     if(form) {
       const optionSelect=form.elements.selected_option, movementSelect=form.elements.study_exercise;
@@ -1075,7 +1075,7 @@ async function loadHomeworkAssignment(id,target,allowSubmit=false) {
         const favorite=String(data.get('favorite_movement')||'').trim();
         const ideas=String(data.get('athlete_ideas')||'').trim();
         const answers={execution:String(data.get('execution')||'').trim(),muscles:String(data.get('muscles')||'').trim(),sport:String(data.get('sport')||'').trim(),weakness:String(data.get('weakness')||'').trim()};
-        if(![1,2,3].includes(picked)||!movement||!favorite||Object.values(answers).some(answer=>!answer)) {
+        if(picked<1||picked>(row.options||[]).length||!movement||!favorite||Object.values(answers).some(answer=>!answer)) {
           $('notice').textContent='Choose one workout, name a movement you want to repeat, and answer each study prompt.'; return;
         }
         const submit=form.querySelector('button[type=submit]'); submit.disabled=true;
@@ -1105,10 +1105,10 @@ function homeworkAssignmentMarkup(row,allowSubmit=false) {
         ${ex.muscles?`<small>Muscles: ${escape(ex.muscles)}</small>`:''}${why?`<small>Training focus: ${escape(why)}</small>`:''}
         ${ex.anatomy&&!ex.reviewRequired?`<a href="#anatomy/${escape(ex.anatomy)}">Study this anatomy guide →</a>`:''}</li>`;
     }).join('')}</ul></details>`).join('');
-  const movementOptions=(picked?.exercises||[]).map(ex=>`<option value="${escape(ex.name)}" ${row.study_exercise===ex.name?'selected':''}>${escape(ex.name)}</option>`).join('');
+  const movementOptions=(picked?.exercises||[]).map(ex=>`<option value="${escape(ex.name)}" ${row.study_exercise===ex.name?'selected':''}>${escape(ex.section?ex.section+' · ':'')}${escape(ex.name)}</option>`).join('');
   const studyForm=allowSubmit?`<form id="homework-submit-${row.id}" data-homework-submit>
     <label>Your workout choice<select name="selected_option" required><option value="">Choose one</option>${opts.map((option,index)=>`<option value="${index+1}" ${row.selected_option===index+1?'selected':''}>${index+1}. ${escape(option.title||'GRIT workout')}</option>`).join('')}</select></label>
-    <label>One movement to study<select name="study_exercise" required><option value="">Choose a movement</option>${movementOptions}</select></label>
+    <label>Main lift or unfamiliar movement to study<select name="study_exercise" required><option value="">Choose from your workout</option>${movementOptions}</select><small>Choose the outline’s main lift or a movement you haven’t learned yet.</small></label>
     <label>Which movement would you like to do again next week?<select name="favorite_movement" required><option value="">Choose one movement</option>${allMovements.map(name=>`<option value="${escape(name)}" ${row.favorite_movement===name?'selected':''}>${escape(name)}</option>`).join('')}</select></label>
     <label>Any movement or idea of your own you’d like your coach to consider?<textarea name="athlete_ideas" maxlength="2000" placeholder="Optional movement ideas or questions">${escape(row.athlete_ideas||'')}</textarea></label>
     <label>How would you explain how to do it?<textarea name="execution" required maxlength="700">${escape(existing.execution||'')}</textarea></label>
@@ -1121,7 +1121,7 @@ function homeworkAssignmentMarkup(row,allowSubmit=false) {
     ${row.favorite_movement?`<p><strong>Wants to repeat:</strong> ${escape(row.favorite_movement)}</p>`:''}${row.athlete_ideas?`<p><strong>Athlete idea:</strong> ${escape(row.athlete_ideas)}</p>`:''}
     <p><strong>How to do it:</strong> ${escape(existing.execution||'')}</p><p><strong>Muscles and focus:</strong> ${escape(existing.muscles||'')}</p>
     <p><strong>Sport and goal:</strong> ${escape(existing.sport||'')}</p><p><strong>If a muscle is weak:</strong> ${escape(existing.weakness||'')}</p></section>`:'';
-  return `<section class="homework-assignment"><div class="eyebrow">CHOOSE BY ${escape(fmt(row.due_on))}</div><h3>${picked?'Your selected workout':'Three workouts for next week'}</h3>
+  return `<section class="homework-assignment"><div class="eyebrow">CHOOSE BY ${escape(fmt(row.due_on))}</div><h3>${picked?'Your selected workout':opts.length===2?'Two workouts for next week':'Your workout options'}</h3>
     ${row.selected_option?`<p>Workout ${row.selected_option} selected${picked?' · '+escape(picked.title):''}</p>`:''}${optionsMarkup}${studyForm}${review}${submitted}</section>`;
 }
 function progressAnchor(documentUrl) {
@@ -1781,7 +1781,7 @@ function bindProgram() {
     if(!due) throw new Error('Choose a due date.');
     const minutes=Number(data.minutes), focus=data.focus;
     const seed=crypto.getRandomValues(new Uint32Array(1))[0]%1000000;
-    const options=Array.from({length:3},(_,index)=>{
+    const options=Array.from({length:2},(_,index)=>{
       const workout=makeTimedWorkout({focus,minutes,age:14,experience:'new',intensity:'moderate',workload:'normal',recovery:'normal',
         equipment:'gym',location:'gym',sets:3,reps:8,speedReps:3,development:data.development.trim()||athlete.development_focus||athlete.goals||'',
         rotation:focus==='rotation',drive:focus==='legdrive',core:focus==='movement',seed:seed+index*17},due);
@@ -1791,7 +1791,7 @@ function bindProgram() {
     pendingHomeworkChoices={athleteId:athlete.id,athleteName:athlete.display_name,due,options};
     if(form.isConnected) {
       assignmentTarget.innerHTML=homeworkAssignmentMarkup({due_on:due,options,selected_option:null,study_response:null},false)+
-        '<div class="actions"><button type="button" id="confirm-homework-assignment">Confirm and assign these three</button><button type="button" class="secondary" id="discard-homework-assignment">Discard draft</button></div>';
+        '<div class="actions"><button type="button" id="confirm-homework-assignment">Confirm and assign these two</button><button type="button" class="secondary" id="discard-homework-assignment">Discard draft</button></div>';
       listen('confirm-homework-assignment','click',async event=>{
         const pending=pendingHomeworkChoices;
         if(!isCoach()||!pending||pending.athleteId!==form.elements.athlete.value) return announce('Choose the same athlete and review the options before assigning.');
@@ -1800,7 +1800,7 @@ function bindProgram() {
           await get(db.from('grit_homework_assignments').insert({athlete_id:pending.athleteId,due_on:pending.due,options:pending.options}).select('id').single());
           pendingHomeworkChoices=null;
           await loadHomeworkAssignment(pending.athleteId,assignmentTarget,false);
-          announce('Three homework workouts saved to '+pending.athleteName+'’s athlete home.');
+          announce('Two homework options saved to '+pending.athleteName+'’s athlete home.');
         } catch(error) { event.currentTarget.disabled=false; announce(explain(error)); }
       });
       listen('discard-homework-assignment','click',()=>{pendingHomeworkChoices=null;assignmentTarget.replaceChildren();});
@@ -2263,7 +2263,7 @@ function prepareSessionHomework() {
   if(!athlete||!panel||!target||!status) return;
   panel.hidden=false;
   if(pendingHomeworkChoices?.athleteId===athlete.id) {
-    status.textContent='Your three choices are ready to review. They will stay a draft until you assign them.';
+    status.textContent='Your two choices are ready to review. They will stay a draft until you assign them.';
     return;
   }
   const dueDate=new Date(); dueDate.setDate(dueDate.getDate()+7);
@@ -2271,15 +2271,15 @@ function prepareSessionHomework() {
   const focus=/speed|accelerat|agility/i.test(athlete.development_focus||'')?'speed':/rotat|swing/i.test(athlete.development_focus||'')?'rotation':/movement|core|stabil/i.test(athlete.development_focus||'')?'movement':'strength';
   const development=[athlete.goals,athlete.development_focus,athlete.strengths].filter(Boolean).join('; ');
   const seed=crypto.getRandomValues(new Uint32Array(1))[0]%1000000;
-  const options=Array.from({length:3},(_,index)=>{
+  const options=Array.from({length:2},(_,index)=>{
     const workout=makeTimedWorkout({focus,minutes:30,age:14,experience:'new',intensity:'moderate',workload:'normal',recovery:'normal',equipment:'gym',location:'gym',sets:3,reps:8,speedReps:3,development,rotation:focus==='rotation',drive:false,core:focus==='movement',seed:seed+index*29},due);
     workout.title=`Option ${index+1} · ${workout.title}`;
     return workout;
   });
   pendingHomeworkChoices={athleteId:athlete.id,athleteName:athlete.display_name,due,options};
-  status.textContent=`Three draft options prepared for ${athlete.display_name}. Review them below; assign only when you’re ready.`;
+  status.textContent=`Two draft options prepared for ${athlete.display_name}. Review them below; assign only when you’re ready.`;
   target.innerHTML=homeworkAssignmentMarkup({due_on:due,options,selected_option:null,study_response:null},false)+
-    '<div class="actions"><button type="button" id="confirm-session-homework">Confirm and assign these three</button><button type="button" class="secondary" id="discard-session-homework">Discard draft</button></div>';
+    '<div class="actions"><button type="button" id="confirm-session-homework">Confirm and assign these two</button><button type="button" class="secondary" id="discard-session-homework">Discard draft</button></div>';
   listen('confirm-session-homework','click',async event=>{
     const pending=pendingHomeworkChoices;
     if(!isCoach()||!pending||pending.athleteId!==$('score-athlete')?.value) return announce('Select the athlete whose homework you reviewed.');
@@ -2287,9 +2287,9 @@ function prepareSessionHomework() {
     try {
       await get(db.from('grit_homework_assignments').insert({athlete_id:pending.athleteId,due_on:pending.due,options:pending.options}).select('id').single());
       pendingHomeworkChoices=null;
-      status.textContent=`Three homework workouts assigned to ${pending.athleteName}.`;
+      status.textContent=`Two homework options assigned to ${pending.athleteName}.`;
       await loadHomeworkAssignment(pending.athleteId,target,false);
-      announce('Three homework workouts saved to '+pending.athleteName+'’s athlete home.');
+      announce('Two homework options saved to '+pending.athleteName+'’s athlete home.');
     } catch(error) { event.currentTarget.disabled=false; announce(explain(error)); }
   });
   listen('discard-session-homework','click',()=>{pendingHomeworkChoices=null;target.replaceChildren();status.textContent='Draft discarded. Start the session again to prepare fresh options.';});
