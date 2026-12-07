@@ -244,6 +244,13 @@ function roster() {
         <label>Private family link<input type="url" id="family-link-value" readonly></label>
         <button type="button" class="secondary" id="share-family-link">Share family link</button>
       </div>
+      <h3>Athlete app access</h3>
+      <p>Create a private athlete link so they can set a four-digit PIN and upload their profile photo. No email is sent.</p>
+      <button type="button" class="secondary" id="issue-athlete-link">Create or reset athlete link</button>
+      <div id="coach-athlete-link" hidden>
+        <label>Private athlete link<input type="url" id="athlete-link-value" readonly></label>
+        <button type="button" class="secondary" id="share-athlete-link">Share athlete link</button>
+      </div>
       <h3>Shared progress notes</h3><div id="coach-family-notes"></div>
       <h3>Session invoices</h3><div id="coach-invoice-list"></div>
       <form id="roster-invoice-form">${invoiceFields()}<button>Save invoice draft</button></form>
@@ -488,10 +495,11 @@ function lab() {
     </section>`;
 }
 function portal() {
+  const accessRoute = /^#portal\/(?:access|athlete)\/[a-f0-9]{64}$/.test(location.hash);
   return heading(isAthlete() ? 'Your GRIT profile' : 'Family portal', isAthlete() ? 'Your training, progress and athlete photo.' : 'View training and progress for profiles linked to your account.') + `
     <section class="panel">${profiles.length ? `<label>Athlete<select id="portal-athlete">${athletes(profiles)}</select></label>` :
-    `<p>${user ? 'There are no athlete profiles linked to this account.' : 'Open the private family link from your coach to set or enter your PIN.'}</p>
-${user ? '' : '<div id="family-pin-access"></div>'}`}</section>
+    `<p>${user ? 'There are no athlete profiles linked to this account.' : 'Open the private access link from your coach to set or enter your PIN.'}</p>`}
+    ${!user||accessRoute?'<div id="family-pin-access"></div>':''}</section>
     ${isAthlete() ? `<section class="panel athlete-self-card"><div class="athlete-self-photo"><img id="athlete-self-photo" alt="Your GRIT profile photo" hidden><span id="athlete-self-placeholder">GRIT</span></div><div class="athlete-self-copy"><div class="eyebrow">MAKE IT YOURS</div><h2>Your profile photo</h2><p>Your photo appears on your profile and live session display.</p>
       <form id="athlete-photo-form"><label>Choose a photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" required></label><button type="submit">Upload photo</button><p id="athlete-photo-status" class="field-help" role="status">Use a clear, appropriate photo. Max 5 MB.</p></form></div></section>` : ''}
     <section id="portal-next" class="panel next-session" hidden></section>
@@ -846,6 +854,8 @@ function loadRosterRecords(id) {
   $('roster-invoice-form').reset();
   $('coach-family-link').hidden = true;
   $('family-link-value').value = '';
+  $('coach-athlete-link').hidden = true;
+  $('athlete-link-value').value = '';
   const jobs = [
     [$('coach-family-notes'),familyNotesRequest,notes => sharedNotesMarkup(notes,true)],
     [$('coach-invoice-list'),invoiceRequest,invoices => invoiceMarkup(invoices,true)],
@@ -926,23 +936,53 @@ function bindFamilyLink(section) {
   });
 }
 
+function bindAthleteLink(section) {
+  listen('issue-athlete-link','click',async event => {
+    const id = section.dataset.athlete;
+    if (!id || !coached().some(profile => profile.id === id)) return;
+    if (!window.confirm('Create a private athlete link? This replaces the current athlete PIN link for this profile.')) return;
+    const button=event.currentTarget; button.disabled=true;
+    try {
+      const {session}=await get(db.auth.getSession());
+      if (!session) throw new Error('Sign in as a coach first.');
+      const result=await familyPinRequest({action:'issue-athlete',athlete:id},session.access_token);
+      if (result.state!=='issued') throw new Error('The athlete link could not be created. Try again.');
+      if (!section.isConnected||section.dataset.athlete!==id) return;
+      $('athlete-link-value').value=new URL('#portal/athlete/'+result.token,shareUrl).href;
+      $('coach-athlete-link').hidden=false;
+      announce('Athlete link created. Share it privately. The athlete has seven days to set their PIN.');
+    } catch(error) { if (section.isConnected) announce(explain(error)); }
+    finally { button.disabled=false; }
+  });
+  listen('share-athlete-link','click',async()=>{
+    const link=$('athlete-link-value').value;
+    if (!link) return;
+    try {
+      if (navigator.share) await navigator.share({title:'GRIT Athlete Access',text:'Set up your private GRIT athlete PIN.',url:link});
+      else { await navigator.clipboard.writeText(link); announce('Private athlete link copied. Paste it into a message for the athlete.'); }
+    } catch(error) { if (error?.name!=='AbortError') { $('athlete-link-value').select(); announce('Copy the private athlete link from the field.'); } }
+  });
+}
+
 async function bindFamilyPin() {
   const target = $('family-pin-access');
-  const token = location.hash.match(/^#portal\/access\/([a-f0-9]{64})$/)?.[1];
+  const athleteLink = location.hash.match(/^#portal\/athlete\/([a-f0-9]{64})$/)?.[1];
+  const token = athleteLink || location.hash.match(/^#portal\/access\/([a-f0-9]{64})$/)?.[1];
+  const scope = athleteLink ? 'athlete' : 'family';
   if (!target || !token) return;
-  target.textContent = 'Checking the private family link…';
+  target.textContent = athleteLink ? 'Checking the private athlete link…' : 'Checking the private family link…';
   try {
-    const status = await familyPinRequest({action:'status',token});
+    const status = await familyPinRequest({action:'status',token,scope});
     if (!target.isConnected) return;
     if (!['setup','login'].includes(status.state)) {
-      target.textContent = status.state === 'invalid' ? 'This link has expired or been replaced. Ask your coach for a new family link.' :
+      target.textContent = status.state === 'invalid' ? `This link has expired or been replaced. Ask your coach for a new ${athleteLink?'athlete':'family'} link.` :
         'GRIT could not check the link. Try opening it again in a moment.';
       return;
     }
     const setup = status.state === 'setup';
     const field = (name,label) => `<label>${label}<input type="password" name="${name}" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required></label>`;
     target.innerHTML = `<form id="family-pin-form" class="brief-panel">
-      <h2>${setup ? 'Create your athlete PIN' : 'Enter your athlete PIN'}</h2>
+      <h2>${setup ? (athleteLink?'Create your GRIT athlete PIN':'Create your family PIN') : (athleteLink?'Enter your GRIT athlete PIN':'Enter your family PIN')}</h2>
       ${field('pin','Four-digit PIN')}
       ${setup ? field('confirm','Confirm PIN') : ''}
       <label class="visibility-check"><input type="checkbox" name="remember"> Keep me signed in on this device</label>
@@ -950,12 +990,12 @@ async function bindFamilyPin() {
       <p id="family-pin-status" role="status"></p></form>`;
     formAction('family-pin-form',async data => {
       if (setup && data.pin !== data.confirm) throw new Error('The PINs must match.');
-      const result = await familyPinRequest({action:status.state,token,pin:data.pin,confirm:data.confirm});
+      const result = await familyPinRequest({action:status.state,token,pin:data.pin,confirm:data.confirm,scope});
       if (result.state !== 'verified') {
         const messages = {
           wrong:'That PIN did not match. Try again.',
           locked:'Too many attempts. Wait 15 minutes or ask your coach to reset the link.',
-          invalid:'This link has expired or been replaced. Ask your coach for a new one.',
+          invalid:`This link has expired or been replaced. Ask your coach for a new ${athleteLink?'athlete':'family'} link.`,
           format:'Enter and confirm a four-digit PIN.',
           login:'The PIN is already set. Reopen the link to enter it.',
         };
@@ -963,7 +1003,7 @@ async function bindFamilyPin() {
       }
       setRemember(data.remember === 'on');
       await get(db.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token}));
-      if (location.hash === '#portal/access/' + token) history.replaceState(null,'','#portal');
+      if (location.hash === (athleteLink?'#portal/athlete/':'#portal/access/') + token) history.replaceState(null,'','#portal');
     },message => { const status = $('family-pin-status'); if (status) status.textContent = message; });
   } catch {
     if (target.isConnected) target.textContent = 'GRIT could not check the link. Try opening it again in a moment.';
@@ -995,6 +1035,7 @@ function bindRosterRecords() {
   const section = $('coach-family-records');
   if (!section) return;
   bindFamilyLink(section);
+  bindAthleteLink(section);
   formAction('roster-invoice-form',async (data,form) => {
     const id = section.dataset.athlete;
     await saveInvoice(id,data);
@@ -2393,8 +2434,8 @@ db.auth.onAuthStateChange((_event, session) => {
     clearAthleteLoginBackdrop();
     user = next;
     if (next?.app_metadata?.role !== 'coach' && next) {
-      const isFamilyLink = location.hash.startsWith('#portal/access/');
-      if (!isFamilyLink && !['#portal','#program'].includes(location.hash)) history.replaceState(null,'','#portal');
+      const isPrivatePortalLink = /^#portal\/(?:access|athlete)\//.test(location.hash);
+      if (!isPrivatePortalLink && !['#portal','#program'].includes(location.hash)) history.replaceState(null,'','#portal');
     }
     profiles = []; selected = ''; pairing = ''; calendarEvents = []; preview = []; planOwner = ''; scores = startingScores();
     completedMovements.clear();

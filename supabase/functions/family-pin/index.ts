@@ -28,7 +28,7 @@ Deno.serve(async req => {
     if (raw.length > 2048) return respond({state:'invalid'},400);
     const input = JSON.parse(raw);
     const {action} = input;
-    if (action === 'issue' || action === 'issue-coach') {
+    if (action === 'issue' || action === 'issue-athlete' || action === 'issue-coach') {
       const jwt = req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
       if (!jwt) return respond({state:'unauthorized'},401);
       const {data:{user:coach},error:authError} = await admin.auth.getUser(jwt);
@@ -42,13 +42,14 @@ Deno.serve(async req => {
       const {data:profile,error:lookupError} = await admin.from('grit_athletes').select('id')
         .eq('id',input.athlete).eq('coach_id',coach.id).maybeSingle();
       if (lookupError || !profile) return respond({state:'unauthorized'},403);
-      const email = hex(crypto.getRandomValues(new Uint8Array(16))) + '@family.grit.invalid';
+      const athleteAccess = action === 'issue-athlete';
+      const email = hex(crypto.getRandomValues(new Uint8Array(16))) + (athleteAccess ? '@athlete.grit.invalid' : '@family.grit.invalid');
       const password = await proofFor('auth:' + email);
       const {data:{user:member},error:createError} = await admin.auth.admin.createUser({
-        email,password,email_confirm:true,app_metadata:{grit_pin_family:true},
+        email,password,email_confirm:true,app_metadata:athleteAccess ? {role:'athlete',grit_pin_athlete:true} : {grit_pin_family:true},
       });
       if (createError || !member) return respond({state:'unavailable'},503);
-      const {data:previous,error:issueError} = await admin.rpc('grit_issue_family_pin',{
+      const {data:previous,error:issueError} = await admin.rpc(athleteAccess ? 'grit_issue_athlete_pin' : 'grit_issue_family_pin',{
         coach:coach.id,athlete:profile.id,member:member.id,digest:await hash(token),
       });
       if (issueError) {
@@ -60,21 +61,24 @@ Deno.serve(async req => {
     }
     const {token,pin,confirm} = input;
     const coachAccess = input.scope === 'coach';
+    const athleteAccess = input.scope === 'athlete';
     const pinPattern = coachAccess ? /^\d{6}$/ : /^\d{4}$/;
-    const pinScope = coachAccess ? 'coach-pin:' : 'pin:';
+    const pinScope = coachAccess ? 'coach-pin:' : athleteAccess ? 'athlete-pin:' : 'pin:';
     if (!['status','setup','login'].includes(action) || typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
       return respond({state:'invalid'},400);
     }
     if (action !== 'status' && (typeof pin !== 'string' || !pinPattern.test(pin) || (action === 'setup' && pin !== confirm))) {
       return respond({state:'format'},400);
     }
-    const {data,error} = await admin.rpc(coachAccess ? 'grit_verify_coach_pin' : 'grit_verify_family_pin',{
+    const {data,error} = await admin.rpc(coachAccess ? 'grit_verify_coach_pin' : athleteAccess ? 'grit_verify_athlete_pin' : 'grit_verify_family_pin',{
       digest:await hash(token),operation:action,proof:action === 'status' ? null : await proofFor(pinScope + token + ':' + pin),
     });
     if (error || !data) return respond({state:'unavailable'},503);
     if (data.state !== 'verified') return respond({state:data.state});
     const {data:{user:member}} = await admin.auth.admin.getUserById(data.member);
-    const verifiedRole = coachAccess ? member?.app_metadata.role === 'coach' : member?.app_metadata.grit_pin_family === true;
+    const verifiedRole = coachAccess ? member?.app_metadata.role === 'coach' : athleteAccess
+      ? member?.app_metadata.role === 'athlete' && member?.app_metadata.grit_pin_athlete === true
+      : member?.app_metadata.grit_pin_family === true;
     if (!member?.email || !verifiedRole) return respond({state:'invalid'});
     const verifier = createClient(url,publicKey,clientOptions);
     const signIn = async () => {
