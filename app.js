@@ -403,13 +403,14 @@ function program() {
       <label>Development focus<input name="development" maxlength="120" placeholder="Core, rotation, leg drive, first step"></label>
       <div class="actions"><button type="submit">Generate and assign three options</button></div></form>
     <div id="homework-coach-assignment" aria-live="polite"></div></section>
-  <section class="panel training-path-panel" id="custom-builder" hidden><div class="eyebrow">CUSTOM WORKOUT</div><h2>Start with a blank draft</h2>
-    <p>Add movements from the GRIT exercise vault, set the prescription, and open linked anatomy guides while reviewing.</p>
+  <section class="panel training-path-panel" id="custom-builder" hidden><div class="eyebrow">CUSTOM WORKOUT</div><h2>Build from the vault</h2>
+    <p>Choose one movement for each part of the session. You can adjust the prescriptions before saving.</p>
     <form id="custom-workout-form" class="program-fields"><label>Athlete<select name="athlete" required>${athletes()}</select></label>
       <label>Workout date<input name="scheduled_on" type="date" value="${today()}" required></label>
       <label>Workout title<input name="title" maxlength="120" value="Custom GRIT workout" required></label>
-      <div class="actions"><button type="submit">Open blank workout draft</button><a class="button secondary" href="#library">Browse exercise vault ↗</a></div>
-    </form><p class="field-help">Each added movement includes a link to its related anatomy guide when one is available.</p></section>
+      ${[['stretch','Stretch'],['core','Core'],['main_lift','Main lift'],['movement','Movement']].map(([key,label])=>`<label>${label}<select name="${key}" required><option value="">Choose from exercise vault</option>${workoutPicker.map((exercise,i)=>`<option value="${i}">${escape(exercise.name)}</option>`).join('')}</select></label>`).join('')}
+      <div class="actions"><button type="submit">Review this workout</button><a class="button secondary" href="#library">Browse exercise vault ↗</a></div>
+    </form></section>
   <details class="training-generator-disclosure" id="generator-disclosure"><summary><strong>Generate today’s workout or a 2–6 week program</strong><span>Open builder</span></summary>
   <section class="panel build-panel"><div class="build-panel-heading"><div><div class="eyebrow">WORKOUT BUILDER</div><h2>What are we building?</h2></div><span class="build-step">01 / BUILD</span></div>
   ${isCoach() ? `<form id="voice-note-form" class="brief-panel" hidden>
@@ -423,10 +424,10 @@ function program() {
     ${invoiceFields()}<button>Save invoice draft</button></form>` : ''}
   <form id="plan-form">
     <input type="hidden" name="intensity" value="moderate">
-    <div class="brief-entry"><div class="brief-label"><div><div class="eyebrow">START WITH A BRIEF</div><p id="brief-athlete-status" class="field-help" hidden></p></div><button id="dictate-brief" type="button" class="secondary mic-button" aria-label="Dictate workout brief" title="Dictate workout brief"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg><span>Dictate</span></button></div>
+    <div class="brief-entry"><label class="brief-mode-label">How would you like to start?<select id="brief-mode"><option value="">Choose Dictate or Type</option><option value="dictate">Dictate</option><option value="type">Type</option></select></label><div id="brief-input-area" hidden><div class="brief-label"><div><div class="eyebrow">WORKOUT BRIEF</div><p id="brief-athlete-status" class="field-help" hidden></p></div><button id="dictate-brief" type="button" class="secondary mic-button" aria-label="Dictate workout brief" title="Dictate workout brief"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg><span>Dictate</span></button></div>
     <label class="sr-only" for="workout-brief">Describe your workout</label><textarea id="workout-brief" maxlength="1000" placeholder="Example: 30-minute session for tomorrow. Core strength, rotation and leg drive. Any recovery concerns…"></textarea>
     <div class="brief-actions"><button id="generate-brief" type="button">Generate from brief</button><button id="view-workout-draft" type="button" class="secondary" ${preview.length ? '' : 'hidden'}>View draft</button></div>
-    </div>
+    </div></div>
     <div class="build-questions">
       <label>Training focus<select name="focus" aria-label="Training focus">${Object.entries(workoutFocus).map(([key,label]) =>
           `<option value="${key}" ${key === 'strength' ? 'selected' : ''}>${escape(label)}</option>`).join('')}</select></label>
@@ -1517,15 +1518,21 @@ function bindProgram() {
   formAction('custom-workout-form',(data)=>{
     const athlete=coached().find(item=>item.id===data.athlete);
     if(!athlete) throw new Error('Choose an athlete from your roster.');
-    preview=[{scheduled_on:data.scheduled_on,title:data.title.trim(),exercises:[]}];
+    const slots=[['stretch','Stretch'],['core','Core'],['main_lift','Main lift'],['movement','Movement']];
+    const selectedExercises=slots.map(([key,section])=>{
+      const exercise=workoutPicker[Number(data[key])];
+      if(!exercise) throw new Error('Choose one exercise for '+section.toLowerCase()+'.');
+      return {...exercise,section,sets:section==='Stretch'?2:3,reps:section==='Stretch'?'30 sec':section==='Movement'?'4 each side':'8',rest:section==='Movement'?75:60,cue:exercise.reviewRequired?'':exercise.cue};
+    });
+    preview=[{scheduled_on:data.scheduled_on,title:data.title.trim(),exercises:selectedExercises}];
     planOwner=athlete.id; selected=athlete.id; injuryReviewRequired=false;
     $('plan-preview').innerHTML=editablePlan();
-    $('plan-for').textContent='Custom draft for '+athlete.display_name+'. Add movements from the exercise vault below; review each prescription before saving.';
+    $('plan-for').textContent='Custom draft for '+athlete.display_name+'. Review each prescription and adjust it to the athlete before saving.';
     $('publish-plan').disabled=true; $('print-plan').disabled=true;
     $('view-workout-draft').hidden=true;
     $('generator-disclosure').open=false;
     $('workout-review').scrollIntoView({block:'start',behavior:'smooth'});
-    announce('Blank custom draft opened. Add a movement from the vault and complete its prescription.');
+    announce('Four-part workout draft opened. Review the prescriptions before saving.');
   });
   const setup = $('plan-form');
   let injuryReviewRequired = false;
@@ -1568,7 +1575,9 @@ function bindProgram() {
     if ($('plan-athlete').value !== workoutAthleteIntent) workoutAthleteIntent='';
     showGoal();
   });
-  listen('dictate-brief','click', event => dictateInto($('workout-brief'), event.currentTarget));
+  const briefMode=$('brief-mode'), briefArea=$('brief-input-area');
+  listen('brief-mode','change',()=>{briefArea.hidden=!briefMode.value; if(briefMode.value==='type') $('workout-brief').focus();});
+  listen('dictate-brief','click', event => { if(briefMode.value!=='dictate'){briefMode.value='dictate';briefArea.hidden=false;} dictateInto($('workout-brief'), event.currentTarget); });
   const applyBrief = () => {
     const text = $('workout-brief').value;
     const settings = workoutBrief(text.replace(/-/g,' '));
