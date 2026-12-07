@@ -259,6 +259,10 @@ summary { cursor: pointer; font-weight: 760; }
 .training-framework { position:relative; margin:0 0 18px; padding:13px 18px; border-left:2px solid var(--orange); background:#15191fc9; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
 .training-framework .eyebrow { color:var(--orange); font-size:.72rem; font-weight:800; letter-spacing:.16em; }
 .training-framework p { max-width:86ch; margin-top:5px; color:#f0e8df; font-size:clamp(.96rem,1.35vw,1.08rem); line-height:1.5; }
+.training-framework-hero { margin:0 0 22px; padding:clamp(18px,3vw,30px); border-left:4px solid var(--orange); background:linear-gradient(110deg,#111a2be8,#111a2bc2 72%,#111a2b94); }
+.training-framework-hero h2 { max-width:25ch; margin:7px 0 10px; font:800 clamp(1.85rem,4vw,3.15rem)/.98 var(--athletic); }
+.training-framework-hero p { max-width:76ch; margin:0; font-size:clamp(1rem,1.5vw,1.2rem); }
+.training-framework-hero>strong { display:block; margin-top:12px; color:#ffb18a; font:750 clamp(1.05rem,1.5vw,1.3rem)/1.2 var(--athletic); letter-spacing:.04em; }
 .calendar-setup { margin-bottom: 16px; }
 .calendar-setup summary { color: #ffb38a; }
 .profile-subhead { margin: 16px 0 24px; }

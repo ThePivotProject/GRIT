@@ -477,10 +477,12 @@ function trainingRequestPanel() {
   </section>`;
 }
 function athleteTraining() {
-  return `<section class="feature-heading athlete-training-heading"><div class="eyebrow">YOUR TRAINING</div>
+  return `<section class="training-framework training-framework-hero" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
+      <h2>A framework for reaching your highest potential.</h2>
+      <p>Build discipline through consistent effort. Pursue your highest level in your sport. Be a respectful, encouraging presence in your family and community.</p>
+      <strong>30 minutes together. The rest of the week is yours.</strong></section>
+    <section class="feature-heading athlete-training-heading"><div class="eyebrow">YOUR TRAINING</div>
     ${heading('Request training','Your coach creates and assigns every workout and program.')}</section>
-    <section class="training-framework" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
-      <p>These 30 focused minutes are a framework. Your path to your highest potential is built through consistent effort and action all week, with belief, support and your people beside you.</p></section>
     ${trainingProgramCards()}${trainingRequestPanel()}`;
 }
 async function loadCoachAthleteDrafts(target, athleteId) {
@@ -598,10 +600,12 @@ async function loadCoachProgramTemplates() {
 }
 function program() {
   if (!isCoach()) return athleteTraining();
-  return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
+  return `<section class="training-framework training-framework-hero" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
+    <h2>A framework for reaching your highest potential.</h2>
+    <p>Build discipline through consistent effort. Pursue your highest level in your sport. Be a respectful, encouraging presence in your family and community.</p>
+    <strong>30 minutes together. The rest of the week is yours.</strong></section>
+  <section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('GRIT Training', 'Coach-built sessions, reusable program blocks and athlete assignment.')}</section>
-  <section class="training-framework" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
-    <p>These 30 focused minutes are a framework. An athlete reaches their highest potential through consistent effort and action throughout the week, strengthened by belief, support and their people.</p></section>
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
   <section class="training-paths" aria-label="Choose a training task">
     <button type="button" class="training-path" data-training-path="custom"><span class="eyebrow">01 · FROM THE VAULT</span><strong>Build from the exercise vault</strong><small>Choose one movement for stretch, core, main lift and athletic movement.</small></button>
