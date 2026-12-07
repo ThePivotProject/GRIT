@@ -163,6 +163,8 @@ function athleteHomeMarkup(profile, previewMode = false) {
       <p>${escape([profile?.sport,profile?.position].filter(Boolean).join(' · ')||'Your sport and position')}</p>
       ${profile?.grit_motto ? `<blockquote>${escape(profile.grit_motto)}</blockquote>` : ''}<a href="#portal">View profile and progress →</a></div></article>
   </section>
+  <section class="athlete-home-card athlete-progress-notes" id="athlete-home-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2>
+    <div id="athlete-home-progress-list">${previewMode?'Your dated coaching notes will appear here.':'Loading your notes…'}</div></section>
   <section class="athlete-home-card athlete-homework-card" id="athlete-homework"><div class="eyebrow">THIS WEEK’S HOMEWORK</div>
     <p>${profile?.homework?.trim() ? escape(profile.homework).replace(/\n/g,'<br>') : 'Choose one workout for next week, then study a movement from it.'}</p>
     <div id="athlete-homework-assignment"></div></section>
@@ -212,6 +214,7 @@ async function bindAthleteHome(profile, previewMode = false) {
   const image=$('athlete-home-photo');
   if (image) { image.dataset.athlete=id; void profilePhoto(profile,image,$('athlete-home-photo-placeholder')); }
   void showNextSession(id,$('athlete-home-next'));
+  if (!previewMode) void showImportedProgressNotes(id,$('athlete-home-progress-list'));
   void loadHomeworkAssignment(id,$('athlete-homework-assignment'),!previewMode && isAthlete());
   const training=$('athlete-home-training');
   if (!training) return;
@@ -345,7 +348,8 @@ function roster() {
       <h3>GRIT Progress Notes</h3><label>Google document link<input name="document" type="url" required></label>
       <label class="visibility-check"><input name="visible" type="checkbox"> Show link to linked athletes and families</label>
       <div id="coach-progress-link"></div><button type="submit" class="secondary">Save link settings</button>
-    </form><section id="coach-progress-notes" hidden><h3>Private GRIT notes</h3><div id="coach-progress-note-list"></div></section></details>
+    </form><section id="coach-progress-notes" hidden><h3>Private GRIT notes</h3><div id="coach-progress-note-list"></div></section>
+    <section id="coach-imported-progress-notes" hidden><h3>Imported dated GRIT notes</h3><div id="coach-imported-progress-list"></div></section></details>
     <details class="profile-disclosure coach-family-details"><summary>Family access, notes, and invoices</summary><section id="coach-family-records" hidden>
       <h3>Family PIN access</h3>
       <p>Create a private link for this athlete. Share it directly so the family can set their four-digit PIN.</p>
@@ -748,6 +752,7 @@ function portal() {
     ${isAthlete() ? `<section class="panel athlete-self-card"><div class="athlete-self-photo"><img id="athlete-self-photo" alt="Your GRIT profile photo" hidden><span id="athlete-self-placeholder">GRIT</span></div><div class="athlete-self-copy"><div class="eyebrow">MAKE IT YOURS</div><h2>Your profile photo</h2><p>Your photo appears on your profile and live session display.</p>
       <form id="athlete-photo-form"><label>Choose a photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" required></label><button type="submit">Upload photo</button><p id="athlete-photo-status" class="field-help" role="status">Use a clear, appropriate photo. Max 5 MB.</p></form></div></section>` : ''}
     <section id="portal-next" class="panel next-session" hidden></section>
+    ${isAthlete() ? '<section class="panel athlete-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2><div id="portal-athlete-progress-notes">Loading your notes…</div></section>' : ''}
     <section id="portal-homework" class="panel homework-card" hidden></section>
     <div class="grid"><section class="panel"><h2>Assigned training</h2><div id="portal-progress-link"></div><div id="portal-plans"></div></section>
     <section class="panel"><h2>Performance measurements</h2><div id="portal-metrics"></div></section>
@@ -950,6 +955,7 @@ async function showAthlete(id, mode) {
   if (!target || !side) return;
   void showProgressLink(id,$(mode + '-progress-link'));
   void showNextSession(id,$(mode + '-next'));
+  if (mode === 'portal' && isAthlete()) void showImportedProgressNotes(id,$('portal-athlete-progress-notes'));
   if (mode === 'portal') {
     const homework = $('portal-homework');
     if (homework) homework.dataset.athlete = id;
@@ -1103,6 +1109,24 @@ function bindShare() {
     }
   });
 }
+async function showImportedProgressNotes(id, target) {
+  if (!target) return;
+  target.dataset.athlete = id || '';
+  target.textContent = id ? 'Loading your dated GRIT notes…' : '';
+  if (!id) return;
+  try {
+    const notes = await get(db.from('grit_athlete_progress_notes').select('note_date,body')
+      .eq('athlete_id',id).order('note_date',{ascending:false}).order('created_at',{ascending:false}).limit(100));
+    if (!target.isConnected || target.dataset.athlete !== id) return;
+    if (!notes.length) { target.innerHTML = '<p>No dated progress notes yet.</p>'; return; }
+    const item = note => `<li><strong>${escape(note.note_date)}</strong><p>${escape(note.body)}</p></li>`;
+    target.innerHTML = `<ul class="list progress-latest">${item(notes[0])}</ul>${notes.length > 1 ?
+      `<details class="progress-history"><summary>See ${notes.length - 1} earlier ${notes.length === 2 ? 'entry' : 'entries'}</summary><ul class="list">${notes.slice(1).map(item).join('')}</ul></details>` : ''}`;
+  } catch (error) {
+    if (target.isConnected && target.dataset.athlete === id) target.textContent = 'Your progress notes could not be loaded. ' + explain(error);
+  }
+}
+
 async function showPrivateNotes(id) {
   const section = $('coach-progress-notes');
   const list = $('coach-progress-note-list');
@@ -1448,6 +1472,9 @@ function bindRoster() {
     void loadHomeworkAssignment(item?.id || '',$('roster-homework-assignment'),false);
     void loadCoachAthleteDrafts($('coach-athlete-drafts'),item?.id||'');
     void showPrivateNotes(item?.id || '');
+    const importedNotes = $('coach-imported-progress-notes');
+    if (importedNotes) importedNotes.hidden = !item;
+    void showImportedProgressNotes(item?.id || '',$('coach-imported-progress-list'));
     loadRosterRecords(item?.id || '');
     void showRosterPlans(item?.id || '');
     void showNextSession(item?.id || '',$('roster-next'));

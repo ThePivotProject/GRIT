@@ -562,6 +562,11 @@ body::after {
 .athlete-home-card h2 { margin:4px 0 8px; font:750 clamp(1.5rem,3vw,2.2rem)/1 var(--athletic); }
 .athlete-home-card h3 { margin:0; font:750 1.45rem/1.05 var(--athletic); }
 .athlete-home-card > .row { align-items:center; }
+.progress-history { margin-top:10px; }
+.progress-history summary { color:#ffc09b; font-weight:750; cursor:pointer; }
+.progress-history .list { margin-top:12px; }
+.progress-history .list li { border-color:#ffffff1c; }
+.progress-history .list p { white-space:pre-wrap; line-height:1.65; }
 .athlete-next { display:flex; flex-direction:column; justify-content:center; min-height:185px; border-left:3px solid var(--orange); }
 .athlete-next h2 { font:800 clamp(1.7rem,3.5vw,2.8rem)/.95 var(--athletic); }
 .athlete-profile-card { display:grid; grid-template-columns:minmax(105px,155px) minmax(0,1fr); align-items:center; gap:20px; }
