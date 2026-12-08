@@ -14,7 +14,13 @@ import { stepsForExercise } from './exercise-instructions.js?v=1';
 import { calendarConnect } from './calendar.js';
 
 const rememberKey = 'grit-remember-device';
+const homeScreenPromptDismissedKey = 'grit-home-screen-prompt-dismissed';
 const authSessionKey = 'sb-' + new URL(url).hostname.split('.')[0] + '-auth-token';
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+});
 const safeStorage = (store,method,...args) => {
   try { return window[store][method](...args); } catch { return null; }
 };
@@ -130,6 +136,47 @@ let scoreAthlete = '';
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('grit-timer') : null;
 const isCoach = () => user?.app_metadata?.role === 'coach';
 const isAthlete = () => user?.app_metadata?.role === 'athlete';
+const isFamily = () => Boolean(user && !isCoach() && !isAthlete());
+const isStandaloneApp = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+function familyHomeScreenPrompt() {
+  if (!isFamily() || isStandaloneApp() || safeStorage('localStorage','getItem',homeScreenPromptDismissedKey) === 'yes') return '';
+  const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return `<section class="panel family-install-card" id="family-install-card" aria-labelledby="family-install-title">
+    <div class="eyebrow">ONE-TIME SETUP</div><h2 id="family-install-title">Save GRIT to your Home Screen</h2>
+    <p>Keep your athlete’s training and progress one tap away. GRIT opens in its own app-style window.</p>
+    <div class="actions"><button id="family-install-action" type="button" aria-expanded="false" aria-controls="family-install-steps">Save GRIT to Home Screen</button><button id="family-install-later" type="button" class="secondary">Maybe later</button></div>
+    <div id="family-install-steps" class="family-install-steps" hidden><ol>
+      ${appleMobile ? '<li>In Safari, tap the <strong>Share</strong> button (the square with an arrow).</li><li>Scroll the menu and choose <strong>Add to Home Screen</strong>.</li>' : '<li>Open your browser menu and choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>.</li>'}
+      <li>Tap <strong>Add</strong> or <strong>Install</strong>. Open GRIT later from its new Home Screen icon.</li>
+    </ol></div>
+  </section>`;
+}
+function bindFamilyHomeScreenPrompt() {
+  const card = $('family-install-card');
+  if (!card) return;
+  listen('family-install-action','click',async () => {
+    const steps = $('family-install-steps');
+    if (deferredInstallPrompt) {
+      const installPrompt = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      try {
+        await installPrompt.prompt();
+        const choice = await installPrompt.userChoice;
+        if (choice?.outcome === 'accepted') {
+          safeStorage('localStorage','setItem',homeScreenPromptDismissedKey,'yes');
+          card.remove();
+          return;
+        }
+      } catch { /* Keep the manual Home Screen steps available as a fallback. */ }
+    }
+    if (steps) { steps.hidden = false; $('family-install-action')?.setAttribute('aria-expanded','true'); }
+  });
+  listen('family-install-later','click',() => {
+    safeStorage('localStorage','setItem',homeScreenPromptDismissedKey,'yes');
+    card.remove();
+  });
+}
 const coached = () => isCoach() ? profiles.filter(profile => profile.coach_id === user.id) : [];
 const shareUrl = 'https://thepivotproject.github.io/GRIT/';
 const shareButton = '<button id="share-grit" class="secondary" type="button"><strong class="share-logo" aria-hidden="true">GRIT<span>.</span></strong> Share link</button>';
@@ -216,6 +263,7 @@ function home() {
     <div class="actions">${isCoach() ? '<a class="button" href="#session">Open session floor</a><a class="button secondary" href="#program">Coach workout studio →</a>' :
       user ? '<a class="button" href="#portal">Request training →</a>' : '<button id="home-login">Sign in to GRIT</button>'}</div>
   </section>
+  ${familyHomeScreenPrompt()}
   ${isCoach() ? `<section class="panel coach-today"><div class="row"><div><div class="eyebrow">COACH OVERVIEW</div><h2>Today’s GRIT sessions</h2><p id="today-session-count" role="status">Loading today’s schedule…</p></div>
       <div class="actions"><a class="button secondary" href="#athlete-preview">Preview athlete home</a><a class="button secondary" href="#session">Open session floor</a></div></div>
       <ul id="today-sessions" class="list today-session-list" aria-live="polite"><li>Loading today’s sessions…</li></ul>
@@ -339,6 +387,7 @@ async function loadCoachTodaySessions() {
 }
 function bindHome() {
   listen('home-login','click',()=>openCoachPin());
+  bindFamilyHomeScreenPrompt();
   if (isCoach()) { void loadCoachGritCards(); void loadCoachProgramRequests(); }
   if (isAthlete()) { void bindAthleteHome(profiles[0]); return; }
   const handleSessionAction = event => {
@@ -920,6 +969,7 @@ function lab() {
 function portal() {
   const accessRoute = /^#portal\/(?:access|athlete)\/[a-f0-9]{64}$/.test(location.hash);
   return heading(isAthlete() ? 'Your GRIT profile' : 'Family portal', isAthlete() ? 'Your training, progress and athlete photo.' : 'View training and progress for profiles linked to your account.') + `
+    ${familyHomeScreenPrompt()}
     <section class="panel">${profiles.length ? `<label>Athlete<select id="portal-athlete">${athletes(profiles)}</select></label>` :
     `<p>${user ? 'There are no athlete profiles linked to this account.' : 'Open the private access link from your coach to set or enter your PIN.'}</p>`}
     ${!user||accessRoute?'<div id="family-pin-access"></div>':''}</section>
@@ -3048,6 +3098,7 @@ function bindLab() {
   updateControls();
 }
 function bindPortal() {
+  bindFamilyHomeScreenPrompt();
   bindShare();
   bindCoachPayments();
   bindTrainingRequests();
@@ -3647,4 +3698,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=38').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=39').catch(() => {});
