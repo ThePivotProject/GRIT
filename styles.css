@@ -1686,3 +1686,12 @@ body[data-page="roster"] .masthead nav a { border-radius:9px; }
 @keyframes birthday-fall { 0% { transform:translateY(-10px) rotate(0); opacity:0; } 15% { opacity:.9; } 85% { opacity:.8; } 100% { transform:translateY(190px) rotate(200deg); opacity:0; } }
 @media (max-width:600px) { .birthday-banner { grid-template-columns:minmax(0,1fr) auto; gap:8px; min-height:132px; padding:17px 14px; border-radius:17px; } .birthday-balloons { gap:0; font-size:2.25rem; } .birthday-message p { max-width:28ch; font-size:.88rem; } }
 @media (prefers-reduced-motion:reduce) { .birthday-confetti span { animation:none; top:12%; opacity:.65; } }
+
+.athlete-daily-mantra { margin:22px 0 5px; color:#ff9a62; font:800 clamp(1rem,2.2vw,1.4rem)/1.15 var(--athletic); letter-spacing:.11em; text-transform:uppercase; }
+.thought-of-day { display:grid; gap:7px; border-left:3px solid #ff8749; background:linear-gradient(110deg,#211b1ae8,#141923e8); }
+.thought-of-day .eyebrow { color:#ff9a62; }
+.thought-of-day p { margin:0; max-width:64ch; color:#fff4e8; font:italic 1.18rem/1.35 var(--serif); }
+.profile-training-shortcut { display:flex; align-items:center; justify-content:space-between; gap:16px; background:linear-gradient(115deg,#281d19e8,#171a22e8); }
+.profile-training-shortcut strong { display:block; margin-top:4px; font-size:1.1rem; }
+.profile-training-shortcut .button { flex:0 0 auto; }
+@media (max-width:600px) { .profile-training-shortcut { align-items:stretch; flex-direction:column; } .profile-training-shortcut .button { width:100%; justify-content:center; } .athlete-daily-mantra { margin-top:18px; } }

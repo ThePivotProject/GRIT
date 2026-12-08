@@ -113,9 +113,12 @@ Deno.serve(async req=>{
     }
     if(input.action!=='send'||user.app_metadata?.role!=='coach') return respond({error:'unauthorized'},403);
     if(typeof input.athlete_id!=='string'||!uuid.test(input.athlete_id)) return respond({error:'invalid_athlete'},400);
-    const title=typeof input.title==='string'?input.title.trim():'';
+    const classification=typeof input.classification==='string'?input.classification.trim().toLowerCase():'';
+    if(!['urgent','news'].includes(classification)) return respond({error:'notification_classification_required'},400);
+    const rawTitle=typeof input.title==='string'?input.title.trim():'';
+    const title=`[${classification.toUpperCase()}] ${rawTitle}`;
     const body=typeof input.body==='string'?input.body.trim():'';
-    if(!title||title.length>100||!body||body.length>300) return respond({error:'invalid_message'},400);
+    if(!rawTitle||title.length>100||!body||body.length>300) return respond({error:'invalid_message'},400);
     const {data:athlete,error:athleteError}=await admin.from('grit_athletes').select('id').eq('id',input.athlete_id).eq('coach_id',user.id).maybeSingle();
     if(athleteError||!athlete) return respond({error:'athlete_not_found'},404);
     const {data:families,error:familyError}=await admin.from('grit_access').select('user_id').eq('athlete_id',athlete.id).eq('role','family');
@@ -137,7 +140,7 @@ Deno.serve(async req=>{
         else if(result.status===404||result.status===410) await admin.from('grit_push_subscriptions').delete().eq('endpoint',subscription.endpoint);
       } catch(error) { console.error('Push delivery failed',String(error)); }
     }
-    return respond({saved:true,family_count:familyIds.length,devices_sent,notification_id:notification.id});
+    return respond({saved:true,classification,family_count:familyIds.length,devices_sent,notification_id:notification.id});
   } catch(error) {
     console.error('GRIT notification error',String(error));
     return respond({error:'notification_unavailable'},503);

@@ -81,6 +81,7 @@ const athleteGoalPrompts = [
   ['speed','I want to get faster'],['strength','I want to get stronger'],['quickness','I want to be quicker'],
   ['hitting','I want to hit harder'],['throw-speed','I want to throw faster'],['throw-consistency','I want to throw more consistently'],
 ];
+const athleteThoughtOfTheDay = 'Five years ago, as a kid, would you have looked up to who you are today?';
 const birthdayAthleteId = 'ff744571-cd17-4a52-8ee4-c20a18578769';
 function birthdayBanner(profile) {
   if (profile?.id !== birthdayAthleteId) return '';
@@ -92,8 +93,9 @@ function birthdayBanner(profile) {
 }
 const route = () => {
   const name = location.hash.slice(1).split('/')[0];
-  if (!Object.hasOwn(names,name)) return 'home';
-  if (name==='athlete-preview'&&!isCoach()) return isAthlete()?'home':user?'portal':'home';
+  if (!Object.hasOwn(names,name)) return isAthlete() ? (profiles.length ? 'profile' : 'portal') : 'home';
+  if (name==='home' && isAthlete()) return profiles.length ? 'profile' : 'portal';
+  if (name==='athlete-preview'&&!isCoach()) return isAthlete()?'profile':user?'portal':'home';
   if (name==='profile') {
     if (!user) return 'home';
     if (isCoach()) {
@@ -195,9 +197,10 @@ function coachNotificationsMarkup() {
       <p>Choose an athlete to notify their linked family accounts. Updates appear in the family portal; opted-in devices also receive a push alert. Keep lock-screen messages general and avoid medical or private details.</p>
       <form id="coach-notification-form" class="coach-notification-form">
         <label>Athlete<select name="athlete_id" required>${athletes()}</select></label>
-        <label>Headline<input name="title" maxlength="100" required placeholder="A quick GRIT update"></label>
+        <label>Classification<select name="classification" required><option value="">Choose one</option><option value="urgent">Urgent</option><option value="news">News</option></select></label>
+        <label>Headline<input name="title" maxlength="90" required placeholder="A quick GRIT update"></label>
         <label>Message<textarea name="body" maxlength="300" rows="3" required placeholder="Share a brief update with the family"></textarea></label>
-        <button type="submit">Send family update</button><p id="coach-notification-status" class="field-help" role="status">Nothing will be sent until you press the button.</p>
+        <button type="submit">Send urgent or news update</button><p id="coach-notification-status" class="field-help" role="status">Only messages classified as Urgent or News are sent. Homework and regular assignments never send family alerts.</p>
       </form>
     </details>
   </section>`;
@@ -257,12 +260,13 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
     `<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>` : '';
   return `${birthdayBanner(profile)}<section class="athlete-home-hero">
     ${previewMode ? `<div class="eyebrow">${isCoach()?'ATHLETE VIEW PREVIEW · COACH TOOLS HIDDEN':'ATHLETE HOME PREVIEW · SAMPLE VIEW'}</div>` : '<div class="eyebrow">YOUR GRIT HOME</div>'}
-    ${selector}<h1>${profile?.display_name ? `Today’s the day, <em>${escape(profile.display_name)}.</em>` : 'Today’s the day.'}</h1>
+    ${selector}<div class="athlete-daily-mantra">Expect nothing, appreciate everything.</div><h1>${profile?.display_name ? `<em>${escape(profile.display_name)}.</em>` : 'Your GRIT profile.'}</h1>
     <blockquote>“To give anything less than your best is to sacrifice the gift.”<cite>Steve Prefontaine</cite></blockquote>
   </section>
   <section class="athlete-home-top">
     ${!previewMode ? `<article class="athlete-home-card athlete-update-card" id="athlete-home-updates"><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></article>` : ''}
     <article class="athlete-home-card athlete-next" id="athlete-home-next"><div class="eyebrow">NEXT GRIT SESSION</div><p>${previewMode?'Your upcoming session appears here after sign-in.':'Checking your schedule…'}</p></article>
+    <article class="athlete-home-card thought-of-day"><div class="eyebrow">THOUGHT OF THE DAY</div><p>${athleteThoughtOfTheDay}</p></article>
     <article class="athlete-home-card athlete-profile-card"><div class="athlete-home-profile-photo"><img id="athlete-home-photo" alt="${escape(profile?.display_name||'Athlete')}" hidden><span id="athlete-home-photo-placeholder">GRIT</span></div>
       <div class="athlete-home-profile-copy"><div class="eyebrow">YOUR ATHLETE PROFILE</div><h2>${escape(profile?.display_name||'Your profile')}</h2>
       <p>${escape([profile?.sport,profile?.position].filter(Boolean).join(' · ')||'Your sport and position')}</p>
@@ -475,7 +479,7 @@ function athleteProfile(readOnlyPreview=false) {
     ${birthdayBanner(profile)}
     <header class="athlete-profile-hero athlete-profile-view-hero">
       <div class="athlete-profile-large-photo"><img id="athlete-profile-photo" alt="${escape(profile.display_name)}" hidden><span id="athlete-profile-photo-placeholder">GRIT</span></div>
-      <div class="athlete-profile-identity"><div class="eyebrow">ATHLETE PROFILE</div>${profilePicker}<h1>${escape(profile.display_name)}</h1>
+      <div class="athlete-profile-identity"><div class="eyebrow">ATHLETE PROFILE</div>${profilePicker}<div class="athlete-daily-mantra">Expect nothing, appreciate everything.</div><h1>${escape(profile.display_name)}</h1>
         <p class="athlete-profile-sport">${escape([profile.sport,profile.position].filter(Boolean).join(' · ')||'Sport and position')}</p>
         <div class="eyebrow profile-motto-label">ATHLETE MOTTO</div><blockquote>${escape(profile.grit_motto||'A personal reminder for the work ahead.')}</blockquote>
         ${isCoach()&&!readOnlyPreview?'<a class="button secondary" href="#roster">Edit athlete identity and upload photo</a>':''}
@@ -483,6 +487,8 @@ function athleteProfile(readOnlyPreview=false) {
     </header>
     ${!readOnlyPreview ? `<section id="athlete-profile-updates" class="panel athlete-update-card"><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></section>` : ''}
     <section id="athlete-profile-next" class="panel next-session" aria-live="polite"><div class="eyebrow">NEXT GRIT SESSION</div><p>Loading calendar…</p></section>
+    <section class="panel thought-of-day"><div class="eyebrow">THOUGHT OF THE DAY</div><p>${athleteThoughtOfTheDay}</p></section>
+    <section class="panel profile-training-shortcut"><div><div class="eyebrow">MY WEEK IN GRIT</div><strong>Ready for your next step?</strong></div><a class="button" href="#program">Take me to training <span aria-hidden="true">→</span></a></section>
     <section class="panel athlete-profile-section grit-level-coming-soon"><div class="eyebrow">PERSONAL GRIT LEVEL · COMING SOON</div>
       <h2>Discipline and consistency move you toward your potential.</h2>
       <p>Your private GRIT Level will reflect how you respond to adversity over time: effort, willingness, follow-through, and how you reset when things get hard. It will track your own growth, never rank you against another athlete.</p>
@@ -732,16 +738,13 @@ async function loadAthleteUpdates(athleteId, container) {
   if(!container || !athleteId) return;
   try {
     const rows=await get(db.from('grit_notifications').select('id,title,body,created_at')
-      .eq('athlete_id',athleteId).order('created_at',{ascending:false}).limit(5));
+      .eq('athlete_id',athleteId).order('created_at',{ascending:false}).limit(100));
     if(!container.isConnected) return;
     const feed=container.querySelector('.athlete-update-feed');
     if(!feed) return;
-    feed.innerHTML=rows.length ? `<ul class="athlete-update-list">${rows.map(row=>`<li><strong>${escape(row.title)}</strong><p>${escape(row.body)}</p><time>${escape(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(row.created_at)))}</time></li>`).join('')}</ul>` : '<p>No new updates right now.</p>';
+    const familyAlerts=rows.filter(row=>/^\[(?:URGENT|NEWS)\]\s/i.test(row.title)).slice(0,5);
+    feed.innerHTML=familyAlerts.length ? `<ul class="athlete-update-list">${familyAlerts.map(row=>`<li><strong>${escape(row.title)}</strong><p>${escape(row.body)}</p><time>${escape(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(row.created_at)))}</time></li>`).join('')}</ul>` : '<p>No urgent updates or news right now.</p>';
   } catch(error) { const feed=container.querySelector('.athlete-update-feed'); if(feed) feed.innerHTML='<p>Updates will appear here when available.</p>'; }
-}
-async function notifyAthleteAssignment(athleteId,title,body) {
-  const {error}=await db.functions.invoke('grit-notifications',{body:{action:'send',athlete_id:athleteId,title,body}});
-  if(error) throw new Error(error.message||'The athlete notification could not be sent.');
 }
 async function refreshFamilyNotificationFeed() {
   const feed=$('family-notification-feed');
@@ -750,13 +753,14 @@ async function refreshFamilyNotificationFeed() {
   if(!ids.length) { feed.innerHTML='<p>Link an athlete profile to see coach updates here.</p>'; return; }
   try {
     const rows=await get(db.from('grit_notifications').select('id,athlete_id,title,body,created_at')
-      .in('athlete_id',ids).order('created_at',{ascending:false}).limit(20));
+      .in('athlete_id',ids).order('created_at',{ascending:false}).limit(100));
     if(!feed.isConnected) return;
-    feed.innerHTML=rows.length?`<ul class="family-notification-list">${rows.map(row=>{
+    const familyAlerts=rows.filter(row=>/^\[(?:URGENT|NEWS)\]\s/i.test(row.title));
+    feed.innerHTML=familyAlerts.length?`<ul class="family-notification-list">${familyAlerts.map(row=>{
       const athlete=profiles.find(profile=>profile.id===row.athlete_id);
       return `<li><div class="row"><strong>${escape(row.title)}</strong><time>${escape(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(row.created_at)))}</time></div>
         <p>${escape(row.body)}</p><small>${escape(athlete?.display_name||'Your GRIT athlete')}</small></li>`;
-    }).join('')}</ul>`:'<p>No updates yet. New messages from your coach will appear here.</p>';
+    }).join('')}</ul>`:'<p>No urgent updates or news yet. Regular homework and assignments stay in the athlete’s app.</p>';
   } catch(error) { if(feed.isConnected) feed.innerHTML=`<p>Updates could not be loaded. ${escape(explain(error))}</p>`; }
 }
 function base64UrlToBytes(value) {
@@ -821,13 +825,15 @@ function bindCoachNotifications() {
     const target=coached().find(profile=>profile.id===data.athlete_id);
     const status=$('coach-notification-status');
     if(!target) throw new Error('Choose an athlete from your roster.');
+    const classification=String(data.classification||'').trim().toLowerCase();
     const title=String(data.title||'').trim(), body=String(data.body||'').trim();
-    if(!title||title.length>100||!body||body.length>300) throw new Error('Add a headline and a message under 300 characters.');
+    if(!['urgent','news'].includes(classification)) throw new Error('Choose Urgent or News to send a family notification.');
+    if(!title||title.length>88||!body||body.length>300) throw new Error('Add a headline and a message under 300 characters.');
     if(user?.app_metadata?.role!=='coach') throw new Error('Coach access is required to send a family update.');
-    const {data:result,error}=await db.functions.invoke('grit-notifications',{body:{action:'send',athlete_id:target.id,title,body}});
+    const {data:result,error}=await db.functions.invoke('grit-notifications',{body:{action:'send',athlete_id:target.id,title,body,classification}});
     if(error) throw new Error(error.message||'The update could not be sent.');
     form.reset();
-    if(status) status.textContent=`Saved for ${result?.family_count||0} linked family account${result?.family_count===1?'':'s'}; push alert sent to ${result?.devices_sent||0} opted-in device${result?.devices_sent===1?'':'s'}.`;
+    if(status) status.textContent=`${classification==='urgent'?'Urgent':'News'} update saved for ${result?.family_count||0} linked family account${result?.family_count===1?'':'s'}; push alert sent to ${result?.devices_sent||0} opted-in device${result?.devices_sent===1?'':'s'}.`;
     await refreshCoachNotificationHistory();
   },message=>{const status=$('coach-notification-status');if(status)status.textContent=message;});
   void refreshCoachNotificationHistory();
@@ -2223,7 +2229,7 @@ async function bindFamilyPin() {
       }
       setRemember(data.remember === 'on');
       await get(db.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token}));
-      if (location.hash === (athleteLink?'#portal/athlete/':'#portal/access/') + token) history.replaceState(null,'',athleteLink?'#home':'#portal');
+      if (location.hash === (athleteLink?'#portal/athlete/':'#portal/access/') + token) history.replaceState(null,'',athleteLink?'#profile':'#portal');
     },message => { const status = $('family-pin-status'); if (status) status.textContent = message; });
   } catch {
     if (target.isConnected) target.textContent = 'GRIT could not check the link. Try opening it again in a moment.';
@@ -2354,8 +2360,6 @@ function bindRoster() {
     if(levels.some(level=>!Number.isInteger(level.sets)||level.sets<1||level.sets>5||!level.reps||level.reps.length>40))throw new Error('Enter valid sets and reps or time for all three homework levels.');
     await get(db.from('grit_homework_assignments').insert({athlete_id:athleteId,due_on:data.due_on,
       options:levels.map(level=>({...level,movement}))}).select('id').single());
-    try { await notifyAthleteAssignment(athleteId,'New homework assigned',`${movement} is ready in your Homework section. Due ${data.due_on}.`); }
-    catch(error) { announce('Homework saved. The profile update could not be sent: '+explain(error)); }
     form.elements.movement.value='';
     const status=$('coach-homework-status');if(status)status.textContent='Assigned. It now appears in the athlete’s Homework section without requiring session closeout.';
     await loadSessionHomework(athleteId,$('roster-homework-assignment'),false);
@@ -2845,13 +2849,10 @@ function bindProgram() {
       const saved = await get(db.from('grit_training').upsert(rows, { onConflict:'id' }).select('id'));
       if (!Array.isArray(saved) || saved.length !== rows.length) throw new Error('The database did not confirm every workout. Your draft is still here; try saving again.');
       const athlete=coached().find(item=>item.id===owner);
-      let updateWarning='';
-      try { await notifyAthleteAssignment(owner,'New training assigned',`Your coach added ${saved.length} workout${saved.length===1?'':'s'} to your GRIT training. Open Training to see the details.`); }
-      catch(error) { updateWarning=' The athlete update could not be sent: '+explain(error); }
       if (button.isConnected) {
         lastSavedPlan={athleteId:owner,name:athlete?.display_name||'athlete',count:saved.length};
         preview = []; planOwner = ''; workoutAthleteIntent=''; render();
-        announce(saved.length+' workout'+(saved.length===1?'':'s')+' saved for '+(athlete?.display_name||'the athlete')+'.'+updateWarning);
+        announce(saved.length+' workout'+(saved.length===1?'':'s')+' saved for '+(athlete?.display_name||'the athlete')+'.');
       }
     } catch (error) { if (button.isConnected) { button.disabled = false; announce(explain(error)); } }
   });
@@ -3105,8 +3106,6 @@ function bindSessionClock() {
         selected_option:levels.findIndex(level=>level.label===data.homework_choice)+1,
         homework_agreed:data.homework_agreed==='on',homework_agreed_at:data.homework_agreed==='on'?new Date().toISOString():null,
         homework_photo_path:photoPath,session_reflection_id:liveSessionReflectionId}).select('id').single());
-      try { await notifyAthleteAssignment(athleteId,'New homework assigned',`${data.homework_movement} is ready in your Homework section. Due ${data.homework_due_on}.`); }
-      catch(error) { console.warn('Homework saved; athlete update failed.',error); }
     }
     await get(db.from('grit_session_reflections').update({be_bold_movement:data.be_bold_movement,
       learned:data.learned.trim(),takeaway:data.takeaway.trim(),
@@ -3819,7 +3818,7 @@ function render() {
     : page==='athlete-preview'
       ? [['Home','#athlete-preview/home'],['Profile','#athlete-preview/profile'],['Training','#athlete-preview/training'],['Progress','#athlete-preview/progress'],['Anatomy','#athlete-preview/anatomy'],['Goals','#athlete-preview/potential'],['Exercise vault','#athlete-preview/library']]
     : isAthlete()
-      ? [['Home','#home'],['My profile','#profile'],['Request training','#program'],['My progress','#portal'],['Exercise library','#library'],['Anatomy','#anatomy'],['Athlete goals','#potential']]
+      ? [['My profile','#profile'],['Request training','#program'],['My progress','#portal'],['Exercise library','#library'],['Anatomy','#anatomy'],['Athlete goals','#potential']]
       : user ? [['Family portal','#portal'],['Athlete profile','#profile'],['Athlete goals','#potential'],['About GRIT','#home']]
         : [['Home','#home'],['Athlete goals','#potential']];
   navLinks.innerHTML=linkRows.map(([label,href])=>`<a href="${href}">${label}</a>`).join('');
@@ -3995,7 +3994,7 @@ db.auth.onAuthStateChange((_event, session) => {
     user = next;
     if (next?.app_metadata?.role !== 'coach' && next) {
       const isPrivatePortalLink = /^#portal\/(?:access|athlete)\//.test(location.hash);
-      if (!isPrivatePortalLink) history.replaceState(null,'',next.app_metadata?.role==='athlete'?'#home':'#portal');
+      if (!isPrivatePortalLink) history.replaceState(null,'',next.app_metadata?.role==='athlete'?'#profile':'#portal');
     }
     profiles = []; selected = ''; pairing = ''; calendarEvents = []; preview = []; planOwner = ''; programTemplateRows=[]; scores = startingScores();
     completedMovements.clear();
@@ -4326,7 +4325,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=62').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=63').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
