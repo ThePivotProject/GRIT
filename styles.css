@@ -794,6 +794,7 @@ body.tv::after { display:none; }
 .other-performance-tools > details { margin-top:14px; }
 .movement-panel { border:1px solid #ffffff23; background:linear-gradient(145deg,#141820e8,#171515e3); }
 .anatomy-detail { border:1px solid #ffffff26; }
+#muscle-info { scroll-margin-top:82px; }
 .build-panel,.workout-review,.home-builder { border-radius:12px; }
 .build-panel { border:1px solid #ffffff24; background:linear-gradient(145deg,#161920e8,#121419dc); }
 .build-questions > label { max-width:650px; margin:9px 0; }

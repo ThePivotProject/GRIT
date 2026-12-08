@@ -259,7 +259,7 @@ function athleteHomeMarkup(profile, previewMode = false) {
         <option value="next_set">Next set</option><option value="later">Later in the session</option><option value="not_yet">Still working on the reset</option></select></label>
       <label>How has life felt this week?<select name="week_context" required><option value="">Choose one</option><option value="lighter">Lighter</option><option value="typical">Typical</option><option value="heavier">Heavier</option><option value="private">I’ll keep that private</option></select></label>
       <button type="submit">Save private check-in</button><p class="field-help" id="grit-reflection-status" role="status">Your check-ins are visible only to you and your coach.</p>
-    </form></section>` : `<section class="athlete-home-card grit-card-home"><div class="eyebrow">WEEKLY GRIT CARD</div><h2>Build someone up.</h2><p>Send one encouraging message to a GRIT teammate each week. Every card is reviewed by your coach before delivery.</p></section>`}
+    </form></section>` : `<section class="athlete-home-card grit-card-home"><div class="eyebrow">WEEKLY GRIT CARD</div><h2>Build someone up.</h2><p>Send one encouraging message to a GRIT teammate each week. Every card is reviewed by your coach before delivery.</p><p class="field-help">The live compose form is available after an athlete signs in. This coach preview is read-only.</p></section>`}
   ${!previewMode ? `<section class="athlete-home-card grit-card-home" id="grit-card-home"><div class="eyebrow">WEEKLY GRIT CARD</div><h2>Build someone up.</h2><p>One thoughtful message can change someone’s week.</p><div id="grit-card-content">Loading this week’s card…</div></section>` : ''}
   <section class="athlete-home-card athlete-homework-card" id="athlete-homework"><div class="eyebrow">SESSION HOMEWORK</div>
     <div id="athlete-homework-assignment"></div></section>
@@ -294,7 +294,7 @@ function home() {
       </details></section>
       <section class="panel coach-program-requests"><div class="eyebrow">COACH WORKFLOW</div><h2>Training requests</h2><div id="coach-program-request-list">Loading requests…</div></section>
       <section class="panel coach-grit-card-review"><div class="eyebrow">COMMUNITY · COACH REVIEW</div><h2>GRIT Cards to review</h2>
-        <p>Messages stay private until you approve them for the selected teammate.</p>
+        <p>Athletes write one card from Athlete Home each week. Submitted messages stay private until you approve them for the selected teammate.</p>
         <div id="coach-grit-card-list">Loading submitted cards…</div></section>` : ''}
   <div class="landing-links">
     <a class="panel landing-card" href="#program"><span class="eyebrow">GRIT TRAINING</span><h2>Your week in GRIT</h2><span>Open your training plan →</span></a>
@@ -1032,7 +1032,6 @@ function anatomyView() {
   return `<section class="feature-heading anatomy-heading anatomy-feature">
     <div class="eyebrow">GRIT PERFORMANCE</div>
     <h1 class="page-title">Performance <em>anatomy</em></h1>
-    <p class="anatomy-lead">Understanding how you move is your next best step.</p>
     <p class="anatomy-intro">Explore the muscle groups that support each movement. Learn what each muscle does, how to engage and strengthen it, what weakness may change in the body or in play, and ways to reduce injury risk. This is a learning guide, not a diagnosis.</p>
     <a href="#program">${isCoach()?'Open coach workout studio →':'Request a workout or program →'}</a>
   </section>
@@ -1490,7 +1489,7 @@ async function loadGritCard(id,target,allowSubmit=true) {
         .eq('sender_athlete_id',id).eq('week_start',week).order('submitted_at',{ascending:false}).limit(1).maybeSingle()),
       get(db.from('grit_cards').select('id,sender_athlete_id,message,anonymous,week_start,submitted_at')
         .eq('recipient_athlete_id',id).eq('status','approved').gte('week_start',today(-28)).order('submitted_at',{ascending:false}).limit(5)),
-      allowSubmit?get(db.from('grit_card_roster').select('athlete_id,display_name').order('display_name')):Promise.resolve([]),
+      allowSubmit?get(db.rpc('grit_card_roster')):Promise.resolve([]),
     ]);
     if(!target.isConnected||target.dataset.athlete!==id) return;
     const peers=(roster||[]).filter(item=>item.athlete_id!==id);
@@ -3069,7 +3068,7 @@ function bindAnatomy() {
       ${related.length ? '<ul class="list muscle-drills">' + related.map(ex =>
         `<li><a href="#library/${encodeURIComponent(ex.name)}">${escape(ex.name)} →</a></li>`).join('') + '</ul>' : ''}
       <section class="muscle-risk"><h3>Injury prevention</h3><p>${escape(prevention)}</p></section>`;
-    if (moveFocus && matchMedia('(min-width:701px)').matches) $('muscle-info').scrollIntoView({ block:'nearest' });
+    if (moveFocus) requestAnimationFrame(()=> $('muscle-info')?.scrollIntoView({block:'start',behavior:'smooth'}));
   };
   const showMovement = preferred => {
     const item = list()[movement.value];
@@ -3332,7 +3331,11 @@ function render() {
   $('gym-display-link').hidden=!isCoach()||athleteFacing;
   $('quick-mic').hidden=!isCoach()||athleteFacing;
   document.querySelectorAll('nav a').forEach(link => {
-    link.onclick = () => { document.querySelector('.nav-toggle').setAttribute('aria-expanded','false'); document.querySelector('.nav-links').classList.remove('is-open'); };
+    link.onclick = () => {
+      document.querySelector('.nav-toggle').setAttribute('aria-expanded','false');
+      document.querySelector('.nav-links').classList.remove('is-open');
+      if(link.hash===location.hash) window.scrollTo(0,0);
+    };
     if (link.hash === '#' + page) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   });
@@ -3373,6 +3376,7 @@ window.addEventListener('hashchange', () => {
   if (profilePhotoPreviewUrl) { URL.revokeObjectURL(profilePhotoPreviewUrl); profilePhotoPreviewUrl = ''; }
   recognition?.abort();
   render();
+  window.scrollTo(0,0);
 });
 const coachDeviceKey = 'grit-coach-device-link';
 const coachLinkToken = () => location.hash.match(/^#roster\/coach\/([a-f0-9]{64})$/)?.[1] || '';
@@ -3823,7 +3827,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=45').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=46').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
