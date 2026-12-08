@@ -15,7 +15,7 @@
   --ink: #f8f2e9;
   --muted: #c3c3cc;
   --canvas: #101319;
-  --stadium-art: url("./images/grit-site-background.jpg");
+  --stadium-art: url("./images/grit-iphone-approved.jpg");
   --stadium-art-mobile: url("./images/grit-iphone-approved.jpg");
   --panel: #171a20ed;
   --field: #12151ae8;
@@ -39,7 +39,7 @@ body::before {
   content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
   background-color:#0b1320;
   background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 9%,#ff8b5838 0%,transparent 38%),var(--stadium-art);
-  background-size:100% 100%,100% 100%,min(96%,1440px) auto;
+  background-size:100% 100%,100% 100%,min(100%,900px) auto;
   background-position:center,center,center top;
   background-repeat:no-repeat;
 }
@@ -64,14 +64,6 @@ p { color: var(--muted); }
   display: flex; justify-content: space-between; align-items: center; gap: 20px;
   padding: 11px var(--pad); background: #111217f6; border-bottom: 1px solid var(--line);
 }
-.grit-question {
-  position: sticky; top: 0; z-index: 30; min-height: 56px;
-  display: flex; align-items: center; justify-content: center; gap: 15px;
-  padding: 8px var(--pad); border-bottom: 1px solid #ff8b5880;
-  background: #111217f5; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-}
-.grit-question > span { color: var(--orange); font-size: .65rem; font-weight: 900; letter-spacing: .2em; white-space: nowrap; }
-.grit-question p { color: var(--ink); font: 700 clamp(1rem,1.7vw,1.38rem)/1.1 var(--athletic); letter-spacing: .025em; }
 .brand {
   display: flex; align-items: center; white-space: nowrap; text-decoration: none;
   flex: none;
@@ -433,9 +425,6 @@ body.landing #view:has(.coach-today) > .performance-hero { order:-1; }
 @media(max-width:700px) {
   body { background-image: none; }
   .masthead nav a { padding: 9px 10px; }
-  .grit-question { min-height: 66px; display: grid; grid-template-columns: 1fr; justify-items: center; gap: 2px; padding: 7px 12px; text-align: center; }
-  .grit-question > span { font-size: .58rem; letter-spacing: .18em; }
-  .grit-question p { max-width: 38ch; font-size: clamp(.98rem,4.4vw,1.15rem); }
   .top strong { max-width: 43%; letter-spacing: .08em; }
   .program-grid,.anatomy,.landing-links { grid-template-columns: minmax(0,1fr); }
   .today-session { grid-template-columns: 1fr auto; }
