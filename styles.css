@@ -1265,3 +1265,57 @@ body[data-page="roster"] .athlete-switcher {
   body[data-page="program"] #workout-review>.row { padding:0 0 8px; }
 }
 body[data-page="roster"] .masthead nav a { border-radius:9px; }
+
+/* iPhone layout: keep copy and controls inside the viewport and make workouts scan top to bottom. */
+@media (max-width:700px) {
+  html, body { max-width:100%; overflow-x:clip; }
+  .workspace, #content, #view, main, main > *, .panel, .grid, .program-grid,
+  .row, .actions, .program-fields, .build-panel, .workout-review, #plan-preview,
+  .workout-card, .exercise-edit, .athlete-current-workout, .athlete-current-workout > * {
+    min-width:0;
+    max-width:100%;
+  }
+  main { padding-inline:clamp(14px,4.5vw,18px); }
+  p, li, summary, blockquote, figcaption, label, small, strong, h1, h2, h3,
+  button, a, time, output { overflow-wrap:anywhere; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea { width:100%; min-width:0; max-width:100%; }
+  button, .button { white-space:normal; line-height:1.2; }
+  .row { flex-wrap:wrap; align-items:flex-start; }
+  .row > *, .actions > * { min-width:0; max-width:100%; }
+
+  /* Make the generator read in a single clear sequence, then show one exercise per card. */
+  body[data-page="program"] .feature-heading { padding-inline:0; }
+  body[data-page="program"] .training-path { text-align:left; }
+  body[data-page="program"] .training-generator-disclosure > summary {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px;
+  }
+  body[data-page="program"] .training-generator-disclosure > summary strong { min-width:0; }
+  body[data-page="program"] .training-generator-disclosure > summary span { white-space:normal; text-align:right; }
+  body[data-page="program"] .core-program-fields > label:nth-of-type(-n+3) { grid-column:1/-1; }
+  body[data-page="program"] .build-questions > label,
+  body[data-page="program"] .injury-question,
+  body[data-page="program"] .program-athlete-visual,
+  body[data-page="program"] .brief-entry { min-width:0; max-width:100%; }
+  body[data-page="program"] .workout-card { padding:12px; border:1px solid #ffffff20; border-radius:12px; background:#11151ac9; }
+  body[data-page="program"] .workout-card > summary { display:block; line-height:1.3; }
+  body[data-page="program"] .workout-focus { grid-template-columns:minmax(0,1fr); gap:12px; }
+  body[data-page="program"] .workout-focus-figures { justify-content:flex-start; }
+  body[data-page="program"] .workout-focus figure { width:min(50%,150px); }
+  body[data-page="program"] .exercise-edit { padding:13px 0; }
+  body[data-page="program"] .exercise-edit > .row { display:flex; flex-wrap:wrap; gap:8px; }
+  body[data-page="program"] .exercise-edit > .row h3 { flex:1 1 100%; }
+  body[data-page="program"] .exercise-prescription { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body[data-page="program"] .exercise-prescription label:nth-child(2) { grid-column:1/-1; }
+  body[data-page="program"] .exercise-edit .actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body[data-page="program"] .exercise-edit .actions button { padding-inline:8px; }
+  body[data-page="program"] #workout-review > .row .actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body[data-page="program"] #workout-review > .row .actions button { min-width:0; overflow-wrap:anywhere; }
+
+  /* Assigned workouts and session summaries stack cleanly on narrow phones. */
+  .athlete-current-workout { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .athlete-current-workout .list { padding-left:0; }
+  .athlete-current-workout .list li { line-height:1.4; }
+  .program-template-card, .request-history-list li, .program-request-review { min-width:0; }
+  .today-session { grid-template-columns:minmax(0,1fr); }
+  .today-session .session-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
