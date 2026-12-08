@@ -1619,3 +1619,31 @@ body[data-page="roster"] .masthead nav a { border-radius:9px; }
 .athlete-update-list p { margin: 5px 0; }
 .athlete-update-list time { color: var(--muted); font-size: .82rem; }
 @media(max-width:1100px) { .masthead .nav-links.is-open { border-radius: 22px; padding: 10px; background: #13151df2; backdrop-filter: blur(18px); } .masthead .nav-links a { border-radius: 15px; padding: 13px 14px; } }
+
+
+/* Coach workout studio: focused single-session flow */
+.training-studio-hero { display:flex; justify-content:space-between; align-items:center; gap:22px; margin:14px 0 16px; padding:clamp(22px,4vw,38px); border:1px solid #ff783e66; border-radius:30px; background:radial-gradient(ellipse at 0 0,#f36b3530,transparent 52%),linear-gradient(135deg,#191b21f2,#10151deb); box-shadow:0 20px 52px #06070b55,inset 0 1px #ffffff10; }
+.training-studio-hero h2 { margin:8px 0; max-width:22ch; font:850 clamp(2rem,4vw,3.25rem)/.98 var(--athletic); }
+.training-studio-hero p { max-width:68ch; margin:8px 0 0; color:#dfd8d2; }
+.training-studio-mark { display:grid; place-content:center; flex:none; width:92px; height:92px; border:1px solid #ff783e98; border-radius:30px; color:#fff2e9; background:#f36b3520; font-size:.8rem; font-weight:900; letter-spacing:.08em; line-height:1.1; text-align:center; transform:rotate(3deg); }
+.training-studio-mark span { color:#ff783e; }
+.training-more-tools,.program-block-options { margin:12px 0 16px; border:1px solid #ffffff20; border-radius:20px; overflow:hidden; background:#12161de8; }
+.training-more-tools>summary,.program-block-options>summary { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:58px; padding:14px 18px; cursor:pointer; font-weight:750; list-style:none; }
+.training-more-tools>summary::-webkit-details-marker,.program-block-options>summary::-webkit-details-marker { display:none; }
+.training-more-tools>summary>span:first-child { display:grid; gap:3px; }
+.training-more-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:0 14px 14px; }
+.training-more-actions .training-path { min-height:90px; border-radius:18px; border-top:1px solid #ff783e88; background:#ffffff08; }
+#generator-disclosure { margin:0 0 18px; border:1px solid #ff783e45; border-radius:24px; overflow:hidden; background:linear-gradient(145deg,#191c23f2,#10141beF); box-shadow:0 18px 48px #05060a38; }
+#generator-disclosure>summary { display:flex; justify-content:space-between; gap:16px; align-items:center; padding:17px 20px; cursor:pointer; font-weight:850; list-style:none; }
+#generator-disclosure>summary::-webkit-details-marker { display:none; }
+#generator-disclosure[open]>summary { border-bottom:1px solid #ffffff18; color:#ff986b; }
+#generator-disclosure .build-panel { margin:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+#workout-focus-group { border-color:#ff783e66; }
+.program-block-options .program-fields { padding:0 16px 16px; }
+.grit-game-exercise { border:1px solid #ff783e88; border-left:4px solid #ff783e; border-radius:20px; padding:16px; background:linear-gradient(115deg,#f36b351a,#ffffff05); }
+.grit-game-exercise>.timed-section { color:#ff986b; }
+@media(max-width:700px) { .training-studio-hero { align-items:flex-start; border-radius:24px; } .training-studio-mark { width:66px; height:66px; border-radius:22px; font-size:.66rem; } .training-more-actions { grid-template-columns:1fr; } #generator-disclosure>summary { align-items:flex-start; padding:14px; } }
+
+.tv-workout-list li.tv-grit-game { border-top-color:#ff783e9a; background:linear-gradient(90deg,#ff783e18,transparent 86%); }
+.tv-workout-list .tv-grit-game .tv-workout-index { color:#ff783e; }
+.tv-workout-list .tv-game-cue { color:#fff0e6; }
