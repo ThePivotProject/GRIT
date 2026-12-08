@@ -83,6 +83,7 @@ const athleteGoalPrompts = [
 ];
 const athleteThoughtOfTheDay = 'Five years ago, as a kid, would you have looked up to who you are today?';
 const birthdayAthleteId = 'ff744571-cd17-4a52-8ee4-c20a18578769';
+const madDawgAthleteId = 'c67c87e6-a2fa-4a29-bb86-ad67d260e7b6';
 function birthdayBanner(profile) {
   if (profile?.id !== birthdayAthleteId) return '';
   return `<section class="birthday-banner" aria-label="Birthday celebration for Dawsyn">
@@ -3297,6 +3298,18 @@ function bindSession() {
     let automaticText=remaining
       .replace(/\b(?:effort|attitude|willingness|resilience|grit)\s+(?:up|down)\b/g,' ')
       .replace(/\blevel\s+(?:up|down)(?:\s+(?:effort|attitude|willingness|resilience))?\b/g,' ');
+    const selectedAthleteId=$('score-athlete').value;
+    if(selectedAthleteId===madDawgAthleteId){
+      const delayCount=countMatches(automaticText,[
+        /\byou(?:'re|\s+are)\s+delaying\b/g,
+        /\bmaddie\s+delay(?:ing)?\b/g,
+        /\bmad\s+d(?:o|a)wg\s+delay(?:ing)?\b/g,
+      ]);
+      if(delayCount){
+        changeScore('attitude',-5*delayCount,'Delay cue heard · −'+(5*delayCount)+' Willingness. Reset and act on the next cue.');
+        messages.push('delay −'+(5*delayCount)+' Willingness');
+      }
+    }
     const positivePatterns=[
       /\blet'?s\s+go\b/g,/\b(?:good|great|nice|excellent|awesome)\s+job\b/g,
       /\b(?:good|great|excellent|nice)\s+(?:work|rep)\b/g,/\bwell\s+done\b/g,/\bway\s+to\s+go\b/g,
@@ -4325,7 +4338,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=64').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=65').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
