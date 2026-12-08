@@ -249,6 +249,9 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
       <p>${escape([profile?.sport,profile?.position].filter(Boolean).join(' · ')||'Your sport and position')}</p>
       ${profile?.grit_motto ? `<blockquote>${escape(profile.grit_motto)}</blockquote>` : ''}<a href="${routeFor('profile')}">View athlete profile →</a></div></article>
   </section>
+  <section class="athlete-home-card athlete-homework-card" id="athlete-homework"><div class="eyebrow">COACH-ASSIGNED HOMEWORK</div><h2>Build your foundation every day.</h2>
+    <p class="field-help">Do this every day, minimum. Make it a discipline. Do it until you look forward to it.</p>
+    <div id="athlete-homework-assignment"></div></section>
   <section class="athlete-home-card athlete-progress-notes" id="athlete-home-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2>
     <div id="athlete-home-progress-list">${previewMode?'Your dated coaching notes will appear here.':'Loading your notes…'}</div></section>
   ${!previewMode ? `<section class="athlete-home-card grit-level-card"><div class="eyebrow">YOUR GRIT PRACTICE · JUST YOU</div><h2>Impact over time</h2>
@@ -271,8 +274,6 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
       <button type="submit">Save private check-in</button><p class="field-help" id="grit-reflection-status" role="status">Your check-ins are visible only to you and your coach.</p>
     </form></section>` : `<section class="athlete-home-card grit-level-card"><div class="eyebrow">YOUR GRIT PRACTICE · JUST YOU</div><h2>Impact over time</h2><p class="grit-level-principle">Your private personal trend combines weekly reflection with coached sessions. It is never compared with another athlete.</p><div class="field-help">The athlete can complete a weekly reflection here. Private responses are visible only to the athlete and coach.</div></section>`}
   ${previewMode ? `<section class="athlete-home-card grit-card-home"><div class="eyebrow">WEEKLY GRIT CARD</div><h2>Build someone up.</h2><p>One thoughtful message can change someone’s week.</p><p class="field-help">Athletes can write one encouraging card for a teammate each week. Cards are reviewed by a coach before delivery.</p></section>` : `<section class="athlete-home-card grit-card-home" id="grit-card-home"><div class="eyebrow">WEEKLY GRIT CARD</div><h2>Build someone up.</h2><p>One thoughtful message can change someone’s week.</p><div id="grit-card-content">Loading this week’s card…</div></section>`}
-  <section class="athlete-home-card athlete-homework-card" id="athlete-homework"><div class="eyebrow">SESSION HOMEWORK</div>
-    <div id="athlete-homework-assignment"></div></section>
   <section class="athlete-home-card athlete-training-card"><div class="row"><div><div class="eyebrow">YOUR TRAINING</div><h2>What you’re working on</h2></div><a href="${routeFor('progress')}">Full week →</a></div>
     <div id="athlete-home-training"><p>${previewMode?'Your coach-assigned workout will appear here.':'Loading assigned training…'}</p></div></section>
   <section class="athlete-home-links" aria-label="Athlete resources">
@@ -505,6 +506,7 @@ function bindAthletePreview() {
   const section=location.hash.split('/')[1]||'home';
   if(!profile)return;
   if(section==='home') void bindAthleteHome(profile,true);
+  if(section==='training') void loadSessionHomework(profile.id,$('athlete-training-homework'),false);
   if(section==='profile') void bindAthleteProfile(true);
   if(section==='anatomy') bindAnatomy(true);
   if(section==='library') bindLibrary(true);
@@ -825,25 +827,14 @@ function trainingProgramCards() {
     ].map(([title,description])=>`<article class="training-program-card"><span class="eyebrow">COMING SOON</span><h3>${title}</h3><p>${description}</p></article>`).join('')}</div>
   </section>`;
 }
-const weeklyChallenges = [
-  { title:'Fast feet, strong finish', rounds:[2,3,4], details:'Complete each movement in order: 12 controlled squats, 8 reverse lunges per side, 6 incline or floor push-ups, a 20-second plank, then 12 low pogo contacts.' },
-  { title:'Own the landing', rounds:[2,3,4], details:'Complete each movement in order: 6 squat-to-reaches, 5 low jump-and-stick landings, 8 step-back lunges per side, 20 seconds of side plank per side, then 20 seconds of marching acceleration switches.' },
-  { title:'Core under control', rounds:[2,3,4], details:'Complete each movement in order: 8 dead bugs per side, 12 heel taps per side, 20 seconds of hollow hold, 8 bird dogs per side, then a 20-second forearm plank.' },
-  { title:'Change direction with intent', rounds:[2,3,4], details:'Complete each movement in order: 20 seconds of line hops, 5 lateral bounds per side with a stable landing, 6 reverse lunges per side, 10-second athletic stance hold, then 3 controlled 5-10-5 footwork rehearsals.' },
-];
-function currentWeeklyChallenge() {
-  const monday=new Date(`${today()}T12:00:00Z`);
-  monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7));
-  const week=Math.floor((monday-new Date('2026-01-05T12:00:00Z'))/604800000);
-  return weeklyChallenges[((week%weeklyChallenges.length)+weeklyChallenges.length)%weeklyChallenges.length];
-}
-function weeklyChallengeMarkup() {
-  const challenge=currentWeeklyChallenge();
-  return `<section class="panel athlete-challenge" aria-label="Challenge of the week"><div class="eyebrow">ONE SHARED CHALLENGE · THIS WEEK</div><h2>${escape(challenge.title)}</h2>
-    <p>${escape(challenge.details)}</p><div class="challenge-levels"><article><strong>Build</strong><span>${challenge.rounds[0]} rounds</span><small>Use supported or lower-impact variations; bodyweight is enough.</small></article>
-      <article><strong>Train</strong><span>${challenge.rounds[1]} rounds</span><small>Stay crisp; a coach may add light load to strength movements.</small></article>
-      <article><strong>GRIT</strong><span>${challenge.rounds[2]} rounds</span><small>Coach-approved load only; keep every rep controlled.</small></article></div>
-    <p class="field-help">Coach adjusts repetitions, load and variation for age, ability, space and readiness. Stop for pain or loss of control.</p></section>`;
+function dailyFoundationHomeworkMarkup(readOnlyPreview=false) {
+  const selector=!readOnlyPreview&&profiles.length>1
+    ? `<label class="training-homework-athlete">Athlete<select id="training-homework-athlete">${profiles.map((item,index)=>`<option value="${escape(item.id)}" ${index===0?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>` : '';
+  return `<section class="panel athlete-challenge athlete-training-homework" aria-label="Coach-assigned daily homework">
+    <div class="eyebrow">COACH-ASSIGNED HOMEWORK</div><h2>Build your foundation every day.</h2>
+    <p>Do this every day, minimum. Make it a discipline. Do it until you look forward to it.</p>
+    ${selector}<div id="athlete-training-homework">${readOnlyPreview?'Your coach-assigned homework will appear here.':'Loading your coach-assigned homework…'}</div>
+  </section>`;
 }
 function coreGauntletMarkup() {
   const movements=[
@@ -883,10 +874,10 @@ function athleteTraining(readOnlyPreview=false) {
   return `<section class="training-framework training-framework-hero" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
       <h2>A framework for reaching your highest potential.</h2>
       <p>Build discipline through consistent effort. Pursue your highest level in your sport. Be a respectful, encouraging presence in your family and community.</p>
-      <strong>30 minutes together. The rest of the week is yours to grind, to improve, to develop, to grow, and to be you. Be intentional. Let’s go.</strong></section>
+    </section>
     <section class="feature-heading athlete-training-heading"><div class="eyebrow">YOUR TRAINING</div>
     ${heading('Request training','Your coach creates and assigns every workout and program.')}</section>
-    ${weeklyChallengeMarkup()}${coreGauntletMarkup()}${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
+    ${dailyFoundationHomeworkMarkup(readOnlyPreview)}${coreGauntletMarkup()}${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
 }
 async function loadCoachAthleteDrafts(target, athleteId) {
   if (!target || !athleteId || !isCoach() || !coached().some(item=>item.id===athleteId)) return;
@@ -1006,10 +997,9 @@ function program() {
   return `<section class="training-framework training-framework-hero" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
     <h2>A framework for reaching your highest potential.</h2>
     <p>Build discipline through consistent effort. Pursue your highest level in your sport. Be a respectful, encouraging presence in your family and community.</p>
-    <strong>30 minutes together. The rest of the week is yours to grind, to improve, to develop, to grow, and to be you. Be intentional. Let’s go.</strong></section>
+  </section>
   <section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('GRIT Training', 'Coach-built sessions, reusable program blocks and athlete assignment.')}</section>
-  ${weeklyChallengeMarkup()}
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
   <section class="training-paths" aria-label="Choose a training task">
     <button type="button" class="training-path" data-training-path="custom"><span class="eyebrow">01 · FROM THE VAULT</span><strong>Build from the exercise vault</strong><small>Choose one movement for stretch, core, main lift and athletic movement.</small></button>
@@ -2224,7 +2214,15 @@ function validPlan() {
       step.sets <= 10 && Number.isInteger(step.rest) && step.rest >= 0 && step.rest <= 600));
 }
 function bindProgram() {
-  if (!isCoach()) { bindTrainingRequests(); return; }
+  if (!isCoach()) {
+    bindTrainingRequests();
+    const target=$('athlete-training-homework');
+    const selector=$('training-homework-athlete');
+    const load=()=>void loadSessionHomework(selector?.value||profiles[0]?.id,target,isAthlete());
+    if(selector) listen('training-homework-athlete','change',load);
+    load();
+    return;
+  }
   void loadCoachProgramTemplates();
   for(const button of document.querySelectorAll('[data-training-path]')) button.addEventListener('click',()=>{
     $('custom-builder').hidden=button.dataset.trainingPath!=='custom';
@@ -4035,7 +4033,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=53').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=54').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
