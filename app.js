@@ -544,12 +544,12 @@ async function bindAthleteProgressPreview(profile) {
     }
   }
 }
-async function loadCoachTodaySessions() {
+async function loadCoachTodaySessions(quiet=false) {
   const list = $('today-sessions'), count = $('today-session-count');
   const week = $('week-sessions'), weekCount = $('week-session-count');
   const coach = user?.id;
   if (!list || !count || !isCoach()) return;
-  list.innerHTML = '<li>Loading today’s sessions…</li>';
+  if(!quiet) list.innerHTML = '<li>Loading today’s sessions…</li>';
   try {
     const rows = await get(db.from('grit_appointments').select('athlete_id,starts_at').order('starts_at').limit(1000));
     if (!list.isConnected || coach !== user?.id) return;
@@ -1429,11 +1429,11 @@ function scoreHistory(records, notes = []) {
   });
   return rows.length ? `<ul class="list">${rows.join('')}</ul>` : '<p>No scores recorded.</p>';
 }
-async function showNextSession(id, target) {
+async function showNextSession(id, target, quiet=false) {
   if (!target) return;
   target.dataset.athlete = id;
   target.hidden = !id;
-  target.textContent = id ? 'Finding the next GRIT session…' : '';
+  if(!quiet) target.textContent = id ? 'Finding the next GRIT session…' : '';
   if (!id) return;
   const appointmentRequest = db.from('grit_appointments').select('starts_at').eq('athlete_id',id)
     .gte('starts_at',new Date().toISOString()).order('starts_at').limit(5);
@@ -1448,6 +1448,33 @@ async function showNextSession(id, target) {
   target.innerHTML = `<div class="eyebrow">Next GRIT session</div>
     <h2>${escape(date || 'No upcoming GRIT calendar event')}</h2>
     ${profile ? `<p>${escape(profile.display_name)}</p>` : ''}`;
+}
+function refreshVisibleSessions() {
+  if(!user||document.visibilityState==='hidden') return;
+  const page=route();
+  if(page==='home') {
+    if(isCoach()) void loadCoachTodaySessions(true);
+    else if(isAthlete()) void showNextSession(profiles[0]?.id,$('athlete-home-next'),true);
+    return;
+  }
+  if(page==='profile') { void showNextSession(selected,$('athlete-profile-next'),true); return; }
+  if(page==='portal') {
+    void showNextSession($('portal-athlete')?.value||profiles[0]?.id,$('portal-next'),true);
+    return;
+  }
+  if(page==='roster') {
+    const id=$('roster-athlete')?.value||selected;
+    if(profiles.some(profile=>profile.id===id)) void showNextSession(id,$('roster-next'),true);
+    return;
+  }
+  if(page==='session') { void showNextSession($('score-athlete')?.value||selected,$('session-next'),true); return; }
+  if(page==='athlete-preview') {
+    const section=location.hash.split('/')[1]||'home';
+    const target=section==='profile' ? $('athlete-profile-next')
+      : section==='progress' ? $('athlete-preview-next')
+      : section==='home' ? $('athlete-home-next') : null;
+    if(target) void showNextSession(selected,target,true);
+  }
 }
 async function showRosterPlans(id) {
   const target=$('roster-assigned-plans');
@@ -3572,6 +3599,9 @@ channel?.addEventListener('message', ({ data }) => {
 setInterval(() => {
   if (route() === 'display' && !displayRead.token && displayRead.state) paintClock(displayRead.state);
 }, 200);
+setInterval(refreshVisibleSessions,120000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') refreshVisibleSessions(); });
+window.addEventListener('focus',refreshVisibleSessions);
 
 window.addEventListener('hashchange', () => {
   announce();
@@ -4031,7 +4061,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=59').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=60').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
