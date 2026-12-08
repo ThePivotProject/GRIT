@@ -75,7 +75,7 @@ const dayAtAppZone = value => {
 };
 const sessionTimeLabel = value => new Intl.DateTimeFormat(undefined,{timeZone:appTimeZone,hour:'numeric',minute:'2-digit'}).format(new Date(value));
 const names = { home:'Home', roster:'Athlete roster', program:'GRIT Training', session:'Session floor',
-  library:'Exercise library', anatomy:'GRIT Anatomy', lab:'Performance Lab', portal:'Family portal', display:'Gym display',
+  library:'Exercise library', anatomy:'GRIT Anatomy', potential:'What you want to become', lab:'Performance Lab', portal:'Family portal', display:'Gym display',
   profile:'Athlete profile', 'athlete-preview':'Athlete view preview' };
 const route = () => {
   const name = location.hash.slice(1).split('/')[0];
@@ -238,7 +238,7 @@ async function cleanProfilePhoto(file) {
 }
 
 function athleteHomeMarkup(profile, previewMode = false, includeSelector = true) {
-  const routeFor = section => previewMode ? `#athlete-preview/${section}` : ({home:'#home',profile:'#profile',training:'#program',progress:'#portal',anatomy:'#anatomy',library:'#library'}[section]||'#home');
+  const routeFor = section => previewMode ? `#athlete-preview/${section}` : ({home:'#home',profile:'#profile',training:'#program',progress:'#portal',anatomy:'#anatomy',potential:'#potential',library:'#library'}[section]||'#home');
   const selfBuildLink = routeFor('training');
   const selector = previewMode && isCoach() && includeSelector ? `<label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>
     `<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>` : '';
@@ -285,9 +285,54 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
     <a class="athlete-home-card" href="${selfBuildLink}"><span class="eyebrow">TRAIN WITH A PLAN</span><strong>Request a workout or program <span>→</span></strong></a>
     <a class="athlete-home-card" href="${routeFor('progress')}"><span class="eyebrow">YOUR PROGRESS</span><strong>Training, results and shared notes <span>→</span></strong></a>
     <a class="athlete-home-card" href="${routeFor('anatomy')}"><span class="eyebrow">PERFORMANCE ANATOMY</span><strong>Understand how you move <span>→</span></strong></a>
+    <a class="athlete-home-card" href="${routeFor('potential')}"><span class="eyebrow">YOUR NEXT GOAL</span><strong>What do you want to become? <span>→</span></strong></a>
     <a class="athlete-home-card" href="${routeFor('library')}"><span class="eyebrow">EXERCISE VAULT</span><strong>Explore the movements <span>→</span></strong></a>
   </section>
   `;
+}
+function potentialView(previewMode=false) {
+  const goals = [
+    { title:'Get faster', tag:'SPEED + ACCELERATION', intro:'Build a strong first step and project forward with control.', moves:[
+      ['Wall-drive march','3 × 5 controlled drives per side','Practice a firm push into the ground and a stable trunk.','Glutes, hamstrings, calves, trunk'],
+      ['Falling start','4 × 5 yards','Learn to angle forward and create force into the first steps.','Glutes, hamstrings, calves'],
+      ['Short acceleration run','4 × 10 yards, full walk-back recovery','Apply that first-step position while building speed gradually.','Glutes, hamstrings, calves, trunk'] ]},
+    { title:'Get stronger', tag:'FOUNDATIONAL STRENGTH', intro:'Build strength with controlled positions and a load chosen for you by your coach.', moves:[
+      ['Goblet squat','3 × 6–8','Practice sitting between the hips while keeping the torso steady.','Quadriceps, glutes, trunk'],
+      ['Split squat','3 × 6 each side','Develop single-leg strength and control through a comfortable range.','Quadriceps, glutes, hamstrings'],
+      ['Push-up','3 × 5–10 quality reps','Build upper-body pushing strength while keeping a straight body line.','Chest, shoulders, triceps, trunk'] ]},
+    { title:'Get quicker + change direction', tag:'BRAKING + RE-ACCELERATION', intro:'Quick movement depends on controlling the stop as well as driving into the next direction.', moves:[
+      ['Lateral shuffle to stick','3 × 3 each direction','Shuffle a few steps, then hold a balanced athletic position on the stop.','Glutes, quadriceps, calves, trunk'],
+      ['Deceleration stick','4 × 5 yards','Build gradually, lower the hips, and stop under control in a stable stance.','Quadriceps, glutes, hamstrings, calves'],
+      ['5–10–5 technique walk-through','3 controlled reps','Rehearse the turns and body positions before increasing speed.','Glutes, quadriceps, hamstrings, calves'] ]},
+    { title:'Hit harder', tag:'ROTATIONAL POWER', intro:'Create force from the ground through the hips and trunk, then transfer it with timing.', moves:[
+      ['Medicine-ball rotational scoop toss','3 × 4 each side','Rotate through the hips and trunk and throw a light ball into a wall with coach supervision.','Glutes, obliques, hips, upper back'],
+      ['Step-and-rotate band press','3 × 6 each side','Coordinate a small step and hip turn while pressing a light band across the body.','Glutes, obliques, shoulders'],
+      ['Split-stance anti-rotation hold','3 × 15 seconds each side','Resist a light band pulling you around; keep the ribs and hips steady.','Obliques, deep trunk, glutes'] ]},
+    { title:'Throw faster', tag:'WHOLE-BODY POWER + ARM CARE', intro:'Throwing speed uses coordinated force from the legs and trunk as well as a healthy, prepared shoulder. Build it with your coach.', moves:[
+      ['Step-behind light-ball throw','3 × 3 each side','With a coach, use a light medicine ball to practice transferring force from the floor through the trunk.','Glutes, hips, obliques, upper back'],
+      ['Split-squat isometric hold','3 × 15 seconds each side','Hold a comfortable split stance with control to build lower-body stability.','Glutes, quadriceps, hamstrings'],
+      ['Band external rotation','2 × 8 each side','Keep the elbow gently at your side and rotate the forearm outward through a pain-free range.','Rotator cuff, rear shoulder'] ]},
+    { title:'Throw more consistently', tag:'BALANCE + REPEATABLE CONTROL', intro:'Build repeatable balance and direction with low-intensity work and feedback from your throwing coach.', moves:[
+      ['Single-leg balance and hold','3 × 15 seconds each side','Stand tall on one leg and keep the hips level; use support if needed.','Glutes, foot and ankle stabilizers, trunk'],
+      ['Step-and-throw to a close target','3 × 5 easy throws','At a comfortable distance, repeat a smooth step toward the target and finish balanced.','Glutes, trunk, shoulder stabilizers'],
+      ['Band row with steady finish','3 × 8','Pull a light band toward the ribs and pause without shrugging.','Upper back, rear shoulder, arms'] ]}
+  ];
+  return `<section class="potential-page">
+    <header class="potential-hero"><div class="eyebrow">YOUR NEXT STEP</div><h1>What do you want to <em>become?</em></h1>
+      <p>Choose a direction that matters to you. Explore a few ways to start, then work with your GRIT coach to make a plan for your sport, your season, and your body.</p>
+      <div class="potential-tags"><span>Get faster</span><span>Get stronger</span><span>Move quicker</span><span>Hit harder</span><span>Throw faster</span><span>Build consistency</span></div>
+    </header>
+    <div class="potential-goals">${goals.map((goal,index)=>`<details class="potential-goal" ${index===0?'open':''}>
+      <summary><span class="potential-index">0${index+1}</span><span><span class="eyebrow">${goal.tag}</span><strong>${goal.title}</strong></span><span class="potential-toggle" aria-hidden="true">+</span></summary>
+      <div class="potential-goal-body"><p>${goal.intro}</p><div class="potential-movements">${goal.moves.map(move=>`<article class="potential-movement"><div class="eyebrow">${move[0]}</div><h3>${move[1]}</h3><p>${move[2]}</p><p class="potential-muscles"><strong>Focus:</strong> ${move[3]}</p><a href="#anatomy">Explore related anatomy →</a></article>`).join('')}</div>
+      </div></details>`).join('')}</div>
+    <section class="potential-coach-callout"><div class="eyebrow">MAKE IT YOUR PLAN</div><h2>Two focused weeks can build momentum.</h2>
+      <p>Consistent, intentional practice can help you find a rhythm and notice early progress. Every athlete develops at a different pace, so choose the right starting point and progression with your coach.</p>
+      <p class="potential-framework">GRIT gives you a framework. Your choices and consistent effort carry that work into the rest of your week.</p>
+      <div class="actions"><a class="button" href="#program">Build a plan with your coach →</a><a class="button secondary" href="#library">Explore the exercise vault</a></div>
+    </section>
+    <p class="potential-safety">Use age-appropriate technique and a coach-selected load. Stop if something hurts and tell your coach. Throwing work should follow your team or throwing coach’s workload guidance.</p>
+  </section>`;
 }
 function guestHome() {
   return `<section class="grit-guest-page">
@@ -312,6 +357,7 @@ function guestHome() {
       <p>Each athlete’s needs are different. A GRIT coach can help families understand which format and training focus make sense for their athlete.</p>
       <p class="guest-access-note">To learn about training or request access, contact your GRIT coach directly.</p>
     </section>
+    <section class="grit-guest-section panel potential-guest-link"><div class="eyebrow">ATHLETE GOALS</div><h2>What do you want to become?</h2><p>Explore practical starting points for speed, strength, change of direction, hitting power, and throwing.</p><a class="button" href="#potential">Explore goals →</a></section>
   </section>`;
 }
 function home() {
@@ -350,7 +396,7 @@ function athletePreview() {
   if (!isCoach()) return guestHome();
   if (!coached().some(item=>item.id===selected)) selected=coached()[0]?.id||'';
   const profile=coached().find(item=>item.id===selected);
-  const section=['home','profile','training','progress','anatomy','library'].includes(location.hash.split('/')[1])?location.hash.split('/')[1]:'home';
+  const section=['home','profile','training','progress','anatomy','potential','library'].includes(location.hash.split('/')[1])?location.hash.split('/')[1]:'home';
   let content='';
   if(!profile) content='<section class="panel"><h2>No athlete profiles yet</h2><p>Add an athlete to your roster to preview the athlete app.</p></section>';
   else if(section==='home') content=athleteHomeMarkup(profile,true,false);
@@ -358,6 +404,7 @@ function athletePreview() {
   else if(section==='training') content=athleteTraining(true);
   else if(section==='progress') content=athleteProgressPreview(profile);
   else if(section==='anatomy') content=anatomyView(true);
+  else if(section==='potential') content=potentialView(true);
   else content=library(true);
   return `<section class="athlete-preview-shell"><header class="athlete-preview-heading"><div><div class="eyebrow">COACH PREVIEW · ATHLETE ACCESS</div><h1>What athletes can see</h1><p>Previewing ${escape(profile?.display_name||'your roster')}. Coach controls and family payment tools are hidden.</p></div>
     <label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>`<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label></header>
@@ -3640,7 +3687,7 @@ channel?.addEventListener('message', ({ data }) => {
   if (route() !== 'display' && data?.request === 'timer') channel.postMessage({ ...timer, ...displayIdentity });
   else if (route() === 'display' && data && Object.hasOwn(data,'phase')) paintClock(data);
 });
-const views = { home, roster, program, session, library, anatomy:anatomyView, lab, portal, profile:athleteProfile, display, 'athlete-preview':athletePreview };
+const views = { home, roster, program, session, library, anatomy:anatomyView, potential:potentialView, lab, portal, profile:athleteProfile, display, 'athlete-preview':athletePreview };
 const bindings = { home:bindHome, roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
   anatomy:bindAnatomy, lab:bindLab, portal:bindPortal, profile:bindAthleteProfile, display:bindDisplay, 'athlete-preview':bindAthletePreview };
 function render() {
@@ -3659,13 +3706,13 @@ function render() {
   const navLinks=$('primary-links');
   const navToggle=document.querySelector('.nav-toggle');
   const linkRows=isCoach()&&!athleteFacing
-    ? [['Home','#home'],['Athlete roster','#roster'],['GRIT Training','#program'],['Session floor','#session'],['Exercise library','#library'],['Anatomy','#anatomy'],['Performance Metrics · Coming Soon','#lab'],['Family portal','#portal']]
+    ? [['Home','#home'],['Athlete roster','#roster'],['GRIT Training','#program'],['Session floor','#session'],['Exercise library','#library'],['Anatomy','#anatomy'],['Athlete goals','#potential'],['Performance Metrics · Coming Soon','#lab'],['Family portal','#portal']]
     : page==='athlete-preview'
-      ? [['Home','#athlete-preview/home'],['Profile','#athlete-preview/profile'],['Training','#athlete-preview/training'],['Progress','#athlete-preview/progress'],['Anatomy','#athlete-preview/anatomy'],['Exercise vault','#athlete-preview/library']]
+      ? [['Home','#athlete-preview/home'],['Profile','#athlete-preview/profile'],['Training','#athlete-preview/training'],['Progress','#athlete-preview/progress'],['Anatomy','#athlete-preview/anatomy'],['Goals','#athlete-preview/potential'],['Exercise vault','#athlete-preview/library']]
     : isAthlete()
-      ? [['Home','#home'],['My profile','#profile'],['Request training','#program'],['My progress','#portal'],['Exercise library','#library'],['Anatomy','#anatomy']]
-      : user ? [['Family portal','#portal'],['Athlete profile','#profile'],['About GRIT','#home']]
-        : [['Home','#home']];
+      ? [['Home','#home'],['My profile','#profile'],['Request training','#program'],['My progress','#portal'],['Exercise library','#library'],['Anatomy','#anatomy'],['Athlete goals','#potential']]
+      : user ? [['Family portal','#portal'],['Athlete profile','#profile'],['Athlete goals','#potential'],['About GRIT','#home']]
+        : [['Home','#home'],['Athlete goals','#potential']];
   navLinks.innerHTML=linkRows.map(([label,href])=>`<a href="${href}">${label}</a>`).join('');
   $('gym-display-link').hidden=!isCoach()||athleteFacing;
   $('quick-mic').hidden=!isCoach()||athleteFacing;

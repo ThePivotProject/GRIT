@@ -744,6 +744,37 @@ body.tv::after { display:none; }
 .grit-format-card > span { color:var(--orange); font:800 .8rem var(--athletic); letter-spacing:.16em; }
 .grit-format-card h3 { margin:9px 0; font:800 clamp(1.45rem,2.4vw,1.9rem)/.98 var(--athletic); }
 .grit-format-card p { max-width:55ch; }
+.potential-page { max-width:1120px; margin:0 auto; }
+.potential-hero { position:relative; overflow:hidden; margin:10px 0 16px; padding:clamp(24px,5vw,54px); border:1px solid #ffffff24; border-top:2px solid var(--orange); border-radius:14px; background:linear-gradient(115deg,#151922ed,#11151bdc 65%,#2a1b17df); box-shadow:0 18px 42px #0004; }
+.potential-hero h1 { max-width:16ch; margin:9px 0 12px; font:800 clamp(2.6rem,7vw,5.2rem)/.92 var(--athletic); text-transform:uppercase; }
+.potential-hero h1 em { color:#ffc09b; font:italic 500 .78em/1 var(--serif); text-transform:none; }
+.potential-hero > p { max-width:68ch; color:#e6ddd7; font-size:clamp(1rem,1.6vw,1.2rem); }
+.potential-tags { display:flex; flex-wrap:wrap; gap:8px; margin-top:20px; }
+.potential-tags span { padding:8px 12px; border:1px solid #ffffff24; border-radius:999px; color:#fff0e6; background:#ffffff0a; font-size:.88rem; }
+.potential-goals { display:grid; gap:10px; }
+.potential-goal { overflow:hidden; border:1px solid #ffffff24; border-radius:13px; background:linear-gradient(135deg,#171a20e8,#101319e8); box-shadow:0 12px 28px #0002; scroll-margin-top:90px; }
+.potential-goal > summary { display:grid; grid-template-columns:52px minmax(0,1fr) 34px; align-items:center; gap:14px; min-height:86px; padding:16px 20px; cursor:pointer; list-style:none; }
+.potential-goal > summary::-webkit-details-marker { display:none; }
+.potential-index { color:var(--orange); font:800 1.35rem var(--athletic); }
+.potential-goal > summary strong { display:block; margin-top:3px; font:750 clamp(1.5rem,3vw,2.05rem)/1 var(--athletic); }
+.potential-toggle { display:grid; place-items:center; width:32px; height:32px; border:1px solid #ffffff30; border-radius:50%; color:#ffc09b; font-size:1.2rem; transition:transform .18s ease; }
+.potential-goal[open] .potential-toggle { transform:rotate(45deg); }
+.potential-goal-body { padding:0 20px 22px 86px; }
+.potential-goal-body > p { max-width:72ch; color:#ded7d2; }
+.potential-movements { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:14px; }
+.potential-movement { min-width:0; padding:16px; border:1px solid #ffffff1d; border-radius:11px; background:linear-gradient(145deg,#ffffff0b,#080b10a8); }
+.potential-movement .eyebrow { color:#ffc09b; font-size:.7rem; letter-spacing:.08em; }
+.potential-movement h3 { margin:7px 0; font:700 1rem/1.2 var(--athletic); }
+.potential-movement p { color:#ddd6d1; font-size:.9rem; line-height:1.45; }
+.potential-movement .potential-muscles { padding-top:9px; border-top:1px solid #ffffff19; font-size:.82rem; }
+.potential-movement .potential-muscles strong { color:#ffc09b; }
+.potential-movement a { color:#ffc09b; font-size:.85rem; font-weight:700; text-underline-offset:3px; }
+.potential-coach-callout { margin-top:16px; padding:clamp(22px,4vw,38px); border:1px solid #ff8b584c; border-radius:14px; background:linear-gradient(120deg,#281b19ed,#151923ed 70%); }
+.potential-coach-callout h2 { margin:7px 0 10px; font:800 clamp(1.9rem,4vw,3rem)/.98 var(--athletic); }
+.potential-coach-callout > p { max-width:75ch; color:#e6ddd7; }
+.potential-framework { padding-left:14px; border-left:2px solid var(--orange); }
+.potential-safety { max-width:80ch; margin:12px 4px 24px; color:#c4c0bd; font-size:.84rem; line-height:1.5; }
+.potential-guest-link { margin-top:18px; }
 body[data-page="home"] .grit-guest-hero .hero-brand-lockup { gap:0 12px; }
 body[data-page="home"] .grit-guest-hero .hero-brand-parent { display:block; grid-column:1/-1; }
 .training-paths { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:18px 0; }
@@ -827,6 +858,20 @@ body[data-page="home"] .grit-guest-hero .hero-brand-parent { display:block; grid
 .coach-homework-review { margin:12px 0; padding:16px 18px; border-left:2px solid var(--orange); background:#ffffff06; }
 .coach-homework-review:has(#roster-homework-assignment:empty) { display:none; }
 @media(max-width:700px) {
+  .potential-hero { padding:23px 19px; }
+  .potential-hero h1 { font-size:2.65rem; }
+  .potential-tags { gap:6px; }
+  .potential-tags span { padding:7px 10px; font-size:.8rem; }
+  .potential-goal > summary { grid-template-columns:34px minmax(0,1fr) 30px; gap:9px; min-height:78px; padding:14px; }
+  .potential-index { font-size:1.05rem; }
+  .potential-goal > summary strong { font-size:1.48rem; }
+  .potential-goal-body { padding:0 14px 16px; }
+  .potential-movements { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .potential-movement { padding:14px; }
+  .potential-movement p { margin:7px 0; }
+  .potential-coach-callout { padding:21px 18px; }
+  .potential-coach-callout .actions { align-items:stretch; }
+  .potential-coach-callout .actions > * { width:100%; text-align:center; }
   .session-focus-map .program-fields { grid-template-columns:minmax(0,1fr); }
   .challenge-levels { grid-template-columns:minmax(0,1fr); }
   .core-gauntlet ol { grid-template-columns:minmax(0,1fr); }
@@ -942,7 +987,7 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
 
 @media (max-width: 700px) {
   body { background-image: none; }
-  body::before { position:fixed; background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art-mobile); background-size:100% 100%,100% 100%,98% 98%; background-position:center,center,center center; background-repeat:no-repeat; }
+  body::before { position:fixed; background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art-mobile); background-size:100% 100%,100% 100%,98% 102%; background-position:center,center,center bottom; background-repeat:no-repeat; }
   body::after { position: fixed; }
   body.tv::before { display:none; }
   .workspace { min-width: 0; }
@@ -963,8 +1008,8 @@ body.athlete-login-backdrop::before {
 @media (max-width: 700px) {
   body[data-page="program"]::before {
     background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art-mobile);
-    background-size:100% 100%,100% 100%,98% 98%;
-    background-position:center,center,center center;
+    background-size:100% 100%,100% 100%,98% 102%;
+    background-position:center,center,center bottom;
     background-repeat:no-repeat;
     position:fixed;
   }
@@ -973,8 +1018,8 @@ body.athlete-login-backdrop::before {
       linear-gradient(180deg,#10131910 0%,#10131940 100%),
       radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),
       var(--stadium-art-mobile);
-      background-size: 100% 100%,100% 100%,98% 98%;
-      background-position: center,center,center center;
+      background-size: 100% 100%,100% 100%,98% 102%;
+      background-position: center,center,center bottom;
       position:fixed;
   }
 }
