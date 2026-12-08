@@ -276,8 +276,7 @@ function athleteHomeMarkup(profile, previewMode = false) {
 function home() {
   if (isAthlete()) return athleteHomeMarkup(profiles[0]);
   return `<section class="performance-hero">
-    <h1><span class="grit-wordmark">GRIT<span>.</span></span>
-      <span class="brand-line"><span>WE ARE</span> BOLD. BUILT. <em class="brand-amp">&amp;</em> BECOMING.</span></h1>
+    <h1><span class="grit-wordmark">GRIT<span>.</span></span></h1>
     <figure class="hero-quote">
       <blockquote class="hero-motto">“To give anything less than your best is to sacrifice the gift.”</blockquote>
       <figcaption>Steve Prefontaine</figcaption>
@@ -1114,7 +1113,7 @@ function portal() {
 }
 function display() {
   return `<section class="tv-display">
-    <header class="tv-branding"><div><div class="eyebrow">WE ARE</div><h1>BOLD. BUILT. <em>&amp;</em> BECOMING.</h1></div><div class="tv-live-tag"><i></i> LIVE GRIT SESSION</div></header>
+    <header class="tv-branding"><div class="tv-brand-mark">GRIT<span>.</span></div><div class="tv-live-tag"><i></i> LIVE GRIT SESSION</div></header>
     <div class="tv-live-grid">
       <section class="tv-athlete"><div class="tv-photo-wrap"><img id="display-photo" alt="" hidden><span id="display-photo-placeholder">GRIT</span></div>
         <div class="eyebrow">ON THE FLOOR</div><h2 id="display-athlete">GRIT Athlete</h2><p id="display-context">Ready for today’s work.</p>
@@ -3824,7 +3823,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=43').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=44').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
