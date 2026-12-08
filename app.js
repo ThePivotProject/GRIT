@@ -1021,7 +1021,7 @@ function athleteTraining(readOnlyPreview=false) {
       <h2>A framework for reaching your highest potential.</h2>
       <h3 class="training-framework-definition-title">What GRIT training is</h3>
       <p>Your development as an athlete in the sport you play comes only in a small part from lessons or training. Ninety percent comes from the discipline you create and practice on your own.</p>
-      <p class="training-framework-hunger">The paradox of larger cities compared with smaller communities is that larger cities don’t have better athletes per capita. They have more athletes with hunger because they’re exposed to one another. It’s not about your talent. It’s about how hungry you are. Period.</p>
+      <p class="training-framework-hunger">The paradox of larger cities compared with smaller communities is that larger cities don’t have better athletes per capita. They have more athletes with hunger because they’re exposed to one another. It’s not about your talent. It’s about how hungry you are. Period. Just so we’re on the same page, Midland is quite small.</p>
     </section>
     <section class="training-goal-quicklinks" aria-labelledby="training-goals-heading"><div><div class="eyebrow">START WITH A GOAL</div><h2 id="training-goals-heading">What do you want to work on?</h2><p>Choose a goal to see a few research-informed exercise ideas and what they train.</p></div>
       <div class="training-goal-prompts">${athleteGoalPrompts.map(([goal,label])=>`<a href="${goalHref(goal)}">${label}<span aria-hidden="true">→</span></a>`).join('')}</div>
@@ -4325,7 +4325,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=63').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=64').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
