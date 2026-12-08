@@ -1,14 +1,14 @@
 import { invoiceAmount, invoiceCents, invoiceDraft } from './family-records.js?v=22';
 import { movementFocus, sessionFocus } from './workout-focus.js?v=19';
-import { nextSession } from './appointments.js?v=18';
+import { nextSession } from './appointments.js?v=19';
 import { startNativeDictation, startLocalDictation } from './private-dictation.js?v=18';
 import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=22';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
 import { addedCore, categories, exercises, homeWorkout, makePlan, workoutBrief, workoutFocus } from './training.js?v=22';
-import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportBackRegions, sportMovementFigures, muscleLabels } from './anatomy.js?v=20';
+import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportBackRegions, sportMovementFigures, muscleLabels } from './anatomy.js?v=21';
 import { oneRepBarSpeed } from './hip-thrust-test.js?v=1';
-import { sportAnatomy } from './sports-anatomy.js?v=14';
+import { sportAnatomy } from './sports-anatomy.js?v=15';
 import { speedSessions, changeOfDirectionGuide } from './speed-sessions.js?v=1';
 import { stepsForExercise } from './exercise-instructions.js?v=1';
 import { calendarConnect } from './calendar.js';
@@ -387,6 +387,7 @@ function athleteProfile(readOnlyPreview=false) {
         ${isCoach()&&!readOnlyPreview?'<a class="button secondary" href="#roster">Edit athlete identity and upload photo</a>':''}
       </div>
     </header>
+    <section id="athlete-profile-next" class="panel next-session" aria-live="polite"><div class="eyebrow">NEXT GRIT SESSION</div><p>Loading calendar…</p></section>
     <section class="panel athlete-profile-section grit-level-coming-soon"><div class="eyebrow">PERSONAL GRIT LEVEL · COMING SOON</div>
       <h2>Discipline and consistency move you toward your potential.</h2>
       <p>Your private GRIT Level will reflect how you respond to adversity over time: effort, willingness, follow-through, and how you reset when things get hard. It will track your own growth, never rank you against another athlete.</p>
@@ -407,6 +408,7 @@ function athleteProfile(readOnlyPreview=false) {
 async function bindAthleteProfile(readOnlyPreview=false) {
   const profile=profiles.find(item=>item.id===selected);
   if(!profile)return;
+  void showNextSession(profile.id,$('athlete-profile-next'));
   const image=$('athlete-profile-photo');
   if(image){image.dataset.athlete=profile.id;void profilePhoto(profile,image,$('athlete-profile-photo-placeholder'));}
   const photoForm=$('athlete-profile-photo-form');
@@ -1170,14 +1172,14 @@ function session() {
     ${isCoach() ? `<section id="session-flow" class="session-flow" hidden>
       <section class="panel session-opening"><div class="eyebrow">BEFORE WE TRAIN · ARRIVE WITH INTENTION</div><h2>Start with gratitude and pride.</h2>
         <div id="session-workout-outline" class="session-workout-outline"><p>Select an athlete to load the exact assigned workout.</p></div>
-        <form id="session-open-form"><label>What are you grateful for?<textarea name="grateful_for" maxlength="500" required placeholder="One thing you’re grateful for today"></textarea></label>
-          <label>What are you proud of?<textarea name="proud_of" maxlength="500" required placeholder="A choice, effort or moment you’re proud of"></textarea></label>
-          <label>What are you looking forward to?<textarea name="looking_forward" maxlength="500" required placeholder="Something you’re looking forward to today or this week"></textarea></label>
-          <fieldset class="session-wellbeing"><legend>Quick check-in</legend><p>Answer honestly. Anything other than “Yes” is a cue for your coach to check in privately with you.</p>
-            ${[['safe_status','Are you safe?'],['supported_status','Are you supported?'],['believed_status','Are you believed in?'],['loved_status','Are you loved?']].map(([key,label])=>`<label>${label}<select name="${key}" required><option value="">Choose an answer</option><option value="yes">Yes</option><option value="not_sure">Not sure</option><option value="need_support">I’d like to talk</option></select></label>`).join('')}
+        <form id="session-open-form"><label>What are you grateful for?<textarea name="grateful_for" maxlength="500" placeholder="One thing you’re grateful for today"></textarea></label>
+          <label>What are you proud of?<textarea name="proud_of" maxlength="500" placeholder="A choice, effort or moment you’re proud of"></textarea></label>
+          <label>What are you looking forward to?<textarea name="looking_forward" maxlength="500" placeholder="Something you’re looking forward to today or this week"></textarea></label>
+          <fieldset class="session-wellbeing"><legend>Quick check-in · optional</legend><p>Answer honestly. Anything other than “Yes” is a cue for your coach to check in privately with you. You can skip this and still begin the session.</p>
+            ${[['safe_status','Are you safe?'],['supported_status','Are you supported?'],['believed_status','Are you believed in?'],['loved_status','Are you loved?']].map(([key,label])=>`<label>${label}<select name="${key}"><option value="">Choose an answer</option><option value="yes">Yes</option><option value="not_sure">Not sure</option><option value="need_support">I’d like to talk</option></select></label>`).join('')}
           </fieldset>
           <p class="field-help" id="session-safety-followup" role="status"></p>
-          <p class="field-help" id="session-open-status" role="status">Choose an athlete, review the exact workout, and complete the opening check-in.</p></form>
+          <p class="field-help" id="session-open-status" role="status">Choose an athlete and review the exact workout. The check-in is encouraged, but optional.</p></form>
       </section>
       <section class="panel session-wrapup" id="session-wrapup" hidden><div class="eyebrow">AFTER WE TRAIN · CLOSE WITH INTENTION</div><h2>Be Bold. Leave with something.</h2>
         <form id="session-close-form" class="session-close-form">
@@ -1185,7 +1187,7 @@ function session() {
           <label>What did you learn?<textarea name="learned" maxlength="1200" required></textarea></label>
           <label>What understanding are you leaving with, and how are you better because of it?<textarea name="takeaway" maxlength="1200" required></textarea></label>
           <div class="session-self-assessment"><div class="eyebrow">QUICK SELF-ASSESSMENT</div><h3>How did you show up today?</h3><p>Rate your whole session from 1 to 5. You can say your ratings while the microphone is listening.</p>
-            <div class="session-rating-grid">${[['self_effort','Effort'],['self_resilience','Resilience'],['self_willingness','Willingness']].map(([key,label])=>`<label>${label}<select name="${key}" required><option value="">Rate 1–5</option>${[1,2,3,4,5].map(value=>`<option value="${value}">${value}</option>`).join('')}</select></label>`).join('')}</div>
+            <div class="session-rating-grid">${[['self_effort','Effort'],['self_resilience','Resilience'],['self_willingness','Willingness']].map(([key,label])=>`<label>${label}<select name="${key}"><option value="">Rate 1–5 (optional)</option>${[1,2,3,4,5].map(value=>`<option value="${value}">${value}</option>`).join('')}</select></label>`).join('')}</div>
           </div>
           <label>Coach feedback for the athlete<textarea name="coach_feedback" maxlength="800" required placeholder="One specific strength you saw, or their next step"></textarea></label>
           <div class="homework-builder-heading"><div class="eyebrow">ONE MOVEMENT · THREE WAYS</div><h3>Set next week’s homework</h3><p>Pick one movement, then set three coach-approved effort levels. The athlete chooses the level that fits their week.</p></div>
@@ -1451,16 +1453,16 @@ async function showNextSession(id, target) {
   if (!id) return;
   const appointmentRequest = db.from('grit_appointments').select('starts_at').eq('athlete_id',id)
     .gte('starts_at',new Date().toISOString()).order('starts_at').limit(5);
-  const [calendar, workouts] = await Promise.allSettled([get(appointmentRequest), readSchedule(id)]);
+  const [calendar] = await Promise.allSettled([get(appointmentRequest)]);
   if (!target.isConnected || target.dataset.athlete !== id) return;
   const profile = profiles.find(item => item.id === id);
   const synced = calendar.status === 'fulfilled' && Array.isArray(calendar.value) ? calendar.value : [];
   const imported = isCoach() ? calendarEvents.find(group =>
     group.name.toLowerCase() === profile?.display_name.trim().toLowerCase())?.appointments || [] : [];
-  const date = nextSession([...synced,...imported.map(starts_at=>({starts_at}))],
-    workouts.status === 'fulfilled' && Array.isArray(workouts.value) ? workouts.value : []);
+  if(calendar.status==='rejected'&&!imported.length) { target.innerHTML='<div class="eyebrow">Next GRIT session</div><h2>Calendar unavailable</h2><p>We could not load the GRIT calendar. Try again later.</p>'; return; }
+  const date = nextSession([...synced,...imported.map(starts_at=>({starts_at}))]);
   target.innerHTML = `<div class="eyebrow">Next GRIT session</div>
-    <h2>${escape(date || 'No upcoming session on file')}</h2>
+    <h2>${escape(date || 'No upcoming GRIT calendar event')}</h2>
     ${profile ? `<p>${escape(profile.display_name)}</p>` : ''}`;
 }
 async function showRosterPlans(id) {
@@ -2787,17 +2789,20 @@ function bindSessionClock() {
     if(!athlete||!form)return announce('Choose an athlete before starting the session.');
     if(!liveSessionPlan?.exercises?.length)return announce('Assign the athlete’s exact workout before starting the session.');
     if (sessionTime.ends_at && left(sessionTime) > 0) return;
-    if(!form.reportValidity())return;
     if(!liveSessionReflectionId){
       const data=new FormData(form);
       const id=crypto.randomUUID();
       const record=await get(db.from('grit_session_reflections').insert({id,athlete_id:athlete.id,coach_id:user.id,
         training_id:liveSessionPlan?.id||null,session_date:liveSessionPlan?.scheduled_on||today(),
         workout_title:liveSessionPlan?.title||'GRIT Training Session',grateful_for:String(data.get('grateful_for')||'').trim(),
-        proud_of:String(data.get('proud_of')||'').trim()}).select('id').single());
+        proud_of:String(data.get('proud_of')||'').trim(),looking_forward:String(data.get('looking_forward')||'').trim()||null,
+        safe_status:String(data.get('safe_status')||'').trim()||null,supported_status:String(data.get('supported_status')||'').trim()||null,
+        believed_status:String(data.get('believed_status')||'').trim()||null,loved_status:String(data.get('loved_status')||'').trim()||null}).select('id').single());
       liveSessionReflectionId=record.id;
-      const checkin=['safe_status','supported_status','believed_status','loved_status'].some(name=>data.get(name)!=='yes');
-      $('session-open-status').textContent=checkin?'Opening check-in saved. Please check in privately before continuing.':'Opening check-in saved. The session is ready.';
+      const statuses=['safe_status','supported_status','believed_status','loved_status'].map(name=>String(data.get(name)||'').trim()).filter(Boolean);
+      const followup=statuses.some(value=>value!=='yes');
+      const hasAnswers=['grateful_for','proud_of','looking_forward',...['safe_status','supported_status','believed_status','loved_status']].some(name=>String(data.get(name)||'').trim());
+      $('session-open-status').textContent=followup?'Check-in saved. Please check in privately before continuing.':hasAnswers?'Check-in saved. The session is ready.':'Check-in skipped. The session is ready.';
     }
     if (!left(sessionTime)) resetSessionClock();
     sessionTime.ends_at = new Date(Date.now()+sessionTime.seconds*1000).toISOString();
@@ -2811,7 +2816,7 @@ function bindSessionClock() {
   });
   listen('session-reset','click', () => { resetSessionClock(); paintSessionClock(); });
   listen('session-finish','click',()=>{
-    if(!liveSessionReflectionId)return announce('Start the session after completing the opening check-in.');
+    if(!liveSessionReflectionId)return announce('Start the session first. The opening check-in is optional.');
     sessionTime={seconds:left(sessionTime),ends_at:null};paintSessionClock();revealSessionWrapup();
   });
   listen('cancel-session-wrapup','click',()=>{if($('session-wrapup'))$('session-wrapup').hidden=true;});
@@ -2839,7 +2844,7 @@ function bindSessionClock() {
       learned:data.learned.trim(),takeaway:data.takeaway.trim(),homework_movement:data.homework_movement,
       homework_levels:levels,homework_due_on:data.homework_due_on,homework_choice:data.homework_choice,
       homework_agreed:data.homework_agreed==='on',homework_agreed_at:data.homework_agreed==='on'?new Date().toISOString():null,
-      self_effort:Number(data.self_effort),self_resilience:Number(data.self_resilience),self_willingness:Number(data.self_willingness),
+      self_effort:data.self_effort?Number(data.self_effort):null,self_resilience:data.self_resilience?Number(data.self_resilience):null,self_willingness:data.self_willingness?Number(data.self_willingness):null,
       coach_feedback:String(data.coach_feedback||'').trim()||null,homework_photo_path:photoPath,
       status:'complete',completed_at:new Date().toISOString()})
       .eq('id',liveSessionReflectionId).eq('athlete_id',athleteId).select('id').single());
@@ -2850,7 +2855,7 @@ function bindSessionClock() {
       `Be Bold · ${data.be_bold_movement}`,
       'What did you learn?',
       'What understanding are you leaving with, and how are you better because of it?',
-      `Self-check · Effort ${data.self_effort} · Resilience ${data.self_resilience} · Willingness ${data.self_willingness}`,
+      `Self-check · Effort ${data.self_effort||'—'} · Resilience ${data.self_resilience||'—'} · Willingness ${data.self_willingness||'—'}`,
       `Homework agreed · ${data.homework_choice}`,
     ],levels.map(level=>({...level,movement:data.homework_movement})));
     await loadSessionHomework(athleteId,$('roster-homework-assignment'),false);
@@ -3128,7 +3133,7 @@ function bindSession() {
     $('session-open-form')?.querySelectorAll('input,select,textarea,button').forEach(input=>input.disabled=false);
     $('session-close-form')?.querySelectorAll('input,select,textarea,button').forEach(input=>{input.disabled=false;delete input.dataset.locked;});
     if($('session-wrapup'))$('session-wrapup').hidden=true;
-    if($('session-open-status'))$('session-open-status').textContent='Choose an athlete, review the exact workout, and complete the opening check-in.';
+    if($('session-open-status'))$('session-open-status').textContent='Choose an athlete and review the exact workout. The check-in is encouraged, but optional.';
     if($('session-close-status'))$('session-close-status').textContent='';
     resetSessionClock();paintSessionClock();
     selected = $('score-athlete').value;
@@ -3258,7 +3263,7 @@ function bindAnatomy(readOnlyPreview=false) {
     const art = viewpoint === 'front' ? './images/athlete-front' : viewpoint === 'back'
       ? './images/anatomy-' + sport + '-back'
       : './images/' + getStance().image;
-    const alt = pose ? 'Youth ' + sport + ' athlete in a ' + movementTitle.toLowerCase() + ' action pose, with approximate muscle learning markers over clothing' :
+    const alt = pose ? (sport==='baseball'?'Youth male baseball athlete':'Youth female softball athlete') + ' in a ' + movementTitle.toLowerCase() + ' action pose, with approximate muscle learning markers over clothing' :
       viewpoint === 'back' ? 'Illustrated youth ' + sport + ' athlete, back view with muscle learning markers over clothing' :
       (viewpoint === 'front' ? 'Front' : 'Back') + ' view of a clothed athlete';
     map.innerHTML = `<img src="${art}.webp" width="720" height="1080" alt="${alt}">
@@ -3311,6 +3316,7 @@ function bindAnatomy(readOnlyPreview=false) {
       <div class="eyebrow">${escape(item.title)}</div><h3>Injury prevention</h3><p>${escape(item.load)}</p>
       <h4>When fatigue shifts the load</h4><p>${escape(item.compensation)}</p>
       <p class="field-help">These patterns have several possible causes. Pain that persists or changes how an athlete moves is a reason to pause and seek a qualified assessment.</p>
+      <details class="anatomy-sources"><summary>Evidence and safety references</summary><ul class="list">${(sportAnatomy[$('anatomy-sport').value].sources||[]).map(source=>`<li><a href="${source.url}" target="_blank" rel="noreferrer">${escape(source.label)} ↗</a></li>`).join('')}</ul><p class="field-help">These sources inform general movement education. They do not diagnose an injury or establish that one muscle is the cause of a movement pattern.</p></details>
     </section>
     <div class="movement-muscles" aria-label="Muscles involved in this movement">
       ${item.roles.map(([id]) => `<button class="secondary" type="button" data-muscle="${id}" aria-pressed="false">${escape(muscles[id][0])}</button>`).join('')}
@@ -3887,7 +3893,7 @@ function voiceAnatomyIntent(transcript){
   if(!/\b(anatomy|point at|highlight|show)\b/.test(text))return null;
   const sport=text.includes('softball')?'softball':text.includes('baseball')?'baseball':/\b(speed|sprint|track|acceleration|agility)\b/.test(text)?'speed':'';
   const movement=/\b(pitch|pitching|pitcher)\b/.test(text)?'pitching':/\b(hit|hitting|batter|batting)\b/.test(text)?'hitting':/\b(field|fielding)\b/.test(text)?'fielding':/\b(catch|catching|catcher)\b/.test(text)?'catching':/\b(acceleration|first step|first step speed)\b/.test(text)?'acceleration':/\b(cutting|change of direction|cod)\b/.test(text)?'cutting':/\b(sprint|sprinting)\b/.test(text)?'sprint':'';
-  const muscleAliases={glutes:/\b(glutes?|gluteus)\b/,quads:/\b(quads?|quadriceps)\b/,hamstrings:/\b(hamstrings?)\b/,calves:/\b(calves?|calfs?)\b/,core:/\b(core|abs|abdominals?)\b/,hipflexors:/\b(hip flexors?|iliopsoas)\b/,adductors:/\b(adductors?|inner thighs?)\b/,cuff:/\b(rotator cuff|cuff)\b/,forearms:/\b(forearms?)\b/,delts:/\b(delts?|deltoids?|shoulders?)\b/,back:/\b(back|lats?|upper back)\b/,chest:/\b(chest|pecs?|pectorals?)\b/,arms:/\b(arms?|biceps?|triceps?)\b/,serratus:/\b(serratus)\b/};
+  const muscleAliases={lats:/\b(lats?|latissimus)\b/,glutes:/\b(glutes?|gluteus)\b/,quads:/\b(quads?|quadriceps)\b/,hamstrings:/\b(hamstrings?)\b/,calves:/\b(calves?|calfs?)\b/,core:/\b(core|abs|abdominals?)\b/,hipflexors:/\b(hip flexors?|iliopsoas)\b/,adductors:/\b(adductors?|inner thighs?)\b/,cuff:/\b(rotator cuff|cuff)\b/,forearms:/\b(forearms?)\b/,delts:/\b(delts?|deltoids?|shoulders?)\b/,back:/\b(back|upper back)\b/,chest:/\b(chest|pecs?|pectorals?)\b/,arms:/\b(arms?|biceps?|triceps?)\b/,serratus:/\b(serratus)\b/};
   const muscle=Object.entries(muscleAliases).find(([,pattern])=>pattern.test(text))?.[0]||'';
   return {sport,movement,muscle};
 }
@@ -4038,7 +4044,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=56').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=57').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });

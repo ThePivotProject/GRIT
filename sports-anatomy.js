@@ -3,6 +3,11 @@
 export const sportAnatomy = {
   softball: {
     title:'Softball',
+    sources:[
+      {label:'Werner et al. · Kinematics and kinetics of elite windmill softball pitching (2006)',url:'https://doi.org/10.1177/0363546505281796'},
+      {label:'Feeley et al. · Fastpitch softball injuries: epidemiology, biomechanics, and injury prevention (2024)',url:'https://doi.org/10.1007/s12178-024-09886-y'},
+      {label:'USA Softball · Athlete safety and education resources',url:'https://www.usasoftball.com/'}
+    ],
     movements: {
       pitching: {
         title:'Pitching',
@@ -13,6 +18,7 @@ export const sportAnatomy = {
           ['quads','Drive and accept pressure at stride-foot contact'],
           ['calves','Transfer ground force through the drive ankle'],
           ['core','Manage trunk rotation and transfer force into the release'],
+          ['lats','Contribute to upper-arm adduction and internal rotation through the arm circle and release; load varies by phase'],
           ['cuff','Centers the upper arm during the delivery and helps control the finish'],
           ['serratus','Supports shoulder-blade movement during the delivery'],
           ['arms','The biceps help manage elbow motion and absorb load after release'],
@@ -30,6 +36,7 @@ export const sportAnatomy = {
           ['core','Links pelvis and rib cage through the turn'],
           ['chest','Helps move the upper arm across the body'],
           ['forearms','Control grip and barrel orientation'],
+          ['lats','Help connect trunk rotation with upper-arm movement through the swing'],
         ],
       },
       fielding: {
@@ -42,6 +49,7 @@ export const sportAnatomy = {
           ['adductors','Control the wide base and drive back toward center'],
           ['core','Steadies the trunk while the hands work'],
           ['forearms','Stabilize glove and ball transfer'],
+          ['lats','Contribute as the athlete gathers and transitions into a throw; not a primary muscle for simply receiving the ball'],
         ],
       },
       catching: {
@@ -55,12 +63,18 @@ export const sportAnatomy = {
           ['core','Braces the torso for blocks and transfers'],
           ['cuff','Supports the throwing shoulder during quick transfers'],
           ['forearms','Support glove position and transfer'],
+          ['lats','Contribute when the catcher transitions from receiving into the throw'],
         ],
       },
     },
   },
   baseball: {
     title:'Baseball',
+    sources:[
+      {label:'Fleisig et al. · Kinetics of baseball pitching and injury mechanisms (1995)',url:'https://doi.org/10.1177/036354659502300218'},
+      {label:'Welch et al. · Hitting a baseball: a biomechanical description (1995)',url:'https://doi.org/10.2519/jospt.1995.22.5.193'},
+      {label:'MLB / USA Baseball · Pitch Smart guidelines',url:'https://www.mlb.com/pitch-smart'}
+    ],
     movements: {
       pitching: {
         title:'Pitching',
@@ -72,7 +86,8 @@ export const sportAnatomy = {
           ['core','Transfers torque between pelvis and chest'],
           ['cuff','Stabilizes the shoulder as the arm accelerates and slows'],
           ['serratus','Supports shoulder-blade upward rotation'],
-          ['back','Helps control the shoulder blade and arm through the throw'],
+          ['back','Upper-back muscles help control the shoulder blade through the throw'],
+          ['lats','Contribute to upper-arm adduction and internal rotation during acceleration; throwing load is shared across the kinetic chain'],
           ['forearms','Help control wrist and fingers and support the inner elbow'],
         ],
       },
@@ -85,7 +100,8 @@ export const sportAnatomy = {
           ['adductors','Control stride width and hip rotation'],
           ['quads','Support a firm lead side and control the finish'],
           ['core','Links hip and shoulder rotation'],
-          ['back','Helps guide the arm path as the torso turns'],
+          ['back','Upper-back muscles help control the shoulder blade as the torso turns'],
+          ['lats','Help link trunk rotation to upper-arm movement and barrel control'],
           ['forearms','Steer and stabilize the barrel'],
         ],
       },
@@ -99,6 +115,7 @@ export const sportAnatomy = {
           ['adductors','Stabilize lateral reach and return the body toward center'],
           ['quads','Brake and support the low receive position'],
           ['core','Steadies the trunk while fielding and transitioning to the throw'],
+          ['lats','Contribute during the gather and throwing transition, rather than the ground-ball receive itself'],
         ],
       },
       catching: {
@@ -112,6 +129,7 @@ export const sportAnatomy = {
           ['core','Links force from the stance to the transfer and throw'],
           ['cuff','Stabilizes the shoulder during quick throws'],
           ['forearms','Hold glove angle and control the transfer'],
+          ['lats','Contribute when the catcher transitions from receiving into the throw'],
         ],
       },
     },

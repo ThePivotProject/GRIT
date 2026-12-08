@@ -5,7 +5,8 @@ export const muscles = {
   arms: ['Biceps and triceps', 'The biceps bend the elbow and the triceps straighten it.', 'Close-grip push-up'],
   quads: ['Quadriceps', 'The quadriceps straighten the knee and help control the descent during squats and landings.', 'Split squat'],
   calves: ['Calves', 'The calf muscles point the foot and help control the ankle during walking, running and jumping.', 'Single-leg calf raise'],
-  back: ['Upper back and lats', 'The upper back moves the shoulder blades. The lats draw the upper arm down and back.', 'Chest-supported dumbbell row'],
+  back: ['Upper back', 'Upper-back muscles move and stabilize the shoulder blades and help control posture during athletic movement.', 'Chest-supported dumbbell row'],
+  lats: ['Latissimus dorsi (lats)', 'The lats extend, adduct and internally rotate the upper arm. They contribute to force transfer and arm control in throwing and swinging; their contribution varies by movement phase.', 'Single-arm lat pulldown'],
   glutes: ['Glutes', 'The glutes extend the hip and help stabilize the pelvis during single-leg work.', 'Single-leg glute bridge'],
   hamstrings: ['Hamstrings', 'The hamstrings bend the knee, extend the hip and help decelerate the leg during running.', 'Single-leg Romanian deadlift'],
   adductors: ['Hip adductors', 'The inner-thigh muscles help control the leg and pelvis during wide steps, braking and rotation.', 'Lateral lunge'],
@@ -23,6 +24,7 @@ export const muscleLoad = {
   quads:['Progress squatting, landing and braking from slow to fast at the athlete’s tolerance.','The knee may stay straighter while landing or braking. The hip or ankle may feel like it has to absorb more of the load.'],
   calves:['Progress calf raises, hops and running volume in separate steps.','Shortening push-off or rolling off the foot can make the shin, knee or hip feel more taxed.'],
   back:['Build rowing and shoulder-blade control before increasing high-intent volume.','Shrugging or bracing the neck can accompany fatigue around the shoulder blade.'],
+  lats:['Build pulling strength through a comfortable range and progress throwing or swinging volume gradually.','The upper arm may feel less controlled during a throw or swing, but this can also reflect timing, fatigue, shoulder strength or trunk coordination.'],
   glutes:['Train controlled single-leg loading before progressing to fast or reactive reps.','The opposite hip may drop during single-leg loading, or the trunk may lean to keep balance. The outer hip, knee or low back may feel more taxed.'],
   hamstrings:['Progress hip hinges and running exposures, with recovery between fast sessions.','An athlete may shorten stride or shift extension toward the glutes or low back.'],
   adductors:['Build controlled lateral loading before adding deeper reach or sharper cuts.','Turning the foot or twisting the torso to avoid loading the hip may shift effort toward the knee or outer hip.'],
@@ -36,10 +38,10 @@ export const muscleLoad = {
 export const athleteRegions = {
   front: {
     delts:[69,23], chest:[47,26], arms:[33,31], serratus:[64,34], core:[48,39],
-    forearms:[73,43], hipflexors:[61,47], adductors:[44,53], quads:[59,57],
+    forearms:[73,43], lats:[66,35], hipflexors:[61,47], adductors:[44,53], quads:[59,57],
   },
   back: {
-    cuff:[64,24], back:[44,31], glutes:[54,46], hamstrings:[43,59], calves:[57,76],
+    cuff:[64,24], back:[44,31], lats:[61,37], glutes:[54,46], hamstrings:[43,59], calves:[57,76],
   },
 };
 
@@ -62,8 +64,8 @@ export const sportFigureRegions = {
 
 // Approximate markers on the sport-specific back views, over clothing.
 export const sportBackRegions = {
-  softball: { cuff:[64,24], back:[44,31], glutes:[54,46], hamstrings:[43,59], calves:[57,76] },
-  baseball: { cuff:[64,24], back:[44,31], glutes:[54,46], hamstrings:[43,59], calves:[57,76] },
+  softball: { cuff:[64,24], back:[44,31], lats:[60,39], glutes:[54,46], hamstrings:[43,59], calves:[57,76] },
+  baseball: { cuff:[64,24], back:[44,31], lats:[60,39], glutes:[54,46], hamstrings:[43,59], calves:[57,76] },
 };
 
 export const muscleCapacity = {
@@ -74,6 +76,7 @@ export const muscleCapacity = {
   quads:['The athlete may lose braking capacity or fatigue earlier in a squat, landing or rise.','Build lower-body strength before increasing hard landings or repeated deceleration.'],
   calves:['Push-off and repeated ground contacts can feel less springy, or tire sooner.','Build calf strength and spread increases in sprinting, hopping and running over time.'],
   back:['Upper-body pulling and control of the shoulder blade may fatigue earlier.','Build upper-back strength and allow recovery between demanding throwing days.'],
+  lats:['Pulling, upper-arm control or repeated throwing may feel harder as the lats fatigue.','Build pulling strength and progress throwing and swinging exposure gradually; symptoms alone cannot identify a weak muscle.'],
   glutes:['The athlete may have less hip drive or lose single-leg stability under fatigue.','Progress hip strength and single-leg workload before increasing high-speed cuts and sprints.'],
   hamstrings:['Fast running or repeated hip extension can lose power and feel less controlled.','Build hamstring strength and reintroduce high-speed running progressively after time off.'],
   adductors:['Wide or lateral work can feel less stable as the inner thigh tires.','Build lateral strength gradually before increasing cut angle, speed or volume.'],
@@ -90,7 +93,8 @@ export const muscleEngagement = {
   arms:'A light curl brings effort to the front of the upper arm. A close-grip wall push-up brings it to the back.',
   quads:'In a supported split squat, feel effort across the front of the working thigh as you rise.',
   calves:'In a supported calf raise, feel the lower leg tighten behind the shin as the heel lifts.',
-  back:'In a light supported row, feel effort between and below the shoulder blades, with little neck tension.',
+  back:'In a light supported row, feel effort between the shoulder blades, with little neck tension.',
+  lats:'In a light single-arm pulldown, guide the elbow down toward the side of your ribs. Feel the side of the back under the armpit without leaning or shrugging.',
   glutes:'In a bridge, feel the backs of the hips tighten as you lift. Try a lower lift if the low back or hamstrings take over.',
   hamstrings:'In a heel-dig bridge, feel the backs of the thighs work as you press the heels gently into the floor.',
   adductors:'A light squeeze on a soft ball between the knees should feel like work along the inner thighs.',
@@ -104,27 +108,26 @@ export const muscleEngagement = {
 // The last two offset its text so adjacent labels remain legible.
 export const stanceRegions = {
   'softball-pitching': {
-    cuff:[45,29,68,23], arms:[43,23,23,26], serratus:[50,39,72,42],
-    forearms:[41,14,20,12], core:[47,46,71,51], glutes:[41,53,18,48],
-    quads:[52,62,76,66], calves:[32,73,13,77],
+    cuff:[56,35,80,32], lats:[57,44,82,43], back:[51,35,21,34], arms:[73,44,84,40], serratus:[60,42,82,46],
+    forearms:[77,48,86,52], core:[52,54,21,54], glutes:[57,64,82,65], quads:[65,74,83,75], calves:[31,88,14,88],
   },
   pitching: {
-    glutes:[51,49,70,50], quads:[44,59,23,62], calves:[41,77,22,79], core:[46,41,23,42],
-    cuff:[53,23,73,19], serratus:[51,36,74,34], arms:[52,31,68,27], forearms:[46,33,22,29],
-    back:[52,40,74,42],
+    glutes:[52,63,79,64], quads:[61,73,23,74], calves:[34,88,15,88], core:[52,51,22,51],
+    cuff:[57,34,80,31], serratus:[59,42,82,44], arms:[64,37,83,35], forearms:[75,46,86,49],
+    back:[51,35,22,34], lats:[59,43,82,42],
   },
   hitting: {
-    glutes:[57,51,78,54], adductors:[48,60,27,58], quads:[56,61,78,67],
-    core:[52,44,74,43], chest:[48,30,23,29], forearms:[43,33,20,38],
-    back:[54,35,73,31],
+    glutes:[62,61,82,62], adductors:[50,68,22,68], quads:[38,74,20,75],
+    core:[50,50,22,50], chest:[49,39,22,38], forearms:[35,31,17,29],
+    back:[46,38,20,37], lats:[59,43,83,42],
   },
   catching: {
-    quads:[32,57,13,57], glutes:[63,66,80,66], adductors:[43,69,27,77],
-    core:[52,53,73,45], cuff:[59,33,79,31], forearms:[37,47,15,43],
+    quads:[34,75,15,76], glutes:[65,64,84,65], adductors:[50,68,21,69],
+    core:[50,49,21,48], cuff:[57,37,81,35], forearms:[41,53,17,52], lats:[59,43,83,42],
   },
   fielding: {
-    quads:[31,57,15,60], glutes:[35,31,15,31], adductors:[40,45,20,45],
-    core:[50,40,73,36], forearms:[59,55,79,54], calves:[27,77,12,79],
+    quads:[34,72,15,73], glutes:[36,61,16,61], adductors:[52,69,83,70],
+    core:[50,48,20,47], forearms:[56,58,83,58], calves:[30,87,14,88], lats:[59,42,83,41],
   },
 };
 
@@ -132,9 +135,9 @@ export const stanceRegions = {
 export const sportMovementFigures = {
   softball: {
     pitching:{ image:'anatomy-softball-pitching', regions:stanceRegions['softball-pitching'] },
-    hitting:{ image:'stances/hitting', regions:stanceRegions.hitting },
-    fielding:{ image:'stances/fielding', regions:stanceRegions.fielding },
-    catching:{ image:'stances/catching', regions:stanceRegions.catching },
+    hitting:{ image:'anatomy-softball-hitting', regions:stanceRegions.hitting },
+    fielding:{ image:'anatomy-softball-fielding', regions:stanceRegions.fielding },
+    catching:{ image:'anatomy-softball-catching', regions:stanceRegions.catching },
   },
   baseball: {
     pitching:{ image:'anatomy-baseball-pitching', regions:stanceRegions.pitching },
@@ -158,5 +161,5 @@ export const sportMovementFigures = {
 export const muscleLabels = {
   delts:'Deltoids', chest:'Pecs', arms:'Upper arm', serratus:'Serratus', core:'Core',
   forearms:'Forearm', hipflexors:'Hip flexors', adductors:'Adductors', quads:'Quads',
-  cuff:'Rotator cuff', back:'Upper back', glutes:'Glutes', hamstrings:'Hamstrings', calves:'Calves',
+  cuff:'Rotator cuff', back:'Upper back', lats:'Lats', glutes:'Glutes', hamstrings:'Hamstrings', calves:'Calves',
 };

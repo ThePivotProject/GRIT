@@ -15,7 +15,7 @@ function localKey(date) {
   return parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute;
 }
 
-export function nextSession(appointments, plans, now = new Date()) {
+export function nextSession(appointments, plans = [], now = new Date()) {
   const current = localKey(now);
   const candidates = [];
   for (const row of appointments) {
