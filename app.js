@@ -5,7 +5,7 @@ import { startNativeDictation, startLocalDictation } from './private-dictation.j
 import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=22';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
-import { addedCore, categories, exercises, homeWorkout, makePlan, workoutBrief, workoutFocus } from './training.js?v=22';
+import { addedCore, categories, exercises, makePlan, workoutBrief, workoutFocus } from './training.js?v=22';
 import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportBackRegions, sportMovementFigures, muscleLabels } from './anatomy.js?v=21';
 import { oneRepBarSpeed } from './hip-thrust-test.js?v=1';
 import { sportAnatomy } from './sports-anatomy.js?v=15';
@@ -131,11 +131,12 @@ let displayIdentity = { athlete_name:'', athlete_context:'', athlete_photo_url:'
 let displayRead = { token: '', lastRequest: 0, state: null };
 let timer = { phase:'rest', ends_at:null, seconds:45, feedback:'none' };
 const dimensions = {
-  effort:'Purposeful intensity, commitment and quality of effort.',
-  attitude:'Coachability, positivity, focus and engagement.',
-  resilience:'Response to mistakes, fatigue and difficult work.',
+  effort:'Effort matched to today’s energy and readiness, not volume or hype.',
+  attitude:'Willingness to engage, communicate, and keep working with safe adjustments.',
+  resilience:'How quickly they reset and re-engage after a hard moment.',
 };
 const dimensionNames = Object.keys(dimensions);
+const dimensionLabels = { effort:'Effort',attitude:'Willingness',resilience:'Resilience' };
 const feedbackCopy = { none:'', effort:'Bring purpose to every rep.', focus:'Reset and refocus.', resilience:'Respond. Reset. Keep going.' };
 let scoreScale = { max:100, start:50, step:5 };
 const startingScores = () => Object.fromEntries(dimensionNames.map(name => [name, scoreScale.start]));
@@ -211,7 +212,6 @@ function bindFamilyHomeScreenPrompt() {
 const coached = () => isCoach() ? profiles.filter(profile => profile.coach_id === user.id) : [];
 const shareUrl = 'https://thepivotproject.github.io/GRIT/';
 const shareButton = '<button id="share-grit" class="secondary" type="button"><strong class="share-logo" aria-hidden="true">GRIT<span>.</span></strong> Share link</button>';
-const options = '<option value="strength">Strength</option><option value="speed">Speed and power</option><option value="movement">Movement quality</option><option value="rotation">Rotational power</option>';
 const heading = (title, text = '') => `<h1 class="page-title">${title}</h1>${text ? `<p>${text}</p>` : ''}`;
 const prompt = () => user ? 'No athletes are assigned to your coach account.' : 'Sign in with a coach account to save and manage athlete records.';
 const athletes = (list = coached()) => `<option value="">Choose an athlete</option>${list.map(a =>
@@ -249,9 +249,10 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
       <p>${escape([profile?.sport,profile?.position].filter(Boolean).join(' · ')||'Your sport and position')}</p>
       ${profile?.grit_motto ? `<blockquote>${escape(profile.grit_motto)}</blockquote>` : ''}<a href="${routeFor('profile')}">View athlete profile →</a></div></article>
   </section>
-  <section class="athlete-home-card athlete-homework-card" id="athlete-homework"><div class="eyebrow">COACH-ASSIGNED HOMEWORK</div><h2>Build your foundation every day.</h2>
+  <section class="athlete-home-card athlete-homework-card" id="athlete-homework"><div class="eyebrow">HOMEWORK</div><h2>Build your foundation every day.</h2>
     <p class="field-help">Do this every day, minimum. Make it a discipline. Do it until you look forward to it.</p>
     <div id="athlete-homework-assignment"></div></section>
+  ${previewMode ? `<section class="athlete-home-card grit-card-home"><div class="eyebrow">GRIT CARD BUILDER</div><h2>Build someone up.</h2><p class="grit-card-intro">Choose a teammate, write a specific encouragement, and send it to your coach for review. You can ask to share an approved card with their linked family too.</p><p class="field-help">Each athlete can send one card a week. Your coach approves every card before it reaches the athlete or family.</p></section>` : `<section class="athlete-home-card grit-card-home" id="grit-card-home"><div class="eyebrow">GRIT CARD BUILDER</div><h2>Build someone up.</h2><p class="grit-card-intro">Choose a teammate, write a specific encouragement, and send it to your coach for review. You can ask to share an approved card with their linked family too.</p><div id="grit-card-content">Loading this week’s card…</div></section>`}
   <section class="athlete-home-card athlete-progress-notes" id="athlete-home-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2>
     <div id="athlete-home-progress-list">${previewMode?'Your dated coaching notes will appear here.':'Loading your notes…'}</div></section>
   ${!previewMode ? `<section class="athlete-home-card grit-level-card"><div class="eyebrow">YOUR GRIT PRACTICE · JUST YOU</div><h2>Impact over time</h2>
@@ -273,7 +274,6 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
       <label>How has life felt this week?<select name="week_context" required><option value="">Choose one</option><option value="lighter">Lighter</option><option value="typical">Typical</option><option value="heavier">Heavier</option><option value="private">I’ll keep that private</option></select></label>
       <button type="submit">Save private check-in</button><p class="field-help" id="grit-reflection-status" role="status">Your check-ins are visible only to you and your coach.</p>
     </form></section>` : `<section class="athlete-home-card grit-level-card"><div class="eyebrow">YOUR GRIT PRACTICE · JUST YOU</div><h2>Impact over time</h2><p class="grit-level-principle">Your private personal trend combines weekly reflection with coached sessions. It is never compared with another athlete.</p><div class="field-help">The athlete can complete a weekly reflection here. Private responses are visible only to the athlete and coach.</div></section>`}
-  ${previewMode ? `<section class="athlete-home-card grit-card-home"><div class="eyebrow">WEEKLY GRIT CARD</div><h2>Build someone up.</h2><p>One thoughtful message can change someone’s week.</p><p class="field-help">Athletes can write one encouraging card for a teammate each week. Cards are reviewed by a coach before delivery.</p></section>` : `<section class="athlete-home-card grit-card-home" id="grit-card-home"><div class="eyebrow">WEEKLY GRIT CARD</div><h2>Build someone up.</h2><p>One thoughtful message can change someone’s week.</p><div id="grit-card-content">Loading this week’s card…</div></section>`}
   <section class="athlete-home-card athlete-training-card"><div class="row"><div><div class="eyebrow">YOUR TRAINING</div><h2>What you’re working on</h2></div><a href="${routeFor('progress')}">Full week →</a></div>
     <div id="athlete-home-training"><p>${previewMode?'Your coach-assigned workout will appear here.':'Loading assigned training…'}</p></div></section>
   <section class="athlete-home-links" aria-label="Athlete resources">
@@ -513,7 +513,6 @@ function bindAthletePreview() {
   const section=location.hash.split('/')[1]||'home';
   if(!profile)return;
   if(section==='home') void bindAthleteHome(profile,true);
-  if(section==='training') void loadSessionHomework(profile.id,$('athlete-training-homework'),false);
   if(section==='profile') void bindAthleteProfile(true);
   if(section==='anatomy') bindAnatomy(true);
   if(section==='library') bindLibrary(true);
@@ -834,15 +833,6 @@ function trainingProgramCards() {
     ].map(([title,description])=>`<article class="training-program-card"><span class="eyebrow">COMING SOON</span><h3>${title}</h3><p>${description}</p></article>`).join('')}</div>
   </section>`;
 }
-function dailyFoundationHomeworkMarkup(readOnlyPreview=false) {
-  const selector=!readOnlyPreview&&profiles.length>1
-    ? `<label class="training-homework-athlete">Athlete<select id="training-homework-athlete">${profiles.map((item,index)=>`<option value="${escape(item.id)}" ${index===0?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>` : '';
-  return `<section class="panel athlete-challenge athlete-training-homework" aria-label="Coach-assigned daily homework">
-    <div class="eyebrow">COACH-ASSIGNED HOMEWORK</div><h2>Build your foundation every day.</h2>
-    <p>Do this every day, minimum. Make it a discipline. Do it until you look forward to it.</p>
-    ${selector}<div id="athlete-training-homework">${readOnlyPreview?'Your coach-assigned homework will appear here.':'Loading your coach-assigned homework…'}</div>
-  </section>`;
-}
 function coreGauntletMarkup() {
   const movements=[
     ['Forearm plank · 20 seconds','Hold a strong line from shoulders through heels; breathe steadily.'],
@@ -884,7 +874,7 @@ function athleteTraining(readOnlyPreview=false) {
     </section>
     <section class="feature-heading athlete-training-heading"><div class="eyebrow">YOUR TRAINING</div>
     ${heading('Request training','Your coach creates and assigns every workout and program.')}</section>
-    ${dailyFoundationHomeworkMarkup(readOnlyPreview)}${coreGauntletMarkup()}${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
+    ${coreGauntletMarkup()}${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
 }
 async function loadCoachAthleteDrafts(target, athleteId) {
   if (!target || !athleteId || !isCoach() || !coached().some(item=>item.id===athleteId)) return;
@@ -1095,14 +1085,6 @@ function program() {
     </div></details>
     <div class="build-submit-actions"><button name="mode" value="single">Generate today’s workout <span>→</span></button><button class="secondary" name="mode" value="block">Generate a training plan <span>→</span></button></div>
   </form></section></details>
-  <details class="panel home-builder"><summary><span class="eyebrow">MORE TOOLS</span><strong>At-home workout</strong><span>Only use movements the coach has cleared.</span></summary><form id="home-form">
-    <label>Training focus<select name="focus">${options}</select></label>
-    <label>Recovery and workload<select name="readiness"><option value="low">Heavy training, low recovery, or unsure</option><option value="ready">Recovered and cleared for additional training</option></select></label>
-    <details class="movement-picker"><summary>Choose movements your coach has cleared <span id="cleared-count">None selected</span></summary>
-      <div class="movement-picker-options">${exercises.filter(item => item.home).map(item =>
-        `<label><input type="checkbox" name="cleared" value="${escape(item.name)}">${escape(item.name)}</label>`).join('')}</div></details>
-    <button>Generate workout</button></form>
-    <div id="home-result"></div></details></details>
   <section class="panel workout-review" id="workout-review"><div class="row"><div><div class="eyebrow">NEXT STEP</div><h2>Review and assign</h2></div><div class="actions"><button id="print-plan" class="secondary" ${preview.length ? '' : 'disabled'}>Print / export PDF</button><button id="save-program-template" class="secondary" disabled>Save reusable template</button><button id="publish-plan" ${isCoach() && preview.length && planOwner ? '' : 'disabled'}>Assign to athlete</button></div></div>
   <section class="program-athlete-visual review-athlete-visual" aria-label="Program athlete"><div class="program-athlete-photo"><img id="review-athlete-photo" alt="" hidden><span id="review-athlete-photo-placeholder">GRIT</span></div><div><div class="eyebrow">PROGRAM FOR</div><h3 id="review-athlete-name">Select an athlete</h3><p id="review-athlete-meta">Sport · phase · program length</p></div></section>
   <p id="plan-for">${planOwner ? 'Assign to ' + escape(coached().find(a => a.id === planOwner)?.display_name || '') : 'Generate a workout to review it here.'}</p>
@@ -1235,7 +1217,8 @@ function session() {
     ${isCoach() ? `<div class="voice-score-control"><div><strong>Live voice scoring</strong><small>Voice cues update the selected athlete’s score; save the session to keep them.</small></div>
       <button id="voice-score-toggle" class="secondary" type="button" aria-pressed="false">Start listening</button></div>
       <p id="voice-score-status" class="field-help" role="status">Microphone is off. Start it only when you’re ready.</p>
-      <p class="field-help">While listening: encouragement like “good job” or “let’s go” earns +1 Attitude; self-defeating phrases like “I can’t,” “I won’t,” or “this sucks” deduct 5 Resilience; “resilient,” “gritty,” or “grit” earns +5 Resilience. Pain, injury, safety concerns and requests for a break are exempt. During closeout, say “Effort four, Resilience five, Willingness four,” choose a homework tier aloud, then say “I understand my homework and agree.” Any detected speaker affects the selected athlete; speech recognition can mishear, so review each answer. GRIT saves scores, not audio.</p>` : ''}
+      <p class="field-help">On iPhone, iOS may lower or pause music playing from this same phone while the microphone listens. The app cannot override iOS audio focus; for uninterrupted music, play it from a separate device or the TV.</p>
+      <p class="field-help">While listening: encouragement like “good job” or “let’s go” earns +1 Willingness; self-defeating phrases like “I can’t,” “I won’t,” or “this sucks” deduct 5 Resilience; “resilient,” “gritty,” or “grit” earns +5 Resilience. Pain, injury, safety concerns and requests for a break are exempt. Effort is judged against the athlete’s capacity that day; low energy alone is not a deduction. During closeout, say “Effort four, Resilience five, Willingness four,” choose a homework tier aloud, then say “I understand my homework and agree.” Any detected speaker affects the selected athlete; speech recognition can mishear, so review each answer. GRIT saves scores, not audio.</p>` : ''}
     <output id="session-score-moment" class="score-moment" aria-live="polite">The next choice can change the moment.</output><div id="grit-scores"></div>
     <div class="actions"><button class="secondary" id="dock-resilience" type="button">Deduct resilience</button></div>
     <p class="field-help">Coach adjustment after encouragement. Pain, safety concerns and needed breaks are never a reason to deduct.</p>
@@ -1340,6 +1323,7 @@ function portal() {
     <section id="portal-next" class="panel next-session" hidden></section>
     <section class="panel athlete-progress-notes"><div class="eyebrow">GRIT NOTES</div><h2>Progress notes from your coach</h2><div id="portal-athlete-progress-notes">Loading your notes…</div></section>
     <section id="portal-homework" class="panel homework-card" hidden></section>
+    ${isFamily()?`<section id="portal-grit-cards" class="panel family-grit-cards"><div class="eyebrow">GRIT CARDS</div><h2>Encouragement for your athlete</h2><div id="portal-grit-card-list">Loading shared cards…</div></section>`:''}
     <div class="grid"><section class="panel"><h2>Assigned training</h2><div id="portal-plans"></div></section>
     <section class="panel"><h2>Performance measurements</h2><div id="portal-metrics"></div></section>
     <section class="panel"><h2>GRIT progress</h2><div id="portal-scores"></div></section>
@@ -1363,7 +1347,7 @@ function display() {
         <ol id="display-workout" class="tv-workout-list"><li>Assigned workout will appear here.</li></ol></section>
       <section class="tv-scores"><div class="eyebrow">GRIT IN ACTION</div><div class="tv-total"><span>SESSION SCORE</span><strong id="display-score-total">—</strong></div>
         <div class="tv-score-row"><span>Effort</span><meter id="display-score-effort" min="0" max="100" value="0"></meter><b id="display-value-effort">—</b></div>
-        <div class="tv-score-row"><span>Attitude</span><meter id="display-score-attitude" min="0" max="100" value="0"></meter><b id="display-value-attitude">—</b></div>
+        <div class="tv-score-row"><span>Willingness</span><meter id="display-score-attitude" min="0" max="100" value="0"></meter><b id="display-value-attitude">—</b></div>
         <div class="tv-score-row"><span>Resilience</span><meter id="display-score-resilience" min="0" max="100" value="0"></meter><b id="display-value-resilience">—</b></div>
         <aside class="tv-next"><div class="eyebrow">UP NEXT</div><p id="display-next">Next session will appear here</p></aside></section>
     </div>
@@ -1440,7 +1424,7 @@ function scoreHistory(records, notes = []) {
     const change = delta == null ? '' : ' · ' + (delta > 0 ? '+' : '') + delta + ' vs prior session';
     const note = notes.find(note => note.session_id === item.id)?.body;
     return `<li><strong>${totalOf(item)} / ${item.scale_max * 3} · ${fmt(item.logged_at)}</strong>
-    <small>${dimensionNames.map(name => name[0].toUpperCase() + name.slice(1) + ' ' + item[name]).join(' · ')}</small>
+    <small>${dimensionNames.map(name => dimensionLabels[name] + ' ' + item[name]).join(' · ')}</small>
     ${change ? `<small>${escape(change.slice(3))}</small>` : ''}${note ? compactNoteMarkup(note,'Read session note') : ''}</li>`;
   });
   return rows.length ? `<ul class="list">${rows.join('')}</ul>` : '<p>No scores recorded.</p>';
@@ -1556,6 +1540,7 @@ async function showAthlete(id, mode) {
     const homework = $('portal-homework');
     if (homework) homework.dataset.athlete = id;
     showHomework(id, homework);
+    if (isFamily()) void loadFamilyGritCards(id,$('portal-grit-card-list'));
   }
   const placeholder = id ? 'Loading…' : 'Choose an athlete.';
   target.textContent = side.textContent = placeholder;
@@ -1708,7 +1693,7 @@ async function loadGritCard(id,target,allowSubmit=true) {
   try {
     const week=cardWeekFloor();
     const [sent,received,roster]=await Promise.all([
-      get(db.from('grit_cards').select('id,recipient_athlete_id,message,anonymous,status,review_note,week_start,submitted_at')
+      get(db.from('grit_cards').select('id,recipient_athlete_id,message,anonymous,status,review_note,share_with_family,week_start,submitted_at')
         .eq('sender_athlete_id',id).eq('week_start',week).order('submitted_at',{ascending:false}).limit(1).maybeSingle()),
       get(db.from('grit_cards').select('id,sender_athlete_id,message,anonymous,week_start,submitted_at')
         .eq('recipient_athlete_id',id).eq('status','approved').gte('week_start',today(-28)).order('submitted_at',{ascending:false}).limit(5)),
@@ -1717,14 +1702,15 @@ async function loadGritCard(id,target,allowSubmit=true) {
     if(!target.isConnected||target.dataset.athlete!==id) return;
     const peers=(roster||[]).filter(item=>item.athlete_id!==id);
     const status=sent?.status==='approved'
-      ? `<p class="grit-card-state">Card approved and delivered to ${escape(peers.find(p=>p.athlete_id===sent.recipient_athlete_id)?.display_name||'your teammate')}.</p><blockquote>${escape(sent.message)}</blockquote>`
+      ? `<p class="grit-card-state">Card approved and shared with ${escape(peers.find(p=>p.athlete_id===sent.recipient_athlete_id)?.display_name||'your teammate')}${sent.share_with_family?' and their linked family portal':''}.</p><blockquote>${escape(sent.message)}</blockquote>`
       : sent?.status==='pending' ? '<p class="grit-card-state">Your card is with your coach for review. It will stay private until approved.</p>'
       : sent?.status==='needs_revision' ? `<p class="grit-card-state">Your coach asked for a revision. This draft has not been shared.</p>${sent.review_note?`<p>${escape(sent.review_note)}</p>`:''}` : '';
     const form=allowSubmit&&(!sent||sent.status==='needs_revision')?`<form class="grit-card-form" id="grit-card-form">
       <label>Choose a teammate<select name="recipient" required><option value="">Choose one</option>${peers.map(item=>`<option value="${escape(item.athlete_id)}">${escape(item.display_name)}</option>`).join('')}</select></label>
       <label>Your encouragement<textarea name="message" required minlength="8" maxlength="500" placeholder="Share something kind, specific, and encouraging."></textarea></label>
       <label class="grit-card-anonymous"><input type="checkbox" name="anonymous"> Show this as “A GRIT teammate”</label>
-      <p class="field-help">Keep it kind. Don’t include contact details or private information. Your coach reviews it before it reaches the athlete.</p>
+      <label class="grit-card-family-share"><input type="checkbox" name="share_with_family"> Share it in their linked family portal after coach approval</label>
+      <p class="field-help">Keep it kind. Don’t include contact details or private information. Your coach reviews it before it reaches the athlete or linked family.</p>
       <button type="submit" ${peers.length?'':'disabled'}>Send for coach review</button>
       ${peers.length?'':'<p class="field-help">No other athlete profiles are available for a card yet.</p>'}</form>`:'';
     const inbox=received.length?`<div class="grit-card-inbox"><div class="eyebrow">ENCOURAGEMENT RECEIVED</div>${received.map(card=>{
@@ -1741,12 +1727,29 @@ async function loadGritCard(id,target,allowSubmit=true) {
       const button=formNode.querySelector('button[type=submit]');button.disabled=true;
       try {
         await get(db.from('grit_cards').insert({sender_athlete_id:id,recipient_athlete_id:recipient,week_start:week,message,
-          anonymous:data.get('anonymous')==='on'}).select('id').single());
+          anonymous:data.get('anonymous')==='on',share_with_family:data.get('share_with_family')==='on'}).select('id').single());
         await loadGritCard(id,target,true);
       } catch(error) { button.disabled=false; announce(explain(error)); }
     });
   } catch(error) {
     if(target.isConnected&&target.dataset.athlete===id) target.textContent='This week’s GRIT Card is unavailable. '+explain(error);
+  }
+}
+
+async function loadFamilyGritCards(id,target) {
+  if(!target||!isFamily()) return;
+  if(!id) { target.textContent='Select a linked athlete to view approved GRIT Cards shared with your family.'; return; }
+  target.dataset.athlete=id;
+  target.textContent='Loading shared cards…';
+  try {
+    const cards=await get(db.from('grit_cards').select('id,message,week_start,submitted_at')
+      .eq('recipient_athlete_id',id).eq('status','approved').eq('share_with_family',true)
+      .order('submitted_at',{ascending:false}).limit(12));
+    if(!target.isConnected||target.dataset.athlete!==id||!isFamily())return;
+    target.innerHTML=cards.length?cards.map(card=>`<article class="family-grit-card"><div class="eyebrow">${escape(fmt(card.submitted_at))}</div><p>${escape(card.message)}</p></article>`).join('')
+      : '<p>Approved GRIT Cards shared with your family will appear here.</p>';
+  } catch(error) {
+    if(target.isConnected&&target.dataset.athlete===id)target.textContent='Shared GRIT Cards are unavailable right now. '+explain(error);
   }
 }
 
@@ -1756,7 +1759,7 @@ async function loadCoachGritCards() {
   const coach=user?.id;
   target.textContent='Loading cards for review…';
   try {
-    const cards=await get(db.from('grit_cards').select('id,sender_athlete_id,recipient_athlete_id,message,anonymous,week_start,submitted_at')
+    const cards=await get(db.from('grit_cards').select('id,sender_athlete_id,recipient_athlete_id,message,anonymous,share_with_family,week_start,submitted_at')
       .eq('status','pending').order('submitted_at').limit(50));
     if(!target.isConnected||coach!==user?.id||!isCoach()) return;
     const list=coached();
@@ -1764,8 +1767,8 @@ async function loadCoachGritCards() {
       const sender=list.find(a=>a.id===card.sender_athlete_id)?.display_name||'Athlete';
       const recipient=list.find(a=>a.id===card.recipient_athlete_id)?.display_name||'Teammate';
       return `<article class="grit-card-review" data-grit-card="${escape(card.id)}"><div class="eyebrow">${escape(sender)} → ${escape(recipient)} · ${escape(card.week_start)}</div>
-        <blockquote>${escape(card.message)}</blockquote><p class="field-help">${card.anonymous?'Recipient sees “A GRIT teammate.”':'Recipient sees the sender’s name.'} Review for kindness and private information.</p>
-        <div class="actions"><button type="button" data-card-review="approve" data-card="${escape(card.id)}">Approve and deliver</button><button class="secondary" type="button" data-card-review="revise" data-card="${escape(card.id)}">Send back for revision</button></div></article>`;
+        <blockquote>${escape(card.message)}</blockquote><p class="field-help">${card.anonymous?'Recipient sees “A GRIT teammate.”':'Recipient sees the sender’s name.'} ${card.share_with_family?'The linked family portal will also show this card after approval.':''} Review for kindness and private information.</p>
+        <div class="actions"><button type="button" data-card-review="approve" data-card="${escape(card.id)}">Approve and publish</button><button class="secondary" type="button" data-card-review="revise" data-card="${escape(card.id)}">Send back for revision</button></div></article>`;
     }).join(''):'<p>No GRIT Cards are waiting for review.</p>';
       target.onclick=async event=>{
       const button=event.target.closest('[data-card-review]');
@@ -1776,7 +1779,7 @@ async function loadCoachGritCards() {
         await get(db.from('grit_cards').update({status:approved?'approved':'needs_revision',
           review_note:approved?null:'Please keep the message kind, specific, and free of private or identifying details.',reviewed_at:new Date().toISOString()})
           .eq('id',button.dataset.card).eq('status','pending').select('id').single());
-        announce(approved?'GRIT Card approved and delivered.':'GRIT Card returned to the athlete for revision.');
+        announce(approved?'GRIT Card approved and added to the athlete portal.':'GRIT Card returned to the athlete for revision.');
         await loadCoachGritCards();
       } catch(error) { button.disabled=false;announce(explain(error)); }
     };
@@ -2223,11 +2226,6 @@ function validPlan() {
 function bindProgram() {
   if (!isCoach()) {
     bindTrainingRequests();
-    const target=$('athlete-training-homework');
-    const selector=$('training-homework-athlete');
-    const load=()=>void loadSessionHomework(selector?.value||profiles[0]?.id,target,isAthlete());
-    if(selector) listen('training-homework-athlete','change',load);
-    load();
     return;
   }
   void loadCoachProgramTemplates();
@@ -2586,17 +2584,6 @@ function bindProgram() {
       }
     } catch (error) { if (button.isConnected) { button.disabled = false; announce(explain(error)); } }
   });
-  formAction('home-form', (data, form) => {
-    $('home-result').textContent = '';
-    const exercises=homeWorkout(data.focus, new FormData(form).getAll('cleared'), data.readiness);
-    $('home-result').innerHTML = compactWorkoutMarkup('At-home workout',workoutFocus[data.focus]||'Training focus',exercises);
-    announce();
-  });
-  listen('home-form','change',event=>{
-    if(event.target.name!=='cleared') return;
-    const total=$('home-form').querySelectorAll('input[name="cleared"]:checked').length;
-    $('cleared-count').textContent=total?`${total} selected`:'None selected';
-  });
   if (pendingVoiceWorkoutText) {
     $('workout-brief').value=pendingVoiceWorkoutText;
     pendingVoiceWorkoutText='';
@@ -2934,10 +2921,10 @@ function bindSession() {
   const scoreBox = $('grit-scores');
   if (scoreAthlete !== $('score-athlete').value) { scoreAthlete = $('score-athlete').value; scores = startingScores(); scoreMoment=''; lastNegativeDimension=''; }
   scoreBox.innerHTML = '<output id="grit-total" aria-live="polite"></output>' + dimensionNames.map(name => `<div class="score-item"><div>
-    <strong>${name[0].toUpperCase() + name.slice(1)}</strong><small>${dimensions[name]}</small>
+    <strong>${dimensionLabels[name]}</strong><small>${dimensions[name]}</small>
     <meter id="meter-${name}" aria-label="${name} score" min="0" max="${scoreScale.max}" value="0"></meter></div>
-    <div class="actions"><button class="secondary" type="button" data-dimension="${name}" data-direction="-1" aria-label="Decrease ${name}">−</button>
-    <output id="score-${name}"></output><button class="secondary" type="button" data-dimension="${name}" data-direction="1" aria-label="Increase ${name}">+</button></div>
+    <div class="actions"><button class="secondary" type="button" data-dimension="${name}" data-direction="-1" aria-label="Decrease ${dimensionLabels[name]}">−</button>
+    <output id="score-${name}"></output><button class="secondary" type="button" data-dimension="${name}" data-direction="1" aria-label="Increase ${dimensionLabels[name]}">+</button></div>
     </div>`).join('');
   const paintScores = () => {
     dimensionNames.forEach(name => {
@@ -3030,8 +3017,8 @@ function bindSession() {
     lastVoiceCueText=normalized;lastVoiceCueAt=now;lastVoiceCueRequest=requestId;
     const messages = [];
     let automaticText=remaining
-      .replace(/\b(?:effort|attitude|resilience|grit)\s+(?:up|down)\b/g,' ')
-      .replace(/\blevel\s+(?:up|down)(?:\s+(?:effort|attitude|resilience))?\b/g,' ');
+      .replace(/\b(?:effort|attitude|willingness|resilience|grit)\s+(?:up|down)\b/g,' ')
+      .replace(/\blevel\s+(?:up|down)(?:\s+(?:effort|attitude|willingness|resilience))?\b/g,' ');
     const positivePatterns=[
       /\blet'?s\s+go\b/g,/\b(?:good|great|nice|excellent|awesome)\s+job\b/g,
       /\b(?:good|great|excellent|nice)\s+(?:work|rep)\b/g,/\bwell\s+done\b/g,/\bway\s+to\s+go\b/g,
@@ -3042,8 +3029,8 @@ function bindSession() {
     const countMatches=(text,patterns)=>patterns.reduce((total,pattern)=>total+[...text.matchAll(pattern)].length,0);
     const encouragementCount=countMatches(automaticText,positivePatterns);
     if(encouragementCount){
-      changeScore('attitude',encouragementCount,'Encouragement heard · +'+encouragementCount+' Attitude point'+(encouragementCount===1?'':'s')+'.');
-      messages.push('encouragement +'+encouragementCount+' Attitude');
+      changeScore('attitude',encouragementCount,'Encouragement heard · +'+encouragementCount+' Willingness point'+(encouragementCount===1?'':'s')+'.');
+      messages.push('encouragement +'+encouragementCount+' Willingness');
     }
     const safetyLanguage=/\b(?:pain|hurt|hurting|injury|injured|sore|break|rest|dizzy|sick|unsafe|stop|need\s+to\s+sit|sit\s+down)\b/.test(automaticText);
     const negativePatterns=[
@@ -3062,14 +3049,14 @@ function bindSession() {
       changeScore('resilience',5*gritCount,'Resilience recognized · +'+(5*gritCount)+' Resilience.');
       messages.push('resilient/gritty/grit +'+(5*gritCount)+' Resilience');
     }
-    const categoryCue = remaining.match(/\b(effort|attitude|resilience|grit)\s+(up|down)\b|\blevel\s+(up|down)(?:\s+(effort|attitude|resilience))?\b/);
+    const categoryCue = remaining.match(/\b(effort|attitude|willingness|resilience|grit)\s+(up|down)\b|\blevel\s+(up|down)(?:\s+(effort|attitude|willingness|resilience))?\b/);
     if (categoryCue) {
       const spokenCategory = categoryCue[1] || categoryCue[4] || 'effort';
-      const category = spokenCategory === 'grit' ? 'effort' : spokenCategory;
+      const category = spokenCategory === 'grit' ? 'effort' : spokenCategory === 'willingness' ? 'attitude' : spokenCategory;
       const direction = categoryCue[2] || categoryCue[3];
       const delta = direction === 'up' ? scoreScale.step : -scoreScale.step;
-      changeScore(category,delta,category[0].toUpperCase()+category.slice(1)+' '+direction+' · '+(delta > 0 ? '+' : '−')+Math.abs(delta)+'.');
-      messages.push(category+' '+direction);
+      changeScore(category,delta,dimensionLabels[category]+' '+direction+' · '+(delta > 0 ? '+' : '−')+Math.abs(delta)+'.');
+      messages.push(dimensionLabels[category]+' '+direction);
     } else {
       const up = remaining.match(/\b(?:give|add|award)(?:\s+(?:them|her|him))?\s+(\d+|a|an|one)\s+points?\b/);
       const down = remaining.match(/\b(?:take|remove|deduct)(?:\s+(?:away|from\s+(?:them|her|him)))?\s+(\d+|a|an|one)\s+points?\b/);
@@ -4044,7 +4031,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=57').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=58').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });

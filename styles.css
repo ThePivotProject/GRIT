@@ -16,6 +16,7 @@
   --muted: #c3c3cc;
   --canvas: #101319;
   --stadium-art: url("./images/grit-iphone-approved.jpg");
+  --stadium-art-desktop: url("./images/grit-iphone-approved.jpg");
   --stadium-art-mobile: url("./images/grit-iphone-approved.jpg");
   --panel: #171a20ed;
   --field: #12151ae8;
@@ -668,11 +669,16 @@ body.tv::after { display:none; }
 .grit-impact-note textarea { min-height:76px; }
 .grit-card-home { margin-top:16px; border-left:3px solid #f4a078; }
 .grit-card-home > p { max-width:70ch; color:#ded6d1; }
+.grit-card-home h2 { margin-bottom:8px; }
+.grit-card-intro { max-width:70ch; margin-bottom:14px; }
 .grit-card-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 16px; margin:16px 0; padding-top:14px; border-top:1px solid #ffffff24; }
 .grit-card-form label:nth-child(2),.grit-card-form .field-help { grid-column:1/-1; }
 .grit-card-form textarea { min-height:100px; }
-.grit-card-anonymous { display:flex; align-items:center; gap:9px; }
-.grit-card-anonymous input { width:18px; min-height:18px; accent-color:var(--orange); }
+.grit-card-anonymous,.grit-card-family-share { display:flex; align-items:center; gap:9px; }
+.grit-card-anonymous input,.grit-card-family-share input { width:18px; min-height:18px; accent-color:var(--orange); }
+.family-grit-cards { border-left:3px solid var(--orange); }
+.family-grit-card { margin:12px 0; padding:14px 16px; border-left:2px solid var(--orange); background:#ffffff08; }
+.family-grit-card p { color:var(--ink); }
 .grit-card-state { padding:12px 14px; border-left:2px solid var(--orange); background:#ffffff08; }
 .grit-card-inbox { margin-top:18px; }
 .grit-card-inbox blockquote,.grit-card-home > blockquote { margin:10px 0; padding:14px 16px; border-left:2px solid var(--orange); background:#ffffff08; }
@@ -736,12 +742,6 @@ body.tv::after { display:none; }
 .grit-format-card p { max-width:55ch; }
 body[data-page="home"] .grit-guest-hero .hero-brand-lockup { gap:0 12px; }
 body[data-page="home"] .grit-guest-hero .hero-brand-parent { display:block; grid-column:1/-1; }
-.movement-picker { margin:8px 0 14px; border:1px solid #ffffff23; border-radius:10px; background:#ffffff06; }
-.movement-picker > summary { display:flex; justify-content:space-between; gap:12px; align-items:center; color:#fff0e4; }
-.movement-picker > summary span { color:var(--muted); font-size:.82rem; }
-.movement-picker-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px; max-height:260px; overflow:auto; padding:9px 12px; border-top:1px solid #ffffff1b; }
-.movement-picker-options label { display:flex; align-items:center; gap:9px; min-height:38px; margin:0; }
-.movement-picker-options input { width:18px; min-height:18px; accent-color:var(--orange); }
 .training-paths { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:18px 0; }
 .training-path { display:grid; gap:8px; align-content:start; min-height:148px; padding:20px; border:1px solid #ffffff24; border-top:2px solid var(--orange); border-radius:10px; text-align:left; background:linear-gradient(145deg,#171b22ed,#101318eb); color:var(--ink); }
 .training-path:hover { border-color:#ff9b6e88; background:linear-gradient(145deg,#242129f2,#14171df2); }
@@ -834,13 +834,11 @@ body[data-page="home"] .grit-guest-hero .hero-brand-parent { display:block; grid
 .movement-panel { border:1px solid #ffffff23; background:linear-gradient(145deg,#141820e8,#171515e3); }
 .anatomy-detail { border:1px solid #ffffff26; }
 #muscle-info { scroll-margin-top:82px; }
-.build-panel,.workout-review,.home-builder { border-radius:12px; }
+.build-panel,.workout-review { border-radius:12px; }
 .build-panel { border:1px solid #ffffff24; background:linear-gradient(145deg,#161920e8,#121419dc); }
 .build-questions > label { max-width:650px; margin:9px 0; }
 .build-questions > label select { max-width:100%; }
 .program-settings,.brief-panel,.exercise-edit,.workout-card { border-radius:11px; background:linear-gradient(140deg,#ffffff09,#11151bde); }
-.movement-picker > summary::-webkit-details-marker { display:none; }
-.movement-picker[open] { box-shadow:0 12px 28px #0004; }
 .athlete-home-hero,.athlete-home-card { box-shadow:0 14px 36px #0003; }
 body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlete-preview"] .top #quick-mic { display:none; }
 @media(max-width:700px) {
@@ -855,7 +853,6 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
   .athlete-home-profile-photo { aspect-ratio:1; }
   .athlete-home-links { grid-template-columns:minmax(0,1fr); gap:8px; }
   .athlete-home-links a { min-height:78px; }
-  .movement-picker-options { grid-template-columns:minmax(0,1fr); }
 }
 
 .motion-form { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -951,7 +948,18 @@ body.athlete-login-backdrop::before {
 }
 
 @media (min-width: 701px) {
-  body::before { background-position:center,center,center top; }
+  body::before {
+    background-image:var(--stadium-art-desktop),linear-gradient(112deg,#9f4528 0%,#29354a 38%,#101a2b 72%,#080f1b 100%);
+    background-size:auto 100vh,100% 100%;
+    background-position:center top,center;
+    background-repeat:no-repeat;
+  }
+  body.athlete-login-backdrop::before {
+    background-image:var(--stadium-art-desktop),linear-gradient(112deg,#9f4528 0%,#29354a 38%,#101a2b 72%,#080f1b 100%);
+    background-size:auto 100vh,100% 100%;
+    background-position:center top,center;
+    background-repeat:no-repeat;
+  }
 }
 
 /* Exercise vault movement references and compact GRIT session cards */
@@ -1138,12 +1146,6 @@ body[data-page="portal"] :is(button,.button,input,select,textarea),
 .build-submit-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
 .build-submit-actions button { min-height:53px; justify-content:space-between; text-align:left; }
 .build-submit-actions button span { color:inherit; font-size:1.15rem; }
-.home-builder { max-width:1120px; margin:0 auto 18px; }
-.home-builder summary { list-style:none; display:grid; grid-template-columns:auto 1fr; gap:3px 14px; align-items:center; }
-.home-builder summary::-webkit-details-marker { display:none; }
-.home-builder summary .eyebrow { grid-column:1/-1; font-size:.63rem; }
-.home-builder summary strong { font:800 1.35rem var(--athletic); }
-.home-builder summary span:last-child { color:var(--muted); font-size:.8rem; }
 .workout-review { max-width:1120px; margin:16px auto; }
 .workout-review > .row { align-items:center; gap:12px; }
 .workout-review h2 { margin:2px 0 0; font:800 1.6rem var(--athletic); }
@@ -1224,7 +1226,6 @@ body[data-page="portal"] :is(button,.button,input,select,textarea),
   .workout-review>.row .actions button { flex:1; padding-inline:10px; }
   body[data-page="program"] .choice-list button,body[data-page="program"] .choice-check span { border-radius:9px; }
   body[data-page="program"] #plan-form>.actions { display:flex; }
-  body[data-page="program"] .home-builder { padding:14px; border:1px solid #ffffff22; border-radius:13px; background:#ffffff06; }
   .athlete-switcher .row { align-items:stretch; }
   .athlete-switcher label { max-width:none; }
   .profile-hero-actions { display:grid; grid-template-columns:1fr 1fr; }
@@ -1299,8 +1300,7 @@ body[data-page="roster"] .athlete-switcher {
   body[data-page="program"] .feature-heading h1 { font-size: clamp(2.75rem,12vw,4rem); }
   body[data-page="program"] .program-grid { display: block; margin: 0; }
   body[data-page="program"] .build-panel,
-  body[data-page="program"] #workout-review,
-  body[data-page="program"] .home-builder {
+  body[data-page="program"] #workout-review {
     padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent;
   }
   body[data-page="program"] .build-panel > h2 { margin: 17px 0 0; font: 800 1.7rem/1.05 var(--athletic); }
@@ -1333,11 +1333,6 @@ body[data-page="roster"] .athlete-switcher {
   body[data-page="program"] .program-settings .program-fields { padding-top: 8px; }
   body[data-page="program"] #plan-form > .actions { display: grid; grid-template-columns: 1fr 1fr; margin: 17px 0; }
   body[data-page="program"] #plan-form > .actions button { min-height: 54px; padding-inline: 9px; }
-  body[data-page="program"] .home-builder { margin: 24px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  body[data-page="program"] .home-builder > summary { display: grid; gap: 4px; padding: 16px 0; }
-  body[data-page="program"] .home-builder > summary strong { font: 800 1.5rem var(--athletic); }
-  body[data-page="program"] .home-builder > summary span:last-child { color: var(--muted); font-size: .9rem; }
-  body[data-page="program"] .home-builder[open] form { padding: 0 0 16px; }
   body[data-page="program"] #workout-review { margin-top: 24px; border-top: 1px solid var(--line); }
   body[data-page="program"] #workout-review > .row { align-items: start; gap: 12px; padding: 18px 0 6px; }
   body[data-page="program"] #workout-review > .row .actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
@@ -1362,7 +1357,6 @@ body[data-page="roster"] .athlete-switcher {
   body[data-page="program"] .program-settings { padding:12px; border:1px solid #ffffff23; border-radius:12px; background:#ffffff06; }
   body[data-page="program"] .build-submit-actions { grid-template-columns:1fr; }
   body[data-page="program"] .build-submit-actions button { width:100%; }
-  body[data-page="program"] .home-builder { margin:15px 0; padding:14px; border:1px solid #ffffff22; border-radius:13px; background:#ffffff06; }
   body[data-page="program"] #workout-review { margin-top:15px; border-top:1px solid #ffffff20; }
   body[data-page="program"] #workout-review>.row { padding:0 0 8px; }
 }

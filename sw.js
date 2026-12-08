@@ -1,5 +1,5 @@
-const cacheName = 'grit-shell-v87';
-const shell = ['./styles.css?v=74', './app.js?v=76','./hip-thrust-test.js?v=1','./exercise-instructions.js?v=1','./speed-sessions.js?v=1','./family-records.js?v=22', './training.js?v=22','./workout-focus.js?v=19','./appointments.js?v=19','./private-dictation.js?v=18','./timed-workout.js?v=22', './coach-exercises.js?v=7', './anatomy.js?v=21', './sports-anatomy.js?v=15',
+const cacheName = 'grit-shell-v88';
+const shell = ['./styles.css?v=75', './app.js?v=77','./hip-thrust-test.js?v=1','./exercise-instructions.js?v=1','./speed-sessions.js?v=1','./family-records.js?v=22', './training.js?v=22','./workout-focus.js?v=19','./appointments.js?v=19','./private-dictation.js?v=18','./timed-workout.js?v=22', './coach-exercises.js?v=7', './anatomy.js?v=21', './sports-anatomy.js?v=15',
   './calendar.js', './config.js', './vendor/supabase.js', './fonts/barlow-condensed.woff2', './fonts/dm-sans.woff2', './fonts/instrument-serif-italic.woff2',
   './images/grit-iphone-approved.jpg','./images/athlete-front.webp','./images/athlete-back.webp',
   './images/stances/pitching.webp','./images/stances/softball-pitching-mid.webp','./images/stances/hitting.webp','./images/stances/catching.webp','./images/stances/fielding.webp',
