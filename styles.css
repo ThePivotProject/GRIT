@@ -1647,3 +1647,6 @@ body[data-page="roster"] .masthead nav a { border-radius:9px; }
 .tv-workout-list li.tv-grit-game { border-top-color:#ff783e9a; background:linear-gradient(90deg,#ff783e18,transparent 86%); }
 .tv-workout-list .tv-grit-game .tv-workout-index { color:#ff783e; }
 .tv-workout-list .tv-game-cue { color:#fff0e6; }
+
+.training-framework-definition-title { margin:18px 0 2px; color:#ff8a50; font:800 clamp(1.05rem,1.8vw,1.35rem)/1.15 var(--athletic); letter-spacing:.025em; }
+.training-framework-hero .training-framework-hunger { margin-top:12px; padding-top:12px; border-top:1px solid #ffffff20; color:#fff4eb; font-weight:650; }

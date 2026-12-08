@@ -987,7 +987,9 @@ function athleteTraining(readOnlyPreview=false) {
   const goalHref = goal => `${readOnlyPreview?'#athlete-preview/potential/':'#potential/'}${goal}`;
   return `<section class="training-framework training-framework-hero" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
       <h2>A framework for reaching your highest potential.</h2>
-      <p>Build discipline through consistent effort. Pursue your highest level in your sport. Be a respectful, encouraging presence in your family and community.</p>
+      <h3 class="training-framework-definition-title">What GRIT training is</h3>
+      <p>Your development as an athlete in the sport you play comes only in a small part from lessons or training. Ninety percent comes from the discipline you create and practice on your own.</p>
+      <p class="training-framework-hunger">The paradox of larger cities compared with smaller communities is that larger cities don’t have better athletes per capita. They have more athletes with hunger because they’re exposed to one another. It’s not about your talent. It’s about how hungry you are. Period.</p>
     </section>
     <section class="training-goal-quicklinks" aria-labelledby="training-goals-heading"><div><div class="eyebrow">START WITH A GOAL</div><h2 id="training-goals-heading">What do you want to work on?</h2><p>Choose a goal to see a few research-informed exercise ideas and what they train.</p></div>
       <div class="training-goal-prompts">${athleteGoalPrompts.map(([goal,label])=>`<a href="${goalHref(goal)}">${label}<span aria-hidden="true">→</span></a>`).join('')}</div>
