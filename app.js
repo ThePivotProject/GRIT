@@ -276,7 +276,7 @@ function athleteHomeMarkup(profile, previewMode = false) {
 function home() {
   if (isAthlete()) return athleteHomeMarkup(profiles[0]);
   return `<section class="performance-hero">
-    <h1><span class="grit-wordmark">GRIT<span>.</span></span></h1>
+    <h1 class="hero-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
     <figure class="hero-quote">
       <blockquote class="hero-motto">“To give anything less than your best is to sacrifice the gift.”</blockquote>
       <figcaption>Steve Prefontaine</figcaption>
@@ -3823,7 +3823,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=44').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=45').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
