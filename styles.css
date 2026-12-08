@@ -1273,6 +1273,21 @@ body[data-page="roster"] .masthead nav a { border-radius:9px; }
 .family-install-steps { margin-top:14px; padding:13px 15px; border-top:1px solid var(--line); background:#080b11a8; }
 .family-install-steps ol { margin:0; padding-left:1.4rem; }
 .family-install-steps li { padding:5px 0; }
+.compact-workout,.assigned-workout { display:block; min-width:0; margin:9px 0; padding:11px 13px; border:1px solid #ffffff22; border-left:2px solid var(--orange); background:#10141bd9; }
+.compact-workout > summary,.assigned-workout > summary { display:grid; gap:4px; min-width:0; list-style:none; }
+.compact-workout > summary::-webkit-details-marker,.assigned-workout > summary::-webkit-details-marker { display:none; }
+.compact-workout > summary strong,.assigned-workout > summary strong { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); }
+.compact-workout > summary small,.assigned-workout > summary small { color:var(--orange); }
+.compact-workout[open] > summary,.assigned-workout[open] > summary { padding-bottom:8px; border-bottom:1px solid var(--line); }
+.compact-note { min-width:0; margin:5px 0; padding:0; border:0; }
+.compact-note > summary { display:flex; align-items:center; gap:10px; min-width:0; list-style:none; }
+.compact-note > summary::-webkit-details-marker { display:none; }
+.compact-note > summary > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.compact-note > summary > small { flex:none; color:var(--orange); white-space:nowrap; }
+.compact-note > p { margin:8px 0 0; padding:10px 12px; border-left:2px solid var(--orange); background:#ffffff08; white-space:pre-wrap; line-height:1.55; }
+.compact-profile-notes { margin-top:8px; padding:8px 10px; border:1px solid #ffffff20; background:#ffffff06; }
+.compact-profile-notes > summary { color:var(--orange); }
+.compact-profile-notes > p { margin:8px 0; white-space:pre-wrap; }
 
 /* iPhone layout: keep copy and controls inside the viewport and make workouts scan top to bottom. */
 @media (max-width:700px) {
@@ -1292,6 +1307,10 @@ body[data-page="roster"] .masthead nav a { border-radius:9px; }
   .row > *, .actions > * { min-width:0; max-width:100%; }
   .family-install-card { padding:16px 14px; }
   .family-install-card .actions { display:grid; grid-template-columns:minmax(0,1fr); }
+  .compact-workout,.assigned-workout { margin:8px 0; padding:10px; }
+  .compact-note > summary { align-items:flex-start; gap:7px; }
+  .compact-note > summary > small { font-size:.72rem; }
+  body[data-page="program"] .workout-card > summary { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
   /* Make the generator read in a single clear sequence, then show one exercise per card. */
   body[data-page="program"] .feature-heading { padding-inline:0; }

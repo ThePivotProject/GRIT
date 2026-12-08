@@ -329,8 +329,8 @@ async function bindAthleteHome(profile, previewMode = false) {
     if (!training.isConnected||training.dataset.athlete!==id) return;
     const nextIndex=plans.findIndex(plan=>plan.scheduled_on>=today());
     const current=plans[nextIndex<0?plans.length-1:nextIndex];
-    training.innerHTML=current ? `<div class="athlete-current-workout"><div><h3>${escape(current.title)}</h3><p>${escape(current.scheduled_on)}</p></div>
-      ${exerciseRows((current.exercises||[]).slice(0,4))}</div>` : '<p>No workout has been assigned yet. Your coach will add it here.</p>';
+    training.innerHTML=current ? compactWorkoutMarkup(current.title,current.scheduled_on,current.exercises,'compact-workout athlete-current-workout')
+      : '<p>No workout has been assigned yet. Your coach will add it here.</p>';
   } catch(error) {
     if(training.isConnected&&training.dataset.athlete===id) training.textContent='Your assigned training could not be loaded. '+explain(error);
   }
@@ -477,20 +477,31 @@ const calendarMarkup = () => calendarEvents.map((group, index) => {
 }).join('');
 
 const howToMarkup = exercise => `<details class="exercise-how-to"><summary>Step-by-step instructions</summary><ol>${stepsForExercise(exercise).map(step=>`<li>${escape(step)}</li>`).join('')}</ol></details>`;
+function compactNoteMarkup(value, label = 'Read note') {
+  const text=String(value||'').trim();
+  if(!text)return '';
+  const firstLine=(text.split(/\r?\n/).find(line=>line.trim())||text).trim().replace(/\s+/g,' ');
+  const preview=firstLine.length>96?firstLine.slice(0,93).trimEnd()+'…':firstLine;
+  return `<details class="compact-note"><summary><span>${escape(preview)}</span><small>${escape(label)}</small></summary><p>${escape(text)}</p></details>`;
+}
 const exerciseRows = (items) => `<ul class="list exercise-row-list">${items.map((item,index) =>
   (item.section && item.section !== items[index-1]?.section ? `<li class="timed-section"><strong>${escape(item.section)}</strong></li>` : '') +
 
   `<li class="exercise-row"><div><strong>${escape(item.name)}</strong><small>${item.minutes ? escape(item.minutes) + ' min · ' : ''}${escape(item.sets)} sets · ${escape(item.reps)} · ${escape(item.rest)} s rest</small>
   ${item.cue ? `<small>${escape(item.cue)}</small>` : ''}${item.progressionNote ? `<small>${escape(item.progressionNote)}</small>` : ''}${howToMarkup(item)}</div></li>`
 ).join('')}</ul>`;
-const planRows = (items, allowTimer = false) => {
-  const next = items.findIndex(item => item.scheduled_on >= today());
-  const open = next < 0 ? items.length - 1 : next;
-  return items.map((item, index) => `<details name="assigned-sessions" ${index === open ? 'open' : ''}><summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>
-    ${exerciseRows(Array.isArray(item.exercises) ? item.exercises : [])}
+function compactWorkoutMarkup(title, meta, exercises, className='compact-workout') {
+  const items=Array.isArray(exercises)?exercises:[];
+  return `<details class="${className}"><summary><strong>${escape(title)}</strong><small>${escape(meta)} · ${items.length} movement${items.length===1?'':'s'} · Open workout</small></summary>${exerciseRows(items)}</details>`;
+}
+const planRows = (items, allowTimer = false) => items.map((item, index) => {
+  const exercises=Array.isArray(item.exercises)?item.exercises:[];
+  return `<details class="assigned-workout" name="assigned-sessions"><summary><span><strong>${escape(item.scheduled_on)} · ${escape(item.title)}</strong>
+    <small>${exercises.length} movement${exercises.length===1?'':'s'} · Open workout</small></span></summary>
+    <div class="assigned-workout-content">${exerciseRows(exercises)}
     ${allowTimer && Array.isArray(item.exercises) && item.exercises.length ? `<button type="button" data-open-assigned="${index}">Open fullscreen workout</button>` : ''}
-    ${allowTimer && Array.isArray(item.exercises) && item.exercises.some(ex=>ex.minutes) ? `<button class="secondary" type="button" data-load-assigned="${index}">Load session timer</button>` : ''}</details>`).join('');
-};
+    ${allowTimer && exercises.some(ex=>ex.minutes) ? `<button class="secondary" type="button" data-load-assigned="${index}">Load session timer</button>` : ''}</div></details>`;
+}).join('');
 const programRequestTypes = {
   workout:'Workout request',
   offseason:'Off-season program · 4–8 weeks',
@@ -769,7 +780,7 @@ function movementWhy(exercise) {
   return why ? `<p class="movement-why"><strong>Why this movement</strong> ${escape(why)}</p>` : '';
 }
 
-function editablePlan(openIndex = 0) {
+function editablePlan(openIndex = -1) {
   return preview.map((item, index) => `<details class="workout-card" ${index === openIndex ? 'open' : ''}>
     <summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>
     ${muscleFocusGraphic(item.exercises)}
@@ -1079,7 +1090,7 @@ function scoreHistory(records, notes = []) {
     const note = notes.find(note => note.session_id === item.id)?.body;
     return `<li><strong>${totalOf(item)} / ${item.scale_max * 3} · ${fmt(item.logged_at)}</strong>
     <small>${dimensionNames.map(name => name[0].toUpperCase() + name.slice(1) + ' ' + item[name]).join(' · ')}</small>
-    ${change ? `<small>${escape(change.slice(3))}</small>` : ''}${note ? `<small>${escape(note)}</small>` : ''}</li>`;
+    ${change ? `<small>${escape(change.slice(3))}</small>` : ''}${note ? compactNoteMarkup(note,'Read session note') : ''}</li>`;
   });
   return rows.length ? `<ul class="list">${rows.join('')}</ul>` : '<p>No scores recorded.</p>';
 }
@@ -1132,13 +1143,15 @@ function showSessionIdentity(id, plans = []) {
     <div><div class="eyebrow">IN SESSION</div><h2>${escape(profile.display_name)}</h2>
       <p>${escape([profile.sport,profile.position].filter(Boolean).join(' · ') || 'Athlete')}</p>
       ${profile.grit_motto ? `<blockquote>${escape(profile.grit_motto)}</blockquote>` : ''}
-      <p class="field-help">${escape(profile.goals||'Training focus is set in this athlete’s profile.')}</p>
-      ${profile.strengths ? `<p><strong>Strengths</strong><br>${escape(profile.strengths)}</p>` : ''}
-      ${profile.development_focus ? `<p><strong>Development focus</strong><br>${escape(profile.development_focus)}</p>` : ''}</div>
+      ${profile.goals||profile.strengths||profile.development_focus ? `<details class="compact-profile-notes"><summary>Profile notes · Open details</summary>
+        ${profile.goals?`<p><strong>Goals</strong><br>${escape(profile.goals)}</p>`:''}
+        ${profile.strengths?`<p><strong>Strengths</strong><br>${escape(profile.strengths)}</p>`:''}
+        ${profile.development_focus?`<p><strong>Development focus</strong><br>${escape(profile.development_focus)}</p>`:''}</details>`
+        : '<p class="field-help">Training focus is set in this athlete’s profile.</p>'}</div>
   </div>`;
   if(flow) flow.hidden=false;
   const outline=$('session-workout-outline');
-  if(outline) outline.innerHTML=`<div class="eyebrow">${next?`TODAY’S PLAN · ${escape(next.scheduled_on)}`:'WORKOUT OUTLINE'}</div><h3>${escape(next?.title||'No assigned workout yet')}</h3>${exercises.length?exerciseRows(exercises):'<p>Assign a workout before starting the timer.</p>'}`;
+  if(outline) outline.innerHTML=`<div class="eyebrow">${next?'TODAY’S PLAN':'WORKOUT OUTLINE'}</div>${exercises.length?compactWorkoutMarkup(next?.title||'Assigned workout',next?.scheduled_on||'Assigned plan',exercises):'<p>Assign a workout before starting the timer.</p>'}`;
   const image = $('session-athlete-photo');
   if (image) image.dataset.athlete = profile.id;
   void profilePhoto(profile,image,$('session-photo-placeholder'));
@@ -1245,7 +1258,7 @@ async function loadSessionHomework(id,target,allowSubmit=false) {
         <div class="homework-tier-display">${levels.map(level=>`<div class="${level.label===row.homework_choice?'is-chosen':''}"><strong>${escape(level.label)}</strong><span>${escape(level.sets)} sets · ${escape(level.reps)}</span></div>`).join('')}</div>
         ${photo?`<figure class="homework-success-photo"><img src="${escape(photo)}" alt="Athlete’s homework commitment photo"><figcaption>One step taken. Keep building.</figcaption></figure>`:''}
         ${(row.self_effort||row.self_resilience||row.self_willingness)?`<p class="homework-choice-note">Session self-check · Effort ${escape(row.self_effort||'—')} · Resilience ${escape(row.self_resilience||'—')} · Willingness ${escape(row.self_willingness||'—')}</p>`:''}
-        ${row.coach_feedback?`<p class="homework-choice-note">Coach note · ${escape(row.coach_feedback)}</p>`:''}
+        ${row.coach_feedback?`<div class="homework-choice-note"><strong>Coach note</strong>${compactNoteMarkup(row.coach_feedback,'Read feedback')}</div>`:''}
       </article>`;
     }))).join(''):'<p>No session homework assigned yet. Your coach will add one at the end of a GRIT session.</p>';
   } catch(error){if(target.isConnected&&target.dataset.athlete===id)target.textContent='Session homework could not be loaded. '+explain(error);}
@@ -1298,7 +1311,7 @@ async function showImportedProgressNotes(id, target) {
       .eq('athlete_id',id).order('note_date',{ascending:false}).order('created_at',{ascending:false}).limit(100));
     if (!target.isConnected || target.dataset.athlete !== id) return;
     if (!notes.length) { target.innerHTML = '<p>No dated progress notes yet.</p>'; return; }
-    const item = note => `<li><strong>${escape(note.note_date)}</strong><p>${escape(note.body)}</p></li>`;
+    const item = note => `<li><strong>${escape(note.note_date)}</strong>${compactNoteMarkup(note.body,'Read progress note')}</li>`;
     target.innerHTML = `<ul class="list progress-latest">${item(notes[0])}</ul>${notes.length > 1 ?
       `<details class="progress-history"><summary>See ${notes.length - 1} earlier ${notes.length === 2 ? 'entry' : 'entries'}</summary><ul class="list">${notes.slice(1).map(item).join('')}</ul></details>` : ''}`;
   } catch (error) {
@@ -1453,7 +1466,7 @@ async function showPrivateNotes(id) {
       .eq('athlete_id',id).is('session_id',null).order('created_at',{ascending:false}).limit(20));
     if (!section.isConnected || section.dataset.athlete !== id) return;
     list.innerHTML = notes.length ? '<ul class="list">' + notes.map(note =>
-      `<li><strong>${fmt(note.created_at)}</strong><p>${escape(note.body)}</p></li>`).join('') + '</ul>' : '<p>No private progress notes yet.</p>';
+      `<li><strong>${fmt(note.created_at)}</strong>${compactNoteMarkup(note.body,'Read private note')}</li>`).join('') + '</ul>' : '<p>No private progress notes yet.</p>';
   } catch (error) {
     if (section.isConnected && section.dataset.athlete === id) list.textContent = explain(error);
   }
@@ -1485,7 +1498,7 @@ const paymentRequest = id => get(db.from('grit_payment_options').select('qr_imag
 
 function sharedNotesMarkup(notes,coach = false) {
   return notes.length ? '<ul class="list">' + notes.map(note =>
-    `<li><strong>${fmt(note.created_at)}</strong><p>${escape(note.body)}</p>
+    `<li><strong>${fmt(note.created_at)}</strong>${compactNoteMarkup(note.body,'Read shared note')}
       ${coach ? `<button type="button" class="secondary" data-unpublish-note="${escape(note.id)}">Remove from family portal</button>` : ''}</li>`).join('') + '</ul>'
     : '<p>No shared notes yet.</p>';
 }
@@ -2232,7 +2245,8 @@ function bindProgram() {
   });
   formAction('home-form', (data, form) => {
     $('home-result').textContent = '';
-    $('home-result').innerHTML = exerciseRows(homeWorkout(data.focus, new FormData(form).getAll('cleared'), data.readiness));
+    const exercises=homeWorkout(data.focus, new FormData(form).getAll('cleared'), data.readiness);
+    $('home-result').innerHTML = compactWorkoutMarkup('At-home workout',workoutFocus[data.focus]||'Training focus',exercises);
     announce();
   });
   listen('home-form','change',event=>{
@@ -3698,4 +3712,4 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=39').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=40').catch(() => {});
