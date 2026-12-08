@@ -858,7 +858,7 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
 
 @media (max-width: 700px) {
   body { background-image: none; }
-  body::before { background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art); background-size:100% 100%,100% 100%,min(100vw,calc(100svh * 1.77778)) auto; background-position:center,center,center 6svh; background-repeat:no-repeat; background-attachment:fixed; }
+  body::before { position:absolute; background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art); background-size:100% 100%,100% 100%,auto 87.5svh; background-position:center,center,center 6svh; background-repeat:no-repeat; background-attachment:scroll; }
   body::after { position: fixed; }
   body.tv::before { display:none; }
   .workspace { min-width: 0; }
@@ -879,18 +879,20 @@ body.athlete-login-backdrop::before {
 @media (max-width: 700px) {
   body[data-page="program"]::before {
     background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art);
-    background-size:100% 100%,100% 100%,min(100vw,calc(100svh * 1.77778)) auto;
+    background-size:100% 100%,100% 100%,auto 87.5svh;
     background-position:center,center,center 6svh;
     background-repeat:no-repeat;
+    background-attachment:scroll;
   }
   body.athlete-login-backdrop::before {
     background-image:
       linear-gradient(180deg,#10131910 0%,#10131940 100%),
       radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),
       var(--stadium-art);
-      background-size: 100% 100%,100% 100%,min(100vw,calc(100svh * 1.77778)) auto;
+      background-size: 100% 100%,100% 100%,auto 87.5svh;
       background-position: center,center,center 6svh;
-      background-attachment:fixed;
+      background-attachment:scroll;
+      position:absolute;
   }
 }
 
