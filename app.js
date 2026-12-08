@@ -739,7 +739,20 @@ function roster() {
   </div><div id="roster-next" class="next-session" hidden></div>
     <section class="assigned-workouts"><div class="eyebrow">ATHLETE TRAINING</div><h3>Assigned workouts</h3><div id="roster-assigned-plans" role="status">Choose an athlete to load saved workouts.</div></section>
     <section class="coach-athlete-drafts"><div class="eyebrow">ATHLETE-BUILT DRAFTS · COACH VIEW</div><p class="field-help">Personal drafts stay separate from assigned training. Review them here before choosing whether to use anything.</p><div id="coach-athlete-drafts">Choose an athlete to load personal drafts.</div></section>
-    <section class="homework-assignment coach-homework-review"><div class="eyebrow">SESSION CLOSEOUTS & HOMEWORK</div><div id="roster-homework-assignment">Choose an athlete to review recent session closeouts.</div></section>
+    <section class="homework-assignment coach-homework-review"><div class="eyebrow">HOMEWORK</div><div id="roster-homework-assignment">Choose an athlete to review assigned homework and session closeouts.</div>
+      <details class="profile-disclosure" id="coach-homework-disclosure"><summary>Assign homework independently</summary>
+        <form id="coach-homework-form" hidden>
+          <label>Movement<select name="movement" required><option value="">Choose one movement</option>${workoutPicker.map(ex=>`<option value="${escape(ex.name)}">${escape(ex.name)}</option>`).join('')}</select></label>
+          <div class="homework-tier-grid">
+            <fieldset class="homework-tier"><legend>Have fun</legend><label>Sets<input name="fun_sets" type="number" min="1" max="5" value="1" required></label><label>Reps or time<input name="fun_reps" maxlength="40" value="5 quality reps" required></label></fieldset>
+            <fieldset class="homework-tier"><legend>Get better</legend><label>Sets<input name="better_sets" type="number" min="1" max="5" value="2" required></label><label>Reps or time<input name="better_reps" maxlength="40" value="6 quality reps" required></label></fieldset>
+            <fieldset class="homework-tier"><legend>Be gritty</legend><label>Sets<input name="gritty_sets" type="number" min="1" max="5" value="3" required></label><label>Reps or time<input name="gritty_reps" maxlength="40" value="8 quality reps" required></label></fieldset>
+          </div>
+          <label>Due date<input name="due_on" type="date" value="${today(7)}" required></label>
+          <button type="submit">Assign homework</button><p id="coach-homework-status" class="field-help" role="status"></p>
+        </form>
+      </details>
+    </section>
     <details class="profile-disclosure"><summary>Edit profile and development focus</summary><form id="profile-form"><input type="hidden" name="id" value="${escape(current?.id||'')}">
       <div class="program-fields"><label>Display name<input maxlength="100" name="name" required value="${escape(current?.display_name||'')}"></label>
       <label>Sport<input maxlength="100" name="sport" value="${escape(current?.sport||'')}"></label>
@@ -1607,14 +1620,32 @@ async function loadSessionHomework(id,target,allowSubmit=false) {
   if(!id){target.textContent='Choose an athlete to see session homework.';return;}
   target.textContent='Loading session homework…';
   try {
-    const rows=await get(db.from('grit_session_reflections').select('id,session_date,workout_title,homework_movement,homework_levels,homework_due_on,homework_choice,homework_agreed,self_effort,self_resilience,self_willingness,coach_feedback,homework_photo_path,created_at')
-      .eq('athlete_id',id).not('homework_movement','is',null).order('created_at',{ascending:false}).limit(3));
+    const [rows,assigned]=await Promise.all([
+      get(db.from('grit_session_reflections').select('id,session_date,workout_title,homework_movement,homework_levels,homework_due_on,homework_choice,homework_agreed,self_effort,self_resilience,self_willingness,coach_feedback,homework_photo_path,created_at')
+        .eq('athlete_id',id).not('homework_movement','is',null).order('created_at',{ascending:false}).limit(3)),
+      get(db.from('grit_homework_assignments').select('id,due_on,options,selected_option,assigned_at,athlete_ideas')
+        .eq('athlete_id',id).order('assigned_at',{ascending:false}).limit(3))
+    ]);
     if(!target.isConnected||target.dataset.athlete!==id)return;
-    target.innerHTML=rows.length?(await Promise.all(rows.map(async row=>{
+    const entries=[
+      ...assigned.map(row=>({kind:'assigned',at:row.assigned_at,row})),
+      ...rows.map(row=>({kind:'closeout',at:row.created_at,row}))
+    ].sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,5);
+    target.innerHTML=entries.length?(await Promise.all(entries.map(async entry=>{
+      const row=entry.row;
+      if(entry.kind==='assigned'){
+        const levels=Array.isArray(row.options)?row.options:[];
+        const movement=levels[0]?.movement||'Homework movement';
+        return `<article class="session-homework-assignment"><div class="eyebrow">COACH-ASSIGNED HOMEWORK · DUE ${escape(fmt(row.due_on))}</div>
+          <h3>${escape(movement)}</h3><p>One movement · choose the level that fits your week.</p>
+          <div class="homework-tier-display">${levels.map((level,index)=>`<div class="${Number(row.selected_option)===index+1?'is-chosen':''}"><strong>${escape(level.label||`Level ${index+1}`)}</strong><span>${escape(level.sets)} sets · ${escape(level.reps)}</span></div>`).join('')}</div>
+          ${row.athlete_ideas?`<div class="homework-choice-note"><strong>Your ideas</strong>${compactNoteMarkup(row.athlete_ideas,'Read ideas')}</div>`:''}
+        </article>`;
+      }
       const levels=Array.isArray(row.homework_levels)?row.homework_levels:[];
       let photo='';
       if(row.homework_photo_path){try{photo=(await get(db.storage.from('grit-session-photos').createSignedUrl(row.homework_photo_path,28800))).signedUrl||'';}catch{}}
-      return `<article class="session-homework-assignment"><div class="eyebrow">ONE MOVEMENT · DUE ${escape(fmt(row.homework_due_on))}</div>
+      return `<article class="session-homework-assignment"><div class="eyebrow">SESSION HOMEWORK · DUE ${escape(fmt(row.homework_due_on))}</div>
         <h3>${escape(row.homework_movement)}</h3><p>${escape(row.workout_title)} · session ${escape(fmt(row.session_date))}</p>
         ${row.homework_choice?`<p class="homework-choice-note">Athlete chose: <strong>${escape(row.homework_choice)}</strong>${row.homework_agreed?' · Agreed':''}</p>`:''}
         <div class="homework-tier-display">${levels.map(level=>`<div class="${level.label===row.homework_choice?'is-chosen':''}"><strong>${escape(level.label)}</strong><span>${escape(level.sets)} sets · ${escape(level.reps)}</span></div>`).join('')}</div>
@@ -1622,7 +1653,7 @@ async function loadSessionHomework(id,target,allowSubmit=false) {
         ${(row.self_effort||row.self_resilience||row.self_willingness)?`<p class="homework-choice-note">Session self-check · Effort ${escape(row.self_effort||'—')} · Resilience ${escape(row.self_resilience||'—')} · Willingness ${escape(row.self_willingness||'—')}</p>`:''}
         ${row.coach_feedback?`<div class="homework-choice-note"><strong>Coach note</strong>${compactNoteMarkup(row.coach_feedback,'Read feedback')}</div>`:''}
       </article>`;
-    }))).join(''):'<p>No session homework assigned yet. Your coach will add one at the end of a GRIT session.</p>';
+    }))).join(''):'<p>No homework assigned yet. A coach can add it independently from the athlete profile.</p>';
   } catch(error){if(target.isConnected&&target.dataset.athlete===id)target.textContent='Session homework could not be loaded. '+explain(error);}
 }
 function showHomework(id, target) {
@@ -2156,6 +2187,24 @@ function bindRoster() {
     await reloadProfiles();
     if (coach === user?.id && form.isConnected) { render(); announce('Athlete profile saved.'); }
   });
+  formAction('coach-homework-form',async(data,form)=>{
+    const athleteId=form.dataset.athlete;
+    if(!athleteId||!coached().some(item=>item.id===athleteId))throw new Error('Choose an athlete before assigning homework.');
+    const movement=String(data.movement||'').trim();
+    if(!movement||!workoutPicker.some(item=>item.name===movement))throw new Error('Choose one movement from the exercise library.');
+    if(!data.due_on)throw new Error('Choose a homework due date.');
+    const levels=[
+      {label:'Have fun',sets:Number(data.fun_sets),reps:String(data.fun_reps||'').trim()},
+      {label:'Get better',sets:Number(data.better_sets),reps:String(data.better_reps||'').trim()},
+      {label:'Be gritty',sets:Number(data.gritty_sets),reps:String(data.gritty_reps||'').trim()},
+    ];
+    if(levels.some(level=>!Number.isInteger(level.sets)||level.sets<1||level.sets>5||!level.reps||level.reps.length>40))throw new Error('Enter valid sets and reps or time for all three homework levels.');
+    await get(db.from('grit_homework_assignments').insert({athlete_id:athleteId,due_on:data.due_on,
+      options:levels.map(level=>({...level,movement}))}).select('id').single());
+    form.elements.movement.value='';
+    const status=$('coach-homework-status');if(status)status.textContent='Assigned. It now appears in the athlete’s Homework section without requiring session closeout.';
+    await loadSessionHomework(athleteId,$('roster-homework-assignment'),false);
+  },message=>{const status=$('coach-homework-status');if(status)status.textContent=message;});
   const editRosterProfile = id => {
     const item = coached().find(a=>a.id===id);
     selected = item?.id || '';
@@ -2176,6 +2225,9 @@ function bindRoster() {
     $('roster-open-session').hidden = !item;
     $('roster-open-profile').hidden = !item;
     $('roster-create-workout').hidden = !item;
+    const homeworkForm=$('coach-homework-form');
+    if(homeworkForm){homeworkForm.dataset.athlete=item?.id||'';homeworkForm.hidden=!item;homeworkForm.reset();if(homeworkForm.elements.due_on)homeworkForm.elements.due_on.value=today(7);}
+    const homeworkStatus=$('coach-homework-status');if(homeworkStatus)homeworkStatus.textContent='';
     void loadSessionHomework(item?.id || '',$('roster-homework-assignment'),false);
     void loadCoachAthleteDrafts($('coach-athlete-drafts'),item?.id||'');
     void showPrivateNotes(item?.id || '');
@@ -4061,7 +4113,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=60').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=61').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
