@@ -18,6 +18,8 @@
   --stadium-art: url("./images/grit-iphone-approved.jpg");
   --stadium-art-desktop: url("./images/grit-iphone-approved.jpg");
   --stadium-art-mobile: url("./images/grit-iphone-approved.jpg");
+  --grit-placeholder-art: url("./images/grit-placeholder-square.jpg");
+  --grit-wide-art: url("./images/grit-session-banner-wide.jpg");
   --panel: #171a20ed;
   --field: #12151ae8;
   --line: #f5e5d328;
@@ -948,6 +950,12 @@ body.athlete-login-backdrop::before {
 }
 
 @media (min-width: 701px) {
+  .session-opening,.session-wrapup {
+    background-image:linear-gradient(110deg,#171a20f7 0%,#11141aea 48%,#11141ad4 100%),var(--grit-wide-art);
+    background-size:100% 100%,cover;
+    background-position:center,center;
+    background-repeat:no-repeat;
+  }
   body::before {
     background-image:var(--stadium-art-desktop),linear-gradient(112deg,#9f4528 0%,#29354a 38%,#101a2b 72%,#080f1b 100%);
     background-size:auto 100vh,100% 100%;
@@ -1361,6 +1369,12 @@ body[data-page="roster"] .athlete-switcher {
   body[data-page="program"] #workout-review>.row { padding:0 0 8px; }
 }
 body[data-page="roster"] .masthead nav a { border-radius:9px; }
+
+.athlete-photo-wrap span,.athlete-home-profile-photo span,.athlete-profile-large-photo span,.athlete-self-photo span,.program-athlete-photo span,.tv-photo-wrap span {
+  color:transparent; font-size:0; letter-spacing:0;
+  background-image:linear-gradient(180deg,#07111b18,#07111b42),var(--grit-placeholder-art);
+  background-size:cover; background-position:center; background-repeat:no-repeat;
+}
 
 .family-install-card { margin:16px 0; border-left:3px solid var(--orange); background:linear-gradient(115deg,#211c1bdc,#11151be8); }
 .family-install-card h2 { margin:5px 0 8px; font:800 clamp(1.55rem,3vw,2rem)/1.05 var(--athletic); }
