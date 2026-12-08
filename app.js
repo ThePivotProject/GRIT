@@ -81,6 +81,15 @@ const athleteGoalPrompts = [
   ['speed','I want to get faster'],['strength','I want to get stronger'],['quickness','I want to be quicker'],
   ['hitting','I want to hit harder'],['throw-speed','I want to throw faster'],['throw-consistency','I want to throw more consistently'],
 ];
+const birthdayAthleteId = 'ff744571-cd17-4a52-8ee4-c20a18578769';
+function birthdayBanner(profile) {
+  if (profile?.id !== birthdayAthleteId) return '';
+  return `<section class="birthday-banner" aria-label="Birthday celebration for Dawsyn">
+    <div class="birthday-confetti" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span><span>✧</span></div>
+    <div class="birthday-balloons" aria-hidden="true"><span>🎈</span><span>🎈</span><span>🎈</span></div>
+    <div class="birthday-message"><span class="eyebrow">TODAY WE CELEBRATE YOU</span><h2>Happy Birthday, D!</h2><p>Wishing you a day full of joy, big smiles, and great things ahead.</p></div>
+  </section>`;
+}
 const route = () => {
   const name = location.hash.slice(1).split('/')[0];
   if (!Object.hasOwn(names,name)) return 'home';
@@ -246,7 +255,7 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
   const selfBuildLink = routeFor('training');
   const selector = previewMode && isCoach() && includeSelector ? `<label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>
     `<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>` : '';
-  return `<section class="athlete-home-hero">
+  return `${birthdayBanner(profile)}<section class="athlete-home-hero">
     ${previewMode ? `<div class="eyebrow">${isCoach()?'ATHLETE VIEW PREVIEW · COACH TOOLS HIDDEN':'ATHLETE HOME PREVIEW · SAMPLE VIEW'}</div>` : '<div class="eyebrow">YOUR GRIT HOME</div>'}
     ${selector}<h1>${profile?.display_name ? `Today’s the day, <em>${escape(profile.display_name)}.</em>` : 'Today’s the day.'}</h1>
     <blockquote>“To give anything less than your best is to sacrifice the gift.”<cite>Steve Prefontaine</cite></blockquote>
@@ -463,6 +472,7 @@ function athleteProfile(readOnlyPreview=false) {
   const profilePicker=isFamily()&&profiles.length>1?`<label class="profile-athlete-picker">Athlete<select id="profile-athlete-select">${profiles.map(item=>`<option value="${escape(item.id)}" ${item.id===profile.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>`:'';
   const bestCards=PERSONAL_BESTS.map(([key,label,unit])=>`<label class="personal-best-card"><span>${label}</span><span class="personal-best-entry"><input name="value_${key}" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="${label} value" ${editable?'':'disabled'}><b>${unit}</b></span><span class="personal-best-date-label">Date achieved</span><input name="date_${key}" type="date" aria-label="${label} date achieved" ${editable?'':'disabled'}></label>`).join('');
   return `<section class="athlete-profile-page">
+    ${birthdayBanner(profile)}
     <header class="athlete-profile-hero athlete-profile-view-hero">
       <div class="athlete-profile-large-photo"><img id="athlete-profile-photo" alt="${escape(profile.display_name)}" hidden><span id="athlete-profile-photo-placeholder">GRIT</span></div>
       <div class="athlete-profile-identity"><div class="eyebrow">ATHLETE PROFILE</div>${profilePicker}<h1>${escape(profile.display_name)}</h1>
@@ -1464,6 +1474,7 @@ function lab() {
 function portal() {
   const accessRoute = /^#portal\/(?:access|athlete)\/[a-f0-9]{64}$/.test(location.hash);
   return heading(isAthlete() ? 'Your GRIT progress' : 'Family portal', isAthlete() ? 'Your training, measurements and shared progress notes.' : 'View training and progress for profiles linked to your account.') + `
+    ${birthdayBanner(profiles.find(profile=>profile.id===birthdayAthleteId))}
     ${familyHomeScreenPrompt()}
     ${familyNotificationsMarkup()}
     <section class="panel">${profiles.length ? `<label>Athlete<select id="portal-athlete">${athletes(profiles)}</select></label>` :
