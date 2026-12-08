@@ -323,6 +323,22 @@ function potentialView(previewMode=false) {
       ['Step-and-throw to a close target','3 × 5 easy throws','At a comfortable distance, repeat a smooth step toward the target and finish balanced.','Glutes, trunk, shoulder stabilizers'],
       ['Band row with steady finish','3 × 8','Pull a light band toward the ribs and pause without shrugging.','Upper back, rear shoulder, arms'] ]}
   ];
+  const activeAthlete=profiles.find(item=>item.id===selected)||coached().find(item=>item.id===selected);
+  const athleteSport=/baseball/i.test(activeAthlete?.sport||'')?'baseball':'softball';
+  const anatomyMovementByGoal={speed:['speed','acceleration'],strength:[athleteSport,'fielding'],quickness:['speed','cutting'],hitting:[athleteSport,'hitting'],'throw-speed':[athleteSport,'pitching'],'throw-consistency':[athleteSport,'pitching']};
+  const relatedMuscleId=text=>{
+    const value=String(text||'').toLowerCase();
+    if(/hamstring/.test(value))return 'hamstrings'; if(/glute|hip/.test(value))return 'glutes';
+    if(/quadricep|quad/.test(value))return 'quads'; if(/calf|calves|ankle/.test(value))return 'calves';
+    if(/rotator cuff/.test(value))return 'cuff'; if(/shoulder|triceps/.test(value))return 'delts';
+    if(/chest|pectoral/.test(value))return 'chest'; if(/forearm|grip/.test(value))return 'forearms';
+    if(/upper back|lat/.test(value))return 'lats'; if(/oblique|trunk|core/.test(value))return 'core';
+    return 'glutes';
+  };
+  const relatedAnatomyHref=(goal,move)=>{
+    const [sport,movement]=anatomyMovementByGoal[goal.id]||[athleteSport,'fielding'];
+    return `${previewMode?'#athlete-preview/anatomy':'#anatomy'}/${sport}/${movement}/${relatedMuscleId(move[3])}`;
+  };
   return `<section class="potential-page">
     <header class="potential-hero"><div class="eyebrow">YOUR NEXT STEP</div><h1>What do you want to <em>become?</em></h1>
       <p>Choose a direction that matters to you. Explore a few ways to start, then work with your GRIT coach to make a plan for your sport, your season, and your body. These are options to discuss with your coach, not a list to complete all at once.</p>
@@ -330,7 +346,7 @@ function potentialView(previewMode=false) {
     </header>
     <div class="potential-goals">${goals.map((goal,index)=>`<details class="potential-goal" id="goal-${goal.id}" ${goal.id===(requestedGoal||'speed')?'open':''}>
       <summary><span class="potential-index">0${index+1}</span><span><span class="eyebrow">${goal.tag}</span><strong>${goal.title}</strong></span><span class="potential-toggle" aria-hidden="true">+</span></summary>
-      <div class="potential-goal-body"><p>${goal.intro}</p><div class="potential-movements">${goal.moves.map(move=>`<article class="potential-movement"><div class="eyebrow">${move[0]}</div><h3>${move[1]}</h3><p>${move[2]}</p><p class="potential-muscles"><strong>Focus:</strong> ${move[3]}</p><a href="${previewMode?'#athlete-preview/anatomy':'#anatomy'}">Explore related anatomy →</a></article>`).join('')}</div>
+      <div class="potential-goal-body"><p>${goal.intro}</p><div class="potential-movements">${goal.moves.map(move=>`<article class="potential-movement"><div class="eyebrow">${move[0]}</div><h3>${move[1]}</h3><p>${move[2]}</p><p class="potential-muscles"><strong>Focus:</strong> ${move[3]}</p><a href="${relatedAnatomyHref(goal,move)}">Explore ${escape(move[3].split(',')[0])} in ${escape(goal.title.toLowerCase())} →</a></article>`).join('')}</div>
       </div></details>`).join('')}</div>
     <section class="potential-coach-callout"><div class="eyebrow">MAKE IT YOUR PLAN</div><h2>Two focused weeks can build momentum.</h2>
       <p>Consistent, intentional practice can help you find a rhythm and notice early progress. Every athlete develops at a different pace, so choose the right starting point and progression with your coach.</p>
@@ -354,8 +370,8 @@ function guestHome() {
     <section class="performance-hero grit-guest-hero"><div class="eyebrow">A PIVOT PROJECT</div>
       <h1 class="hero-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span></h1>
       <p class="guest-definition"><strong>Goal-based Rapid Individualized Training.</strong> A coach-led framework for athletes to develop through purposeful training and consistent action.</p>
-      <div class="actions"><button type="button" data-guest-scroll="grit-formats">Explore the GRIT formats</button><button class="secondary" type="button" data-guest-scroll="is-grit-for-me">Is GRIT a fit?</button></div>
-      <p class="guest-access-note">Already training with GRIT? Open the private athlete or family link from your coach. Coach sign-in is reserved for GRIT staff.</p>
+      <div class="actions"><button type="button" data-guest-scroll="grit-formats">Explore the GRIT formats</button><button class="secondary" type="button" data-guest-scroll="is-grit-for-me">Is GRIT a fit?</button><a class="button athlete-guest-login" href="#portal">Athlete &amp; family sign in</a></div>
+      <p class="guest-access-note">Athletes and families: use your coach’s private access link to set up or enter your PIN. Coach sign-in is for GRIT staff.</p>
     </section>
     <section class="grit-guest-section panel" id="what-is-grit"><div class="eyebrow">WHAT IS THE GRIT?</div><h2>A training framework with a mindset core.</h2>
       <p>The program has a physical exterior, but the heart of GRIT is mindset. It gives athletes a framework to build discipline, develop resilience and elasticity, and pursue their highest potential in sport and in the way they show up for family and community.</p>
@@ -958,30 +974,30 @@ function coreGauntletMarkup() {
     ['Hollow body hold · 15 seconds','Brace gently and hold only the lever length you can control.'],
     ['Candlesticks · 5 controlled reps','Roll up and lower slowly only through a pain-free, coach-approved range.'],
   ];
-  return `<section class="panel core-gauntlet"><div class="eyebrow">COACH-LED READINESS CHECK</div><h2>The Core Gauntlet</h2>
-    <p>Six controlled movements in sequence, with no planned break between movements. The coach chooses a suitable dose and variation, and observes breathing, trunk control and comfort throughout.</p>
+  return `<details class="panel core-gauntlet"><summary><span><span class="eyebrow">COACH-LED READINESS CHECK</span><strong>The Core Gauntlet</strong></span><span class="disclosure-hint">Open / close</span></summary>
+    <div class="core-gauntlet-content"><p>Six controlled movements in sequence, with no planned break between movements. The coach chooses a suitable dose and variation, and observes breathing, trunk control and comfort throughout.</p>
     <ol>${movements.map(([name,cue])=>`<li><strong>${escape(name)}</strong><span>${escape(cue)}</span></li>`).join('')}</ol>
-    <p class="field-help">Use this as one coaching checkpoint before progressing toward heavier or more complex training. It is not a medical test and cannot assess growth plates or certify readiness on its own. Progression still depends on individual development, sound movement, supervision and recovery.</p></section>`;
+    <p class="field-help">Use this as one coaching checkpoint before progressing toward heavier or more complex training. It is not a medical test and cannot assess growth plates or certify readiness on its own. Progression still depends on individual development, sound movement, supervision and recovery.</p></div></details>`;
 }
 function trainingRequestPanel(readOnlyPreview=false) {
   const canRequest=Boolean(user&&!isCoach()&&profiles.length);
   const athleteField=canRequest&&profiles.length>1
     ? `<label>Athlete<select name="athlete_id" required>${profiles.map((item,index)=>`<option value="${escape(item.id)}" ${index===0?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>`
     : canRequest ? `<input type="hidden" name="athlete_id" value="${escape(profiles[0].id)}">` : '';
-  return `<section class="panel program-request-panel"><div class="eyebrow">COACH-LED TRAINING</div><h2>Request a workout or program</h2>
-    <p>Send a request to your GRIT coach. Your coach will build and assign training that fits your season, goals and current workload.</p>
-    ${canRequest?`<form id="training-request-form" class="program-fields">
+  return `<details class="panel program-request-panel training-request-disclosure"><summary><span><span class="eyebrow">COACH-LED TRAINING</span><strong>Request a workout or program</strong></span><span class="disclosure-hint">Open request</span></summary>
+    <div class="training-request-content"><p>Send a request to your GRIT coach. Your coach will build and assign training that fits your season, goals and current workload.</p>
+    ${canRequest?`<details class="training-request-compose"><summary>Send a new request</summary><form id="training-request-form" class="program-fields">
       ${athleteField}
       <label>What would you like to request?<select name="request_type" required>${Object.entries(programRequestTypes).map(([key,label])=>`<option value="${key}">${escape(label)}</option>`).join('')}</select></label>
       <label>What should your coach know?<textarea name="request_notes" maxlength="1000" placeholder="Share your goal, sport or timing. Avoid detailed medical information; tell your coach directly about pain or an injury."></textarea></label>
       <button type="submit">Send request to my coach</button><p id="training-request-status" class="field-help" role="status">Your coach will review this request.</p>
-    </form><div id="training-request-history" class="training-request-history" aria-live="polite"></div>`
-    : readOnlyPreview ? `<div class="program-fields preview-disabled-fields" aria-label="Training request form preview">
+    </form></details><details class="training-request-history-disclosure"><summary>Previous requests</summary><div id="training-request-history" class="training-request-history" aria-live="polite"></div></details>`
+    : readOnlyPreview ? `<details class="training-request-compose"><summary>Send a new request</summary><div class="program-fields preview-disabled-fields" aria-label="Training request form preview">
       <label>What would you like to request?<select disabled>${Object.entries(programRequestTypes).map(([key,label],index)=>`<option value="${key}" ${index===0?'selected':''}>${escape(label)}</option>`).join('')}</select></label>
       <label>What should your coach know?<textarea disabled placeholder="Share your goal, sport or timing."></textarea></label>
-      <button type="button" disabled>Send request to my coach</button><p class="field-help">Athletes and families can submit this request after they sign in.</p></div>`
+      <button type="button" disabled>Send request to my coach</button><p class="field-help">Athletes and families can submit this request after they sign in.</p></div></details>`
     : `<div class="request-signin-note">${user?'Your athlete profile is not linked yet. Ask your coach to set up access.':'Sign in with your athlete or family link to send a request.'}</div>`}
-  </section>`;
+    </div></details>`;
 }
 function athleteTraining(readOnlyPreview=false) {
   const goalHref = goal => `${readOnlyPreview?'#athlete-preview/potential/':'#potential/'}${goal}`;
@@ -996,7 +1012,8 @@ function athleteTraining(readOnlyPreview=false) {
     </section>
     <section class="feature-heading athlete-training-heading"><div class="eyebrow">YOUR TRAINING</div>
     ${heading('Request training','Your coach creates and assigns every workout and program.')}</section>
-    ${coreGauntletMarkup()}${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
+    ${trainingRequestPanel(readOnlyPreview)}
+    ${coreGauntletMarkup()}${trainingProgramCards()}`;
 }
 async function loadCoachAthleteDrafts(target, athleteId) {
   if (!target || !athleteId || !isCoach() || !coached().some(item=>item.id===athleteId)) return;
@@ -3562,12 +3579,25 @@ function bindAnatomy(readOnlyPreview=false) {
     const firstFront = item.roles.find(([id]) => Object.hasOwn(athleteRegions.front,id));
     pick(Object.hasOwn(muscles,preferred) ? preferred : (firstFront || item.roles[0])[0]);
   };
-  const showSport = preferred => {
+  const showSport = (preferredMovement='',preferredMuscle='') => {
     movement.innerHTML = Object.entries(list()).map(([id, item]) => `<option value="${id}">${escape(item.title)}</option>`).join('');
-    showMovement(preferred);
+    movement.value=Object.hasOwn(list(),preferredMovement)?preferredMovement:Object.keys(list())[0];
+    showMovement(preferredMuscle);
   };
   const routeParts=location.hash.slice(1).split('/');
-  showSport(readOnlyPreview?(routeParts[2]||''):(routeParts[1]||''));
+  const offset=readOnlyPreview?2:1;
+  const first=routeParts[offset]||'';
+  if(Object.hasOwn(sportAnatomy,first)) {
+    $('anatomy-sport').value=first;
+    showSport(routeParts[offset+1]||'',routeParts[offset+2]||'');
+    if(routeParts[offset+2]&&Object.hasOwn(muscles,routeParts[offset+2])) requestAnimationFrame(()=> $('muscle-info')?.scrollIntoView({block:'start',behavior:'smooth'}));
+  } else {
+    const legacyMuscle=Object.hasOwn(muscles,first)?first:'';
+    const legacyMovement=Object.hasOwn(sportAnatomy[$('anatomy-sport').value].movements,first)?first:'';
+    const targetMuscle=legacyMuscle||routeParts[offset+1]||'';
+    showSport(legacyMovement,targetMuscle);
+    if(targetMuscle&&Object.hasOwn(muscles,targetMuscle)) requestAnimationFrame(()=> $('muscle-info')?.scrollIntoView({block:'start',behavior:'smooth'}));
+  }
   listen('anatomy-stance','click', () => { if (getStance()) { viewpoint = 'stance'; paintMap(); } });
   listen('anatomy-front','click', () => { viewpoint = 'front'; paintMap(); });
   listen('anatomy-back','click', () => { viewpoint = 'back'; paintMap(); });
