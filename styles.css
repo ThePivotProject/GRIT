@@ -1365,6 +1365,7 @@ body[data-page="roster"] .masthead nav a { border-radius:9px; }
 .compact-profile-notes { margin-top:8px; padding:8px 10px; border:1px solid #ffffff20; background:#ffffff06; }
 .compact-profile-notes > summary { color:var(--orange); }
 .compact-profile-notes > p { margin:8px 0; white-space:pre-wrap; }
+.progress-note-title { display:block; margin-top:3px; color:#e3c7b5; font-size:.9rem; font-weight:700; }
 
 /* iPhone layout: keep copy and controls inside the viewport and make workouts scan top to bottom. */
 @media (max-width:700px) {

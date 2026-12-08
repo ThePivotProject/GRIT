@@ -642,12 +642,16 @@ function roster() {
       <label>Strengths<textarea maxlength="1000" name="strengths">${escape(current?.strengths||'')}</textarea></label>
       <label>Development focus<textarea maxlength="1000" name="development_focus">${escape(current?.development_focus||'')}</textarea></label></div>
       <div class="actions"><button>Save changes</button><button type="button" class="secondary" id="profile-dictate">Dictate goals</button></div></form></details>
-    <details class="profile-disclosure"><summary>Progress documents and coaching notes</summary><form id="progress-link-form" hidden>
-      <h3>GRIT Progress Notes</h3><label>Google document link<input name="document" type="url" required></label>
-      <label class="visibility-check"><input name="visible" type="checkbox"> Show link to linked athletes and families</label>
-      <div id="coach-progress-link"></div><button type="submit" class="secondary">Save link settings</button>
-    </form><section id="coach-progress-notes" hidden><h3>Private GRIT notes</h3><div id="coach-progress-note-list"></div></section>
-    <section id="coach-imported-progress-notes" hidden><h3>Imported dated GRIT notes</h3><div id="coach-imported-progress-list"></div></section></details>
+    <details class="profile-disclosure"><summary>Progress notes and coaching notes</summary>
+      <section class="coach-paste-progress"><h3>Paste notes from Google Docs</h3><p class="field-help">Paste the note text here to keep it inside GRIT. The original text is saved as a dated entry on the athlete’s profile and shared with linked families.</p>
+        <form id="coach-google-notes-form" hidden><label>Note date<input type="date" name="note_date" value="${today()}" required></label>
+          <label>Heading<input name="title" maxlength="200" value="GRIT Progress Notes" required></label>
+          <label>Paste note text<textarea name="body" maxlength="16000" rows="7" placeholder="Paste the progress note text from Google Docs" required></textarea></label>
+          <button type="submit">Save notes to athlete profile</button><p id="coach-google-notes-status" class="field-help" role="status"></p>
+        </form>
+      </section>
+      <section id="coach-progress-notes" hidden><h3>Private coach notes</h3><div id="coach-progress-note-list"></div></section>
+      <section id="coach-imported-progress-notes" hidden><h3>Notes on athlete profile</h3><div id="coach-imported-progress-list"></div></section></details>
     <details class="profile-disclosure coach-family-details"><summary>Family access, notes, and invoices</summary><section id="coach-family-records" hidden>
       <h3>Family PIN access</h3>
       <p>Create a private link for this athlete. Share it directly so the family can set their four-digit PIN.</p>
@@ -895,11 +899,12 @@ function program() {
   <details class="training-generator-disclosure" id="generator-disclosure"><summary><strong>Generate today’s workout or a 2–8 week program</strong><span>Open builder</span></summary>
   <section class="panel build-panel"><div class="build-panel-heading"><div><div class="eyebrow">WORKOUT + PROGRAM BUILDER</div><h2>Build the next block</h2></div><span class="build-step">01 / BUILD</span></div>
   ${isCoach() ? `<form id="voice-note-form" class="brief-panel" hidden>
-    <h3>Private progress note</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
+    <h3>Add a GRIT progress note</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
     <label>Note<textarea name="note" required maxlength="4000"></textarea></label>
     <button type="button" class="secondary" id="dictate-coach-note">Dictate note</button>
-    <div class="actions"><button name="visibility" value="private">Save private note</button>
-    <button name="visibility" value="family" class="secondary">Publish to family</button><button class="secondary" id="cancel-voice-note" type="button">Cancel</button></div>
+    <div class="actions"><button name="visibility" value="private">Save private coach note</button>
+    <button name="visibility" value="athlete_progress" class="secondary">Save to athlete notes</button>
+    <button name="visibility" value="family" class="secondary">Publish family update</button><button class="secondary" id="cancel-voice-note" type="button">Cancel</button></div>
   </form><form id="voice-invoice-form" class="brief-panel" hidden>
     <h3>Review invoice draft</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
     ${invoiceFields()}<button>Save invoice draft</button></form>` : ''}
@@ -1187,9 +1192,9 @@ function portal() {
     ${!user||accessRoute?'<div id="family-pin-access"></div>':''}</section>
 
     <section id="portal-next" class="panel next-session" hidden></section>
-    ${isAthlete() ? '<section class="panel athlete-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2><div id="portal-athlete-progress-notes">Loading your notes…</div></section>' : ''}
+    <section class="panel athlete-progress-notes"><div class="eyebrow">GRIT NOTES</div><h2>Progress notes from your coach</h2><div id="portal-athlete-progress-notes">Loading your notes…</div></section>
     <section id="portal-homework" class="panel homework-card" hidden></section>
-    <div class="grid"><section class="panel"><h2>Assigned training</h2><div id="portal-progress-link"></div><div id="portal-plans"></div></section>
+    <div class="grid"><section class="panel"><h2>Assigned training</h2><div id="portal-plans"></div></section>
     <section class="panel"><h2>Performance measurements</h2><div id="portal-metrics"></div></section>
     <section class="panel"><h2>GRIT progress</h2><div id="portal-scores"></div></section>
     <section class="panel"><h2>Shared progress notes</h2><div id="portal-family-notes"></div></section>
@@ -1399,9 +1404,8 @@ async function showAthlete(id, mode) {
   const side = $(mode + (mode === 'session' ? '-logs' : '-metrics'));
   const progress = $('portal-scores');
   if (!target || !side) return;
-  void showProgressLink(id,$(mode + '-progress-link'));
   void showNextSession(id,$(mode + '-next'));
-  if (mode === 'portal' && isAthlete()) void showImportedProgressNotes(id,$('portal-athlete-progress-notes'));
+  if (mode === 'portal') void showImportedProgressNotes(id,$('portal-athlete-progress-notes'));
   if (mode === 'portal') {
     const homework = $('portal-homework');
     if (homework) homework.dataset.athlete = id;
@@ -1469,24 +1473,6 @@ function showHomework(id, target) {
   target.innerHTML = '<div class="eyebrow">SESSION HOMEWORK</div><div id="portal-homework-assignment"></div>';
   if (id) void loadSessionHomework(id,$('portal-homework-assignment')||target,isAthlete());
 }
-function progressAnchor(documentUrl) {
-  return /^https:\/\/docs[.]google[.]com\/document\/d\/[A-Za-z0-9_-]+\/edit$/.test(documentUrl)
-    ? `<a href="${escape(documentUrl)}" class="button secondary" rel="noopener noreferrer" target="_blank">Open GRIT Progress Notes ↗</a>`
-    : '';
-}
-async function readProgressLink(id) {
-  return get(db.from('grit_training_documents').select('document_url,visible_to_linked').eq('athlete_id',id).maybeSingle());
-}
-async function showProgressLink(id, target) {
-  if (!target) return;
-  target.replaceChildren();
-  target.dataset.athlete = id;
-  if (!id) return;
-  try {
-    const result = await readProgressLink(id);
-    if (target.isConnected && target.dataset.athlete === id && result) target.innerHTML = progressAnchor(result.document_url);
-  } catch { if (target.isConnected && target.dataset.athlete === id) target.textContent = 'Progress link unavailable.'; }
-}
 function bindShare() {
   listen('share-grit','click', async () => {
     try {
@@ -1507,11 +1493,11 @@ async function showImportedProgressNotes(id, target) {
   target.textContent = id ? 'Loading your dated GRIT notes…' : '';
   if (!id) return;
   try {
-    const notes = await get(db.from('grit_athlete_progress_notes').select('note_date,body')
+    const notes = await get(db.from('grit_athlete_progress_notes').select('note_date,body,source_title')
       .eq('athlete_id',id).order('note_date',{ascending:false}).order('created_at',{ascending:false}).limit(100));
     if (!target.isConnected || target.dataset.athlete !== id) return;
     if (!notes.length) { target.innerHTML = '<p>No dated progress notes yet.</p>'; return; }
-    const item = note => `<li><strong>${escape(note.note_date)}</strong>${compactNoteMarkup(note.body,'Read progress note')}</li>`;
+    const item = note => `<li><strong>${escape(fmt(note.note_date))}</strong><span class="progress-note-title">${escape(note.source_title||'Progress note')}</span>${compactNoteMarkup(note.body,'Read progress note')}</li>`;
     target.innerHTML = `<ul class="list progress-latest">${item(notes[0])}</ul>${notes.length > 1 ?
       `<details class="progress-history"><summary>See ${notes.length - 1} earlier ${notes.length === 2 ? 'entry' : 'entries'}</summary><ul class="list">${notes.slice(1).map(item).join('')}</ul></details>` : ''}`;
   } catch (error) {
@@ -2020,22 +2006,11 @@ function bindRoster() {
     const importedNotes = $('coach-imported-progress-notes');
     if (importedNotes) importedNotes.hidden = !item;
     void showImportedProgressNotes(item?.id || '',$('coach-imported-progress-list'));
+    const pastedNotesForm=$('coach-google-notes-form');
+    if(pastedNotesForm){pastedNotesForm.dataset.athlete=item?.id||'';pastedNotesForm.hidden=!item;pastedNotesForm.reset();pastedNotesForm.elements.note_date.value=today();$('coach-google-notes-status').textContent='';}
     loadRosterRecords(item?.id || '');
     void showRosterPlans(item?.id || '');
     void showNextSession(item?.id || '',$('roster-next'));
-    const progressForm = $('progress-link-form');
-    progressForm.dataset.athlete = item?.id || '';
-    progressForm.hidden = !item;
-    progressForm.reset();
-    $('coach-progress-link').replaceChildren();
-    if (item) readProgressLink(item.id).then(link => {
-      if (!progressForm.isConnected || progressForm.dataset.athlete !== item.id) return;
-      if (link) {
-        progressForm.elements.document.value = link.document_url;
-        progressForm.elements.visible.checked = link.visible_to_linked;
-        $('coach-progress-link').innerHTML = progressAnchor(link.document_url);
-      }
-    }).catch(error => { if (progressForm.isConnected) announce(explain(error)); });
   };
   listen('roster-athlete','change',event => editRosterProfile(event.target.value === '__new' ? '' : event.target.value));
   listen('roster-create-workout','click',event => {
@@ -2062,18 +2037,17 @@ function bindRoster() {
     profilePhotoPreviewUrl=URL.createObjectURL(file);
     image.src=profilePhotoPreviewUrl; image.hidden=false; $('athlete-photo-placeholder').hidden=true;
   });
-  formAction('progress-link-form', async (data, form) => {
-    const id = form.dataset.athlete;
-    const documentUrl = data.document.trim();
-    if (!progressAnchor(documentUrl)) throw new Error('Use a Google Docs editing link ending in /edit.');
-    await get(db.from('grit_training_documents').upsert({
-      athlete_id:id, document_url:documentUrl, visible_to_linked:data.visible === 'on',
-    }));
-    if (form.isConnected && form.dataset.athlete === id) {
-      $('coach-progress-link').innerHTML = progressAnchor(documentUrl);
-      announce('Progress link settings saved. Google Docs permissions still apply.');
-    }
-  });
+  formAction('coach-google-notes-form',async(data,form)=>{
+    const id=form.dataset.athlete;
+    if(!id||!coached().some(item=>item.id===id))throw new Error('Choose an athlete before saving notes.');
+    const body=String(data.body||''),title=String(data.title||'').trim(),noteDate=String(data.note_date||'').trim();
+    if(!body.trim()||!title||!noteDate)throw new Error('Add a note date, heading, and note text.');
+    await get(db.from('grit_athlete_progress_notes').insert({athlete_id:id,note_date:noteDate,body,
+      source_document_id:`coach-paste-${crypto.randomUUID()}`,source_title:title}));
+    if(form.isConnected&&form.dataset.athlete===id){form.reset();form.elements.note_date.value=today();form.elements.title.value='GRIT Progress Notes';
+      $('coach-google-notes-status').textContent='Saved to the athlete profile and linked family portal.';
+      void showImportedProgressNotes(id,$('coach-imported-progress-list'));}
+  },message=>{if($('coach-google-notes-status'))$('coach-google-notes-status').textContent=message;});
   listen('enroll-coach-pin','click', enrollCoachPin);
   listen('profile-dictate','click', event => dictateInto($('profile-form').elements.goals, event.currentTarget));
 }
@@ -2314,12 +2288,15 @@ function bindProgram() {
     const body = data.note.trim();
     if (!athlete || !body) throw new Error('Choose the athlete and enter a note.');
     const published = data.visibility === 'family';
-    await get(db.from(published ? 'grit_family_notes' : 'grit_coach_notes').insert({ athlete_id:athlete.id, body }));
+    if(data.visibility==='athlete_progress') await get(db.from('grit_athlete_progress_notes').insert({athlete_id:athlete.id,note_date:today(),body,
+      source_document_id:`dictated-${crypto.randomUUID()}`,source_title:'Dictated coach progress note'}));
+    else await get(db.from(published ? 'grit_family_notes' : 'grit_coach_notes').insert({ athlete_id:athlete.id, body }));
     if (form.isConnected) {
       form.reset();
       form.hidden = true;
       $('workout-brief').value = '';
-      announce(published ? 'Progress note published to the family portal.' : 'Private progress note saved to the athlete profile.');
+      announce(data.visibility==='athlete_progress' ? 'Progress note saved to the athlete profile and linked family portal.' :
+        published ? 'Progress note published to the family portal.' : 'Private coach note saved to the athlete profile.');
     }
   });
   formAction('voice-invoice-form', async (data,form) => {
@@ -3895,7 +3872,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=48').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=50').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
