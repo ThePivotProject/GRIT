@@ -1274,6 +1274,27 @@ body[data-page="roster"] .masthead nav a { border-radius:9px; }
 .family-install-steps { margin-top:14px; padding:13px 15px; border-top:1px solid var(--line); background:#080b11a8; }
 .family-install-steps ol { margin:0; padding-left:1.4rem; }
 .family-install-steps li { padding:5px 0; }
+.coach-notifications { border-left:3px solid var(--orange); background:linear-gradient(125deg,#201c1be8,#101722ed); }
+.coach-notifications > p { max-width:72ch; }
+.coach-notification-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:16px; }
+.coach-notification-form label:nth-of-type(3) { grid-column:1 / -1; }
+.coach-notification-form textarea { min-height:82px; }
+.coach-notification-form button,.coach-notification-form [role="status"] { align-self:center; }
+.coach-notifications .field-help { margin:0; }
+.family-notifications { margin:16px 0; border-left:3px solid var(--orange); background:linear-gradient(125deg,#201c1be8,#101722ed); }
+.family-notifications h2 { margin:5px 0 8px; }
+.family-notifications > p { max-width:65ch; }
+.family-notification-history { margin-top:15px; border-top:1px solid var(--line); padding-top:12px; }
+.family-notification-history summary { cursor:pointer; color:var(--text); font-weight:700; }
+.family-notification-list { list-style:none; padding:0; margin:12px 0 0; }
+.family-notification-list li { padding:13px 0; border-bottom:1px solid #ffffff1c; }
+.family-notification-list .row { justify-content:space-between; gap:12px; }
+.family-notification-list time,.family-notification-list small { color:var(--muted); font-size:.82rem; }
+.family-notification-list p { margin:5px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width:680px) {
+  .coach-notification-form { grid-template-columns:minmax(0,1fr); }
+  .coach-notification-form label:nth-of-type(3) { grid-column:auto; }
+}
 .compact-workout,.assigned-workout { display:block; min-width:0; margin:9px 0; padding:11px 13px; border:1px solid #ffffff22; border-left:2px solid var(--orange); background:#10141bd9; }
 .compact-workout > summary,.assigned-workout > summary { display:grid; gap:4px; min-width:0; list-style:none; }
 .compact-workout > summary::-webkit-details-marker,.assigned-workout > summary::-webkit-details-marker { display:none; }

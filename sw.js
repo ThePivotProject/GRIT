@@ -1,5 +1,5 @@
-const cacheName = 'grit-shell-v71';
-const shell = ['./styles.css?v=62', './app.js?v=61','./hip-thrust-test.js?v=1','./exercise-instructions.js?v=1','./speed-sessions.js?v=1','./family-records.js?v=22', './training.js?v=22','./workout-focus.js?v=19','./appointments.js?v=18','./private-dictation.js?v=18','./timed-workout.js?v=22', './coach-exercises.js?v=7', './anatomy.js?v=20', './sports-anatomy.js?v=16',
+const cacheName = 'grit-shell-v72';
+const shell = ['./styles.css?v=63', './app.js?v=62','./hip-thrust-test.js?v=1','./exercise-instructions.js?v=1','./speed-sessions.js?v=1','./family-records.js?v=22', './training.js?v=22','./workout-focus.js?v=19','./appointments.js?v=18','./private-dictation.js?v=18','./timed-workout.js?v=22', './coach-exercises.js?v=7', './anatomy.js?v=20', './sports-anatomy.js?v=16',
   './calendar.js', './config.js', './vendor/supabase.js', './fonts/barlow-condensed.woff2', './fonts/dm-sans.woff2', './fonts/instrument-serif-italic.woff2',
   './images/grit-site-background.jpg','./images/grit-iphone-background.jpg','./images/athlete-front.webp','./images/athlete-back.webp',
   './images/stances/pitching.webp','./images/stances/softball-pitching-mid.webp','./images/stances/hitting.webp','./images/stances/catching.webp','./images/stances/fielding.webp',
@@ -25,6 +25,32 @@ self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
     .filter(key => key.startsWith('grit-shell-') && key !== cacheName)
     .map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
+self.addEventListener('push', event => {
+  event.waitUntil((async()=>{
+    let message={};
+    try { message=event.data?.json()||{}; } catch { message={body:event.data?.text()||''}; }
+    await self.registration.showNotification(String(message.title||'GRIT update').slice(0,100),{
+      body:String(message.body||'A new update is available in your GRIT family portal.').slice(0,300),
+      icon:new URL('./icon-192.png',self.registration.scope).href,
+      badge:new URL('./icon-192.png',self.registration.scope).href,
+      tag:message.tag||'grit-family-update',
+      data:{url:new URL('./#portal',self.registration.scope).href},
+    });
+    const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    for(const client of clients) client.postMessage({type:'grit-notification'});
+  })());
+});
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  event.waitUntil((async()=>{
+    const target=new URL('./#portal',self.registration.scope).href;
+    const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    for(const client of clients) {
+      if(client.url.startsWith(self.registration.scope)&&'focus'in client) { await client.focus(); client.navigate?.(target); return; }
+    }
+    if(self.clients.openWindow) await self.clients.openWindow(target);
+  })());
 });
 self.addEventListener('fetch', event => {
   const { request } = event;

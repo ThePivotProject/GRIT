@@ -152,6 +152,28 @@ function familyHomeScreenPrompt() {
     </ol></div>
   </section>`;
 }
+function familyNotificationsMarkup() {
+  if (!isFamily()) return '';
+  return `<section class="panel family-notifications" aria-labelledby="family-notifications-title">
+    <div class="eyebrow">GRIT UPDATES</div><h2 id="family-notifications-title">Family notifications</h2>
+    <p>Opt in to receive coach updates for your linked athlete. You can turn alerts off any time.</p>
+    <div class="actions"><button id="family-notifications-toggle" type="button">Turn on notifications</button></div>
+    <p id="family-notifications-status" class="field-help" role="status">Notifications are optional. On iPhone, open GRIT from your Home Screen to enable push alerts.</p>
+    <details class="family-notification-history"><summary>Recent updates</summary><div id="family-notification-feed"><p>Loading updates…</p></div></details>
+  </section>`;
+}
+function coachNotificationsMarkup() {
+  if (!isCoach()) return '';
+  return `<section class="panel coach-notifications"><div class="eyebrow">FAMILY COMMUNICATION</div><h2>Send a family update</h2>
+    <p>Choose an athlete to notify their linked family accounts. Updates appear in the family portal; opted-in devices also receive a push alert. Keep lock-screen messages general and avoid medical or private details.</p>
+    <form id="coach-notification-form" class="coach-notification-form">
+      <label>Athlete<select name="athlete_id" required>${athletes()}</select></label>
+      <label>Headline<input name="title" maxlength="100" required placeholder="A quick GRIT update"></label>
+      <label>Message<textarea name="body" maxlength="300" rows="3" required placeholder="Share a brief update with the family"></textarea></label>
+      <button type="submit">Send family update</button><p id="coach-notification-status" class="field-help" role="status">Nothing will be sent until you press the button.</p>
+    </form>
+  </section>`;
+}
 function bindFamilyHomeScreenPrompt() {
   const card = $('family-install-card');
   if (!card) return;
@@ -264,6 +286,7 @@ function home() {
       user ? '<a class="button" href="#portal">Request training →</a>' : '<button id="home-login">Sign in to GRIT</button>'}</div>
   </section>
   ${familyHomeScreenPrompt()}
+  ${coachNotificationsMarkup()}
   ${isCoach() ? `<section class="panel coach-today"><div class="row"><div><div class="eyebrow">COACH OVERVIEW</div><h2>Today’s GRIT sessions</h2><p id="today-session-count" role="status">Loading today’s schedule…</p></div>
       <div class="actions"><a class="button secondary" href="#athlete-preview">Preview athlete home</a><a class="button secondary" href="#session">Open session floor</a></div></div>
       <ul id="today-sessions" class="list today-session-list" aria-live="polite"><li>Loading today’s sessions…</li></ul>
@@ -388,7 +411,7 @@ async function loadCoachTodaySessions() {
 function bindHome() {
   listen('home-login','click',()=>openCoachPin());
   bindFamilyHomeScreenPrompt();
-  if (isCoach()) { void loadCoachGritCards(); void loadCoachProgramRequests(); }
+  if (isCoach()) { void loadCoachGritCards(); void loadCoachProgramRequests(); bindCoachNotifications(); }
   if (isAthlete()) { void bindAthleteHome(profiles[0]); return; }
   const handleSessionAction = event => {
     const button=event.target.closest('[data-daily-session],[data-week-workout],[data-week-note]');
@@ -408,6 +431,93 @@ function bindHome() {
   listen('today-sessions','click',handleSessionAction);
   listen('week-sessions','click',handleSessionAction);
   void loadCoachTodaySessions();
+}
+async function refreshFamilyNotificationFeed() {
+  const feed=$('family-notification-feed');
+  if(!feed || !isFamily()) return;
+  const ids=profiles.map(profile=>profile.id);
+  if(!ids.length) { feed.innerHTML='<p>Link an athlete profile to see coach updates here.</p>'; return; }
+  try {
+    const rows=await get(db.from('grit_notifications').select('id,athlete_id,title,body,created_at')
+      .in('athlete_id',ids).order('created_at',{ascending:false}).limit(20));
+    if(!feed.isConnected) return;
+    feed.innerHTML=rows.length?`<ul class="family-notification-list">${rows.map(row=>{
+      const athlete=profiles.find(profile=>profile.id===row.athlete_id);
+      return `<li><div class="row"><strong>${escape(row.title)}</strong><time>${escape(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(row.created_at)))}</time></div>
+        <p>${escape(row.body)}</p><small>${escape(athlete?.display_name||'Your GRIT athlete')}</small></li>`;
+    }).join('')}</ul>`:'<p>No updates yet. New messages from your coach will appear here.</p>';
+  } catch(error) { if(feed.isConnected) feed.innerHTML=`<p>Updates could not be loaded. ${escape(explain(error))}</p>`; }
+}
+function base64UrlToBytes(value) {
+  const base64=value.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-value.length%4)%4);
+  return Uint8Array.from(atob(base64),character=>character.charCodeAt(0));
+}
+function bindFamilyNotifications() {
+  const button=$('family-notifications-toggle'), status=$('family-notifications-status');
+  if(!button||!isFamily()) return;
+  const setStatus=message=>{if(status)status.textContent=message;};
+  const update=async()=>{
+    if(typeof Notification==='undefined'||!('serviceWorker'in navigator)||!('PushManager'in window)) {
+      button.disabled=true; setStatus('Push alerts are not supported in this browser. You can still read coach updates in this portal.'); return;
+    }
+    try {
+      const registration=await navigator.serviceWorker.ready;
+      const subscription=await registration.pushManager.getSubscription();
+      button.textContent=subscription?'Turn off notifications':'Turn on notifications';
+      button.dataset.enabled=String(Boolean(subscription));
+      if(Notification.permission==='denied') setStatus('Notifications are blocked in browser settings. You can still read coach updates here.');
+      else if(subscription) setStatus('Push notifications are on for this device.');
+      else if(isAppleMobileDevice()&&!isStandaloneApp()) setStatus('On iPhone or iPad, add GRIT to your Home Screen and open it there before turning on notifications.');
+      else setStatus('Notifications are optional. You can turn them off here any time.');
+    } catch { setStatus('Push setup is unavailable in this browser. Coach updates will still appear here.'); }
+  };
+  listen('family-notifications-toggle','click',async()=>{
+    button.disabled=true;
+    try {
+      const registration=await navigator.serviceWorker.ready;
+      const existing=await registration.pushManager.getSubscription();
+      if(existing) {
+        await get(db.from('grit_push_subscriptions').delete().eq('user_id',user.id).eq('endpoint',existing.endpoint));
+        await existing.unsubscribe();
+        setStatus('Notifications are off for this device.');
+      } else {
+        if(isAppleMobileDevice()&&!isStandaloneApp()) throw new Error('Add GRIT to your Home Screen and open it there first.');
+        const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
+        if(permission!=='granted') throw new Error('Notifications were not enabled. Check your device notification settings to allow them.');
+        const {data:config,error:configError}=await db.functions.invoke('grit-notifications',{body:{action:'public-key'}});
+        if(configError||!config?.public_key) throw new Error('Push notifications are not available right now. Try again later.');
+        const subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(config.public_key)});
+        const details=subscription.toJSON();
+        try {
+          await get(db.from('grit_push_subscriptions').upsert({user_id:user.id,endpoint:subscription.endpoint,
+            p256dh:details.keys?.p256dh,auth_key:details.keys?.auth,expiration_time:subscription.expirationTime?new Date(subscription.expirationTime).toISOString():null,
+            updated_at:new Date().toISOString()},{onConflict:'endpoint'}));
+        } catch(error) { await subscription.unsubscribe(); throw error; }
+        setStatus('Notifications are on for this device.');
+      }
+      await update();
+    } catch(error) { setStatus(error.message||'Notification settings could not be saved.'); }
+    finally { button.disabled=false; }
+  });
+  void update();
+  void refreshFamilyNotificationFeed();
+}
+function isAppleMobileDevice() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+}
+function bindCoachNotifications() {
+  formAction('coach-notification-form',async(data,form)=>{
+    const target=coached().find(profile=>profile.id===data.athlete_id);
+    const status=$('coach-notification-status');
+    if(!target) throw new Error('Choose an athlete from your roster.');
+    const title=String(data.title||'').trim(), body=String(data.body||'').trim();
+    if(!title||title.length>100||!body||body.length>300) throw new Error('Add a headline and a message under 300 characters.');
+    if(user?.app_metadata?.role!=='coach') throw new Error('Coach access is required to send a family update.');
+    const {data:result,error}=await db.functions.invoke('grit-notifications',{body:{action:'send',athlete_id:target.id,title,body}});
+    if(error) throw new Error(error.message||'The update could not be sent.');
+    form.reset();
+    if(status) status.textContent=`Saved for ${result?.family_count||0} linked family account${result?.family_count===1?'':'s'}; push alert sent to ${result?.devices_sent||0} opted-in device${result?.devices_sent===1?'':'s'}.`;
+  },message=>{const status=$('coach-notification-status');if(status)status.textContent=message;});
 }
 function roster() {
   const roster = coached();
@@ -981,6 +1091,7 @@ function portal() {
   const accessRoute = /^#portal\/(?:access|athlete)\/[a-f0-9]{64}$/.test(location.hash);
   return heading(isAthlete() ? 'Your GRIT profile' : 'Family portal', isAthlete() ? 'Your training, progress and athlete photo.' : 'View training and progress for profiles linked to your account.') + `
     ${familyHomeScreenPrompt()}
+    ${familyNotificationsMarkup()}
     <section class="panel">${profiles.length ? `<label>Athlete<select id="portal-athlete">${athletes(profiles)}</select></label>` :
     `<p>${user ? 'There are no athlete profiles linked to this account.' : 'Open the private access link from your coach to set or enter your PIN.'}</p>`}
     ${!user||accessRoute?'<div id="family-pin-access"></div>':''}</section>
@@ -3113,6 +3224,7 @@ function bindLab() {
 }
 function bindPortal() {
   bindFamilyHomeScreenPrompt();
+  if (isFamily()) bindFamilyNotifications();
   bindShare();
   bindCoachPayments();
   bindTrainingRequests();
@@ -3712,4 +3824,8 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=41').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=42').then(() => {
+  navigator.serviceWorker.addEventListener('message',event=>{
+    if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
+  });
+}).catch(() => {});
