@@ -39,7 +39,7 @@ body::before {
   content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
   background-color:#0b1320;
   background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 9%,#ff8b5838 0%,transparent 38%),var(--stadium-art);
-  background-size:100% 100%,100% 100%,min(100%,900px) auto;
+  background-size:100% 100%,100% 100%,auto 100vh;
   background-position:center,center,center top;
   background-repeat:no-repeat;
 }
@@ -927,7 +927,7 @@ body.athlete-login-backdrop::before {
     linear-gradient(180deg,#10131910 0%,#1013193d 100%),
     radial-gradient(ellipse at 15% 9%,#ff8b5838 0%,transparent 38%),
     var(--stadium-art);
-  background-size: 100% 100%,100% 100%,min(100%,1500px) auto;
+  background-size: 100% 100%,100% 100%,auto 100vh;
   background-position: center,center,center top;
   background-repeat: no-repeat;
 }
@@ -1472,3 +1472,6 @@ body[data-page="roster"] .masthead nav a { border-radius:9px; }
   .today-session { grid-template-columns:minmax(0,1fr); }
   .today-session .session-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+.grit-level-coming-soon { border-left:3px solid var(--orange); }
+.grit-level-coming-soon > p { max-width:74ch; margin-top:10px; }

@@ -387,6 +387,11 @@ function athleteProfile(readOnlyPreview=false) {
         ${isCoach()&&!readOnlyPreview?'<a class="button secondary" href="#roster">Edit athlete identity and upload photo</a>':''}
       </div>
     </header>
+    <section class="panel athlete-profile-section grit-level-coming-soon"><div class="eyebrow">PERSONAL GRIT LEVEL · COMING SOON</div>
+      <h2>Discipline and consistency move you toward your potential.</h2>
+      <p>Your private GRIT Level will reflect how you respond to adversity over time: effort, willingness, follow-through, and how you reset when things get hard. It will track your own growth, never rank you against another athlete.</p>
+      <p class="field-help">Talent can put you on the radar. Discipline and consistency help you reach your potential and keep growing.</p>
+    </section>
     ${isAthlete()||readOnlyPreview?`<section class="profile-photo-upload panel"><div><div class="eyebrow">MAKE IT YOURS</div><h2>Your profile photo</h2><p>Your photo appears on your profile and live session display.</p></div><form id="athlete-profile-photo-form"><label>Choose a photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" ${readOnlyPreview?'disabled':'required'}></label><button type="submit" ${readOnlyPreview?'disabled':''}>Upload photo</button><p id="athlete-profile-photo-status" class="field-help" role="status">${readOnlyPreview?'Athletes can upload a profile photo from this page.':'JPG, PNG, WebP, or HEIC · Max 5 MB.'}</p></form></section>`:''}
     <section class="panel athlete-profile-section personal-best-section"><div class="row"><div><div class="eyebrow">PERSONAL RECORDS</div><h2>${escape(profile.display_name)}’s personal bests</h2></div><p class="field-help">Add a result when it’s earned, with the date it was achieved.</p></div>
       <form id="athlete-personal-bests-form" data-athlete="${escape(profile.id)}"><div class="athlete-best-grid">${bestCards}</div>
@@ -4033,7 +4038,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=54').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=56').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
