@@ -313,6 +313,35 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
 .score-item .actions { flex-wrap: nowrap; }
 .score-item output { min-width: 37px; text-align: center; }
 .score-item button { min-width: 44px; padding: 5px; }
+.session-score-card { margin:16px 0; padding:clamp(16px,2vw,24px); border:1px solid #ff8a4b55; border-radius:18px; background:linear-gradient(135deg,#e765261a,#101722e8 58%,#101722cc); box-shadow:0 12px 36px #0003; }
+.session-score-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.session-score-heading h3 { margin:5px 0 10px; font-size:clamp(1.1rem,2.2vw,1.5rem); }
+.session-score-heading output { flex:none; color:#ffc19d; font:800 clamp(1.2rem,3vw,2rem)/1.1 var(--athletic); text-align:right; }
+.goal-meter { position:relative; isolation:isolate; }
+.goal-meter > meter { display:block; width:100%; height:18px; margin:8px 0 12px; accent-color:var(--orange); }
+.goal-marker { position:absolute; z-index:2; top:8px; bottom:12px; left:71.43%; width:2px; background:#fff; box-shadow:0 0 5px #fff; pointer-events:none; }
+.tv-goal-meter .goal-marker { top:10px; bottom:8px; }
+.tv-goal-meter > meter { margin:10px 0 8px; }
+.score-showed-up { display:flex; justify-content:space-between; gap:12px; margin:0; padding:10px 0; border-bottom:1px solid var(--line); }
+.score-showed-up strong { color:#ffc19d; }
+.session-point-awards { display:grid; gap:2px; }
+.session-point-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; padding:13px 0; border-bottom:1px solid var(--line); }
+.session-point-row > div:first-child { min-width:0; }
+.session-point-row strong,.session-point-row small { display:block; }
+.session-point-row small { margin-top:3px; color:var(--muted); }
+.session-point-row meter { width:100%; height:12px; margin-top:7px; accent-color:var(--orange); }
+.session-point-action { display:grid; justify-items:center; gap:5px; }
+.session-point-action output { color:#f4d9ca; font-size:.83rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.session-point-action button { min-width:64px; border-color:#ff955b88; color:#fff; background:linear-gradient(135deg,#e85c20,#a93616); font-weight:850; }
+.session-point-action button:disabled { opacity:.55; }
+@media (max-width:560px) {
+  .session-score-heading { align-items:flex-start; flex-direction:column; }
+  .session-score-heading output { text-align:left; }
+  .session-point-row { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+  .session-point-row small { font-size:.82rem; line-height:1.35; }
+  .score-showed-up { align-items:flex-start; flex-direction:column; gap:3px; }
+  .tv-score-breakdown p { font-size:.74rem; }
+}
 #grit-total { margin-top: 8px; font-weight: 820; }
 .clock { color: var(--ink); font: 800 clamp(4rem,12vw,9rem)/1 var(--athletic); font-variant-numeric: tabular-nums; margin: 12px 0; }
 .tv .masthead, .tv .top { display: none; }
@@ -360,6 +389,11 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
 .tv-score-row { display:grid; grid-template-columns:5.4rem minmax(25px,1fr) 2.3rem; align-items:center; gap:8px; padding:4px 0; font-size:clamp(.7rem,.9vw,.95rem); }
 .tv-score-row meter { width:100%; height:12px; accent-color:var(--orange); }
 .tv-score-row b { text-align:right; font-variant-numeric:tabular-nums; }
+.tv-score-meter { display:block; width:100%; height:18px; margin:10px 0 8px; accent-color:var(--orange); }
+.tv-score-breakdown { display:grid; gap:4px; }
+.tv-score-breakdown p { display:flex; justify-content:space-between; gap:10px; margin:0; padding:5px 0; border-bottom:1px solid #fff2; font-size:clamp(.72rem,.9vw,.95rem); }
+.tv-score-breakdown p span { color:#d8d4ce; }
+.tv-score-breakdown p b { flex:none; color:#fff; font-variant-numeric:tabular-nums; }
 .tv-next { margin-top:10px; padding-top:8px; border-top:1px solid #ffffff2a; }
 .tv-next p { margin-top:4px; color:var(--ink); font:700 clamp(.9rem,1.15vw,1.25rem)/1.05 var(--athletic); }
 .tv-encouragement { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 18px; border-top:1px solid #f1e5d440; padding-top:9px; }

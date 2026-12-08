@@ -141,8 +141,6 @@ let commandListening = false;
 let commandMode = 'commands';
 let commandWorkoutBuffer = '';
 let commandWorkoutTimer;
-let scoringRecognition;
-let scoringActive = false;
 let displayIdentity = { athlete_name:'', athlete_context:'', athlete_photo_url:'', session_title:'', next_session:'', workout_display:[], score_message:'', session_prompt_state:'idle', session_prompts:[], homework_display:[] };
 let displayRead = { token: '', lastRequest: 0, state: null };
 let timer = { phase:'rest', ends_at:null, seconds:45, feedback:'none' };
@@ -154,8 +152,8 @@ const dimensions = {
 const dimensionNames = Object.keys(dimensions);
 const dimensionLabels = { effort:'Effort',attitude:'Willingness',resilience:'Resilience' };
 const feedbackCopy = { none:'', effort:'Bring purpose to every rep.', focus:'Reset and refocus.', resilience:'Respond. Reset. Keep going.' };
-let scoreScale = { max:100, start:50, step:5 };
-const startingScores = () => Object.fromEntries(dimensionNames.map(name => [name, scoreScale.start]));
+let scoreScale = { max:70, start:20, step:5 };
+const startingScores = () => ({ effort:0, attitude:0, resilience:0 });
 let scores = startingScores();
 let scoreAthlete = '';
 
@@ -1381,19 +1379,13 @@ function session() {
   </section>
   <section class="panel"><h2>Log a session</h2>
     <form id="score-form"><label>Athlete<select id="score-athlete" name="athlete" required>${athletes()}</select></label>
-    ${isCoach() ? `<div class="voice-score-control"><div><strong>Live voice scoring</strong><small>Voice cues update the selected athlete’s score; save the session to keep them.</small></div>
-      <button id="voice-score-toggle" class="secondary" type="button" aria-pressed="false">Start listening</button></div>
-      <p id="voice-score-status" class="field-help" role="status">Microphone is off. Start it only when you’re ready.</p>
-      <p class="field-help">On iPhone, iOS may lower or pause music playing from this same phone while the microphone listens. The app cannot override iOS audio focus; for uninterrupted music, play it from a separate device or the TV.</p>
-      <p class="field-help">While listening: encouragement like “good job” or “let’s go” earns +1 Willingness; self-defeating phrases like “I can’t,” “I won’t,” or “this sucks” deduct 5 Resilience; “resilient,” “gritty,” or “grit” earns +5 Resilience. Pain, injury, safety concerns and requests for a break are exempt. Effort is judged against the athlete’s capacity that day; low energy alone is not a deduction. During closeout, say “Effort four, Resilience five, Willingness four,” choose a homework tier aloud, then say “I understand my homework and agree.” Any detected speaker affects the selected athlete; speech recognition can mishear, so review each answer. GRIT saves scores, not audio.</p>` : ''}
-    <output id="session-score-moment" class="score-moment" aria-live="polite">The next choice can change the moment.</output><div id="grit-scores"></div>
-    <div class="actions"><button class="secondary" id="dock-resilience" type="button">Deduct resilience</button></div>
-    <p class="field-help">Coach adjustment after encouragement. Pain, safety concerns and needed breaks are never a reason to deduct.</p>
-    <details><summary>Scoring scale</summary><div class="program-fields">
-      <label>Category maximum<input id="scale-max" type="number" min="1" max="1000" value="${scoreScale.max}"></label>
-      <label>Starting score<input id="scale-start" type="number" min="0" max="1000" value="${scoreScale.start}"></label>
-      <label>Adjustment step<input id="scale-step" type="number" min="1" max="1000" value="${scoreScale.step}"></label>
-    </div><button type="button" id="scale-apply" class="secondary">Apply and reset scores</button></details>
+    <section class="session-score-card" aria-label="Session scoring">
+      <div class="session-score-heading"><div><div class="eyebrow">50-POINT SESSION GOAL</div><h3>Show up. Stay with it. Try again.</h3></div><output id="grit-total" aria-live="polite">Select an athlete</output></div>
+      <div class="goal-meter"><span class="goal-marker" aria-hidden="true"></span><meter id="session-score-meter" min="0" max="70" value="0" aria-label="Current session score, 50 point target"></meter></div>
+      <p class="score-showed-up"><span>Showing up</span><strong id="score-attendance">+20 points when selected</strong></p>
+      <div id="grit-scores" class="session-point-awards"></div>
+      <p id="session-score-moment" class="score-moment" aria-live="polite">Points recognize the work and the choice to try again.</p>
+    </section>
     <label>Private coach notes<textarea id="notes" name="notes" maxlength="4000"></textarea></label>
     <div class="actions"><button ${coached().length ? '' : 'disabled'}>Save session</button><button type="button" id="dictate" class="secondary">Dictate</button></div>
     </form>
@@ -1510,13 +1502,12 @@ function display() {
     <div class="tv-live-grid">
       <section class="tv-athlete"><div class="tv-photo-wrap"><img id="display-photo" alt="" hidden><span id="display-photo-placeholder">GRIT</span></div>
         <div class="eyebrow">ON THE FLOOR</div><h2 id="display-athlete">GRIT Athlete</h2><p id="display-context">Ready for today’s work.</p>
-        <div class="tv-phase" id="display-phase">Waiting for timer</div><div class="clock" id="clock">—</div></section>
+      </section>
       <section class="tv-workout"><div class="eyebrow">TODAY’S WORK</div><h3 id="display-session-title">Select an athlete on the Session Floor</h3>
         <ol id="display-workout" class="tv-workout-list"><li>Assigned workout will appear here.</li></ol></section>
-      <section class="tv-scores"><div class="eyebrow">GRIT IN ACTION</div><div class="tv-total"><span>SESSION SCORE</span><strong id="display-score-total">—</strong></div>
-        <div class="tv-score-row"><span>Effort</span><meter id="display-score-effort" min="0" max="100" value="0"></meter><b id="display-value-effort">—</b></div>
-        <div class="tv-score-row"><span>Willingness</span><meter id="display-score-attitude" min="0" max="100" value="0"></meter><b id="display-value-attitude">—</b></div>
-        <div class="tv-score-row"><span>Resilience</span><meter id="display-score-resilience" min="0" max="100" value="0"></meter><b id="display-value-resilience">—</b></div>
+      <section class="tv-scores"><div class="eyebrow">GRIT IN ACTION</div><div class="tv-total"><span>SESSION SCORE · 50 POINT TARGET</span><strong id="display-score-total">—</strong></div>
+        <div class="goal-meter tv-goal-meter"><span class="goal-marker" aria-hidden="true"></span><meter id="display-score-meter" class="tv-score-meter" min="0" max="70" value="0" aria-label="Session points toward 50-point goal"></meter></div>
+        <div class="tv-score-breakdown"><p><span>Showed up</span><b id="display-value-attendance">—</b></p><p><span>On task + completed movement</span><b id="display-value-effort">0 / 30</b></p><p><span>Best effort</span><b id="display-value-attitude">0 / 10</b></p><p><span>Resilience · tried again after failure</span><b id="display-value-resilience">0 / 10</b></p></div>
         <aside class="tv-next"><div class="eyebrow">UP NEXT</div><p id="display-next">Next session will appear here</p></aside></section>
     </div>
     <section class="tv-prompt-card" aria-live="polite"><div class="eyebrow" id="display-prompt-state">READY FOR GRIT</div><ol id="display-prompts"><li>Opening questions will appear when the coach selects an athlete.</li></ol><div id="display-homework"></div></section>
@@ -1583,16 +1574,24 @@ function readSchedule(id) {
   return get(db.from('grit_training').select('scheduled_on,title,exercises').eq('athlete_id', id)
     .order('scheduled_on').limit(200));
 }
-const scoreColumns = 'id,logged_at,scale_max,effort,attitude,resilience';
+const scoreColumns = 'id,logged_at,scale_max,scale_start,scale_step,effort,attitude,resilience';
 const totalOf = record => dimensionNames.reduce((total, name) => total + record[name], 0);
+const isSessionGoalScore = record => Number(record.scale_max) === 70 && Number(record.scale_start) === 20 && Number(record.scale_step) === 5;
 function scoreHistory(records, notes = []) {
   const rows = records.map((item, index) => {
     const previous = records[index + 1];
-    const delta = previous?.scale_max === item.scale_max ? totalOf(item) - totalOf(previous) : null;
+    const modern = isSessionGoalScore(item);
+    const itemTotal = totalOf(item) + (modern ? 20 : 0);
+    const previousTotal = previous ? totalOf(previous) + (isSessionGoalScore(previous) ? 20 : 0) : null;
+    const delta = previous && isSessionGoalScore(previous) === modern ? itemTotal - previousTotal : null;
     const change = delta == null ? '' : ' · ' + (delta > 0 ? '+' : '') + delta + ' vs prior session';
     const note = notes.find(note => note.session_id === item.id)?.body;
-    return `<li><strong>${totalOf(item)} / ${item.scale_max * 3} · ${fmt(item.logged_at)}</strong>
-    <small>${dimensionNames.map(name => dimensionLabels[name] + ' ' + item[name]).join(' · ')}</small>
+    const breakdown = modern
+      ? `Showed up 20 · On task/completed ${item.effort}/30 · Best effort ${item.attitude}/10 · Resilience after a miss ${item.resilience}/10`
+      : dimensionNames.map(name => dimensionLabels[name] + ' ' + item[name]).join(' · ');
+    const totalLabel = modern ? `${itemTotal} points · ${itemTotal >= 50 ? '50-point goal reached' : '50-point goal'} · ${itemTotal}/70 possible` : `${totalOf(item)} / ${item.scale_max * 3}`;
+    return `<li><strong>${totalLabel} · ${fmt(item.logged_at)}</strong>
+    <small>${breakdown}</small>
     ${change ? `<small>${escape(change.slice(3))}</small>` : ''}${note ? compactNoteMarkup(note,'Read session note') : ''}</li>`;
   });
   return rows.length ? `<ul class="list">${rows.join('')}</ul>` : '<p>No scores recorded.</p>';
@@ -2867,10 +2866,10 @@ function left(state) {
   return state.ends_at ? Math.max(0, Math.ceil((Date.parse(state.ends_at) - Date.now()) / 1000)) : state.seconds;
 }
 function paintClock(state) {
-  if (!$('clock') || !state) return;
+  if (!state) return;
   const time = left(state);
   const text = String(Math.floor(time / 60)).padStart(2,'0') + ':' + String(time % 60).padStart(2,'0');
-  if ($('clock').textContent !== text) $('clock').textContent = text;
+  if ($('clock') && $('clock').textContent !== text) $('clock').textContent = text;
   if ($('display-phase')) $('display-phase').textContent = state.phase === 'work' ? 'WORK' : 'REST';
   if ($('display-feedback')) $('display-feedback').textContent = feedbackCopy[state.feedback] || '';
   if ($('display-score-moment')) $('display-score-moment').textContent = state.score_message || '';
@@ -2896,14 +2895,16 @@ function paintClock(state) {
   if(promptState)promptState.textContent=stateLabels[state.session_prompt_state]||stateLabels.idle;
   if(prompts&&Array.isArray(state.session_prompts))prompts.innerHTML=state.session_prompts.map(item=>`<li>${escape(item)}</li>`).join('')||'<li>Work the plan. Better than yesterday.</li>';
   if(homework&&Array.isArray(state.homework_display))homework.innerHTML=state.homework_display.length?`<div class="tv-homework-title">${escape(state.homework_display[0].movement||'Homework movement')}</div><div class="tv-homework-levels">${state.homework_display.map(level=>`<span class="${level.chosen?'is-chosen':''}"><strong>${escape(level.label)}</strong>${level.chosen?'<small>ATHLETE CHOICE</small>':''}<small>${escape(level.sets)} sets · ${escape(level.reps)}</small></span>`).join('')}</div>`:'';
-  for (const name of dimensionNames) {
-    const value = state['score_'+name];
-    const meter = $('display-score-'+name), output = $('display-value-'+name);
-    if (meter && Number.isFinite(Number(value))) { meter.max = Number(state.score_max) || 100; meter.value = Number(value); }
-    if (output) output.textContent = Number.isFinite(Number(value)) ? String(value) : '—';
-  }
-  if ($('display-score-total')) $('display-score-total').textContent = dimensionNames.every(name=>Number.isFinite(Number(state['score_'+name])))
-    ? dimensionNames.reduce((sum,name)=>sum+Number(state['score_'+name]),0)+' / '+((Number(state.score_max)||100)*3) : '—';
+  const scoreValues = dimensionNames.map(name=>Number(state['score_'+name]));
+  const hasScore = Boolean(state.athlete_name) && scoreValues.every(Number.isFinite);
+  const points = hasScore ? 20 + scoreValues.reduce((sum,value)=>sum+value,0) : 0;
+  const scoreMeter=$('display-score-meter');
+  if(scoreMeter){scoreMeter.max=70;scoreMeter.value=points;}
+  if($('display-score-total')) $('display-score-total').textContent=hasScore ? `${points} / 50${points>=50?' · GOAL REACHED':''}` : '—';
+  if($('display-value-attendance')) $('display-value-attendance').textContent=hasScore?'+20':'—';
+  if($('display-value-effort')) $('display-value-effort').textContent=hasScore?`${scoreValues[0]} / 30`:'0 / 30';
+  if($('display-value-attitude')) $('display-value-attitude').textContent=hasScore?`${scoreValues[1]} / 10`:'0 / 10';
+  if($('display-value-resilience')) $('display-value-resilience').textContent=hasScore?`${scoreValues[2]} / 10`:'0 / 10';
   const photo = $('display-photo'), placeholder = $('display-photo-placeholder');
   if (photo && photo.dataset.src !== (state.athlete_photo_url || '')) {
     photo.dataset.src = state.athlete_photo_url || '';
@@ -3191,29 +3192,31 @@ function bindSession() {
     finally { button.disabled = false; }
   });
   let recordId;
-  let scoringRequestSequence=0;
-  let lastVoiceCueText='';
-  let lastVoiceCueAt=0;
-  let lastVoiceCueRequest=0;
   let scoreMoment='';
-  let lastNegativeDimension='';
   const scoreBox = $('grit-scores');
-  if (scoreAthlete !== $('score-athlete').value) { scoreAthlete = $('score-athlete').value; scores = startingScores(); scoreMoment=''; lastNegativeDimension=''; }
-  scoreBox.innerHTML = '<output id="grit-total" aria-live="polite"></output>' + dimensionNames.map(name => `<div class="score-item"><div>
-    <strong>${dimensionLabels[name]}</strong><small>${dimensions[name]}</small>
-    <meter id="meter-${name}" aria-label="${name} score" min="0" max="${scoreScale.max}" value="0"></meter></div>
-    <div class="actions"><button class="secondary" type="button" data-dimension="${name}" data-direction="-1" aria-label="Decrease ${dimensionLabels[name]}">−</button>
-    <output id="score-${name}"></output><button class="secondary" type="button" data-dimension="${name}" data-direction="1" aria-label="Increase ${dimensionLabels[name]}">+</button></div>
-    </div>`).join('');
+  if (scoreAthlete !== $('score-athlete').value) { scoreAthlete = $('score-athlete').value; scores = startingScores(); scoreMoment=''; }
+  scoreBox.innerHTML = [
+    ['effort','On task + completed movement',30,5,'Award when the athlete stays with the assigned work and completes the movement.'],
+    ['attitude','Gave their best',10,10,'Award when they bring their best effort for today.'],
+    ['resilience','Failed, then tried again',10,10,'Failure earns recognition when they re-engage and try again.'],
+  ].map(([name,label,maximum,increment,description])=>`<div class="session-point-row"><div><strong>${label}</strong><small>${description}</small><meter id="meter-${name}" min="0" max="${maximum}" value="0" aria-label="${label} points"></meter></div><div class="session-point-action"><output id="score-${name}">0 / ${maximum}</output><button class="secondary" type="button" data-award="${name}" aria-label="Award ${increment} ${label} points">+${increment}</button></div></div>`).join('');
+  const componentLimits={effort:30,attitude:10,resilience:10};
   const paintScores = () => {
-    dimensionNames.forEach(name => {
-      $('score-' + name).textContent = scores[name];
-      $('meter-' + name).max = scoreScale.max;
-      $('meter-' + name).value = scores[name];
-    });
-    $('grit-total').textContent = 'GRIT ' + totalOf(scores) + ' / ' + scoreScale.max * 3;
-    $('dock-resilience').textContent = 'Deduct resilience −' + scoreScale.step;
-    const moment=$('session-score-moment'); if(moment) moment.textContent=scoreMoment||'The next choice can change the moment.';
+    const selectedAthlete=Boolean($('score-athlete').value);
+    const earned=totalOf(scores);
+    const total=selectedAthlete ? scoreScale.start+earned : 0;
+    for(const name of dimensionNames){
+      const limit=componentLimits[name];
+      const output=$('score-'+name),meter=$('meter-'+name),button=scoreBox.querySelector(`[data-award="${name}"]`);
+      if(output)output.textContent=`${scores[name]} / ${limit}`;
+      if(meter)meter.value=scores[name];
+      if(button){button.disabled=!selectedAthlete||scores[name]>=limit;button.textContent=scores[name]>=limit?'Earned':'+'+(name==='effort'?5:10);}
+    }
+    const totalOutput=$('grit-total');
+    if(totalOutput)totalOutput.textContent=selectedAthlete?`${total} / 50 target${total>=50?' · goal reached':''}`:'Select an athlete';
+    const attendance=$('score-attendance');if(attendance)attendance.textContent=selectedAthlete?'+20 points · earned':' +20 points when selected';
+    const totalMeter=$('session-score-meter');if(totalMeter){totalMeter.max=70;totalMeter.value=total;}
+    const moment=$('session-score-moment'); if(moment) moment.textContent=scoreMoment||'Points recognize the work and the choice to try again.';
     displayIdentity = { ...displayIdentity, score_effort:scores.effort, score_attitude:scores.attitude,
       score_resilience:scores.resilience, score_max:scoreScale.max, score_message:scoreMoment };
     paintClock({ ...timer, ...displayIdentity });
@@ -3225,232 +3228,17 @@ function bindSession() {
     }
   };
   paintScores();
-  const changeScore = (dimension, delta, message) => {
-    const before=scores[dimension];
-    scores[dimension] = Math.max(0, Math.min(scoreScale.max, before + delta));
-    const changed=scores[dimension]-before;
-    recordId = undefined;
-    if(changed<0) { lastNegativeDimension=dimension; scoreMoment=`${changed} ${dimension[0].toUpperCase()+dimension.slice(1)} · Reset on the next rep.`; }
-    else if(changed>0) { scoreMoment=`+${changed} ${dimension[0].toUpperCase()+dimension.slice(1)} · ${lastNegativeDimension===dimension?'Reset recognized.':'Momentum earned.'}`; if(lastNegativeDimension===dimension) lastNegativeDimension=''; }
+  listen('grit-scores','click',event=>{
+    const name=event.target.closest('[data-award]')?.dataset.award;
+    if(!Object.hasOwn(componentLimits,name)||!$('score-athlete').value)return;
+    const increment=name==='effort'?5:10;
+    if(scores[name]>=componentLimits[name])return;
+    scores[name]=Math.min(componentLimits[name],scores[name]+increment);
+    recordId=undefined;
+    scoreMoment=name==='resilience'?'+10 Resilience · tried again after failure.':name==='attitude'?'+10 Best effort recognized.':`+${increment} · on task and movement completed.`;
     paintScores();
-    if(message) $('voice-score-status').textContent = message;
-  };
-  const voiceToggle = $('voice-score-toggle');
-  const voiceStatus = $('voice-score-status');
-  const beginVoiceScoring = () => {
-    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Speech) {
-      voiceStatus.textContent = 'Live speech recognition is not available in this browser. Try a current version of Chrome or Safari.';
-      return;
-    }
-    if (!$('score-athlete').value) {
-      voiceStatus.textContent = 'Select the athlete who will receive voice-scored points first.';
-      return;
-    }
-    try {
-      const request = new Speech();
-      const requestId=++scoringRequestSequence;
-      scoringRecognition = request;
-      scoringActive = true;
-      request.lang = 'en-US';
-      request.continuous = true;
-      request.interimResults = true;
-      voiceToggle.textContent = 'Stop listening';
-      voiceToggle.setAttribute('aria-pressed','true');
-      voiceStatus.textContent = 'Listening for score cues for ' + (coached().find(a=>a.id === $('score-athlete').value)?.display_name || 'the selected athlete') + '…';
-      request.onresult = event => {
-        if (!scoringActive || !voiceStatus.isConnected) return;
-        const heard = [];
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) heard.push(event.results[i][0].transcript.trim());
-        }
-        for (const transcript of heard) applyVoiceScoreCue(transcript,requestId);
-      };
-      request.onerror = event => {
-        if (!scoringActive || scoringRecognition !== request) return;
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-          stopLiveVoiceScoring();
-          voiceStatus.textContent = 'Microphone access was blocked. Allow microphone access for this site in your browser settings, then try again.';
-        } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
-          stopLiveVoiceScoring();
-          voiceStatus.textContent = 'Speech recognition stopped: ' + event.error + '. You can try starting it again.';
-        }
-      };
-      request.onend = () => {
-        if (!scoringActive || scoringRecognition !== request) return;
-        scoringRecognition = null;
-        // Some browsers stop after silence; restart while the coach has opted in.
-        setTimeout(() => { if (scoringActive && voiceStatus.isConnected) beginVoiceScoring(); }, 350);
-      };
-      request.start();
-    } catch (error) {
-      stopLiveVoiceScoring();
-      voiceStatus.textContent = 'Could not start speech recognition. Check microphone permissions and try again.';
-    }
-  };
-  const applyVoiceScoreCue = (transcript,requestId) => {
-    let remaining = transcript.toLowerCase().replace(/[’]/g,"'");
-    const normalized=remaining.replace(/\s+/g,' ').trim();
-    const now=Date.now();
-    if(requestId!==lastVoiceCueRequest&&normalized===lastVoiceCueText&&now-lastVoiceCueAt<1400)return;
-    lastVoiceCueText=normalized;lastVoiceCueAt=now;lastVoiceCueRequest=requestId;
-    const messages = [];
-    let automaticText=remaining
-      .replace(/\b(?:effort|attitude|willingness|resilience|grit)\s+(?:up|down)\b/g,' ')
-      .replace(/\blevel\s+(?:up|down)(?:\s+(?:effort|attitude|willingness|resilience))?\b/g,' ');
-    const selectedAthleteId=$('score-athlete').value;
-    if(selectedAthleteId===madDawgAthleteId){
-      const delayCount=countMatches(automaticText,[
-        /\byou(?:'re|\s+are)\s+delaying\b/g,
-        /\bmaddie\s+delay(?:ing)?\b/g,
-        /\bmad\s+d(?:o|a)wg\s+delay(?:ing)?\b/g,
-      ]);
-      if(delayCount){
-        changeScore('attitude',-5*delayCount,'Delay cue heard · −'+(5*delayCount)+' Willingness. Reset and act on the next cue.');
-        messages.push('delay −'+(5*delayCount)+' Willingness');
-      }
-    }
-    const positivePatterns=[
-      /\blet'?s\s+go\b/g,/\b(?:good|great|nice|excellent|awesome)\s+job\b/g,
-      /\b(?:good|great|excellent|nice)\s+(?:work|rep)\b/g,/\bwell\s+done\b/g,/\bway\s+to\s+go\b/g,
-      /\bkeep\s+(?:going|it\s+up)\b/g,/\byou(?:'ve|\s+have)\s+got\s+this\b/g,
-      /\byou\s+(?:got|can do)\s+(?:it|this)\b/g,/\byou'?re\s+doing\s+great\b/g,
-      /\bproud\s+of\s+you\b/g,/\bthat'?s\s+it\b/g,/\bthere\s+you\s+go\b/g,
-    ];
-    const countMatches=(text,patterns)=>patterns.reduce((total,pattern)=>total+[...text.matchAll(pattern)].length,0);
-    const encouragementCount=countMatches(automaticText,positivePatterns);
-    if(encouragementCount){
-      changeScore('attitude',encouragementCount,'Encouragement heard · +'+encouragementCount+' Willingness point'+(encouragementCount===1?'':'s')+'.');
-      messages.push('encouragement +'+encouragementCount+' Willingness');
-    }
-    const safetyLanguage=/\b(?:pain|hurt|hurting|injury|injured|sore|break|rest|dizzy|sick|unsafe|stop|need\s+to\s+sit|sit\s+down)\b/.test(automaticText);
-    const negativePatterns=[
-      /\b(?:i\s+)?(?:can't|cannot)(?!\s+wait\b)(?:\s+(?:do|finish|continue|keep\s+going|handle|move|try|this|it|that))?\b/g,
-      /\b(?:i\s+)?(?:won't|will\s+not)(?:\s+(?:do|finish|continue|try|this|it|that))?\b/g,
-      /\bi\s+don't\s+want\s+to\b/g,/\bthis\s+sucks\b/g,/\bi\s+hate\s+(?:this|it)\b/g,
-      /\bi\s+give\s+up\b/g,/\bi'?m\s+done\b/g,/\bthis\s+is\s+impossible\b/g,
-    ];
-    const negativeCount=safetyLanguage?0:countMatches(automaticText,negativePatterns);
-    if(negativeCount){
-      changeScore('resilience',-5*negativeCount,'Self-defeating language heard · −'+(5*negativeCount)+' Resilience. Safety and pain disclosures are not docked.');
-      messages.push('negative statement −'+(5*negativeCount)+' Resilience');
-    }
-    const gritCount=countMatches(automaticText,[/\bresilient\b/g,/\bgritty\b/g,/\bgrit\b/g]);
-    if(gritCount){
-      changeScore('resilience',5*gritCount,'Resilience recognized · +'+(5*gritCount)+' Resilience.');
-      messages.push('resilient/gritty/grit +'+(5*gritCount)+' Resilience');
-    }
-    const categoryCue = remaining.match(/\b(effort|attitude|willingness|resilience|grit)\s+(up|down)\b|\blevel\s+(up|down)(?:\s+(effort|attitude|willingness|resilience))?\b/);
-    if (categoryCue) {
-      const spokenCategory = categoryCue[1] || categoryCue[4] || 'effort';
-      const category = spokenCategory === 'grit' ? 'effort' : spokenCategory === 'willingness' ? 'attitude' : spokenCategory;
-      const direction = categoryCue[2] || categoryCue[3];
-      const delta = direction === 'up' ? scoreScale.step : -scoreScale.step;
-      changeScore(category,delta,dimensionLabels[category]+' '+direction+' · '+(delta > 0 ? '+' : '−')+Math.abs(delta)+'.');
-      messages.push(dimensionLabels[category]+' '+direction);
-    } else {
-      const up = remaining.match(/\b(?:give|add|award)(?:\s+(?:them|her|him))?\s+(\d+|a|an|one)\s+points?\b/);
-      const down = remaining.match(/\b(?:take|remove|deduct)(?:\s+(?:away|from\s+(?:them|her|him)))?\s+(\d+|a|an|one)\s+points?\b/);
-      const cue = up || down;
-      if (cue) {
-        const amount = /^\d+$/.test(cue[1]) ? Math.min(10,Number(cue[1])) : 1;
-        const delta = up ? amount : -amount;
-        changeScore('effort',delta,(delta > 0 ? '+' : '−')+Math.abs(delta)+' Effort point'+(amount === 1 ? '' : 's')+'.');
-        messages.push((delta > 0 ? '+' : '−')+amount+' Effort');
-      }
-    }
-    const closeForm=$('session-close-form');
-    if(closeForm&&!$('session-wrapup')?.hidden){
-      const numberWord={one:1,two:2,three:3,four:4,five:5};
-      const ratingPattern=/\b(effort|resilience|willingness)\s*(?:(?:is|at|a|of|score(?:\s+is)?)\s*)?(one|two|three|four|five|[1-5])\b/g;
-      let ratingMatch;const captured=[];
-      while((ratingMatch=ratingPattern.exec(remaining))){
-        const value=numberWord[ratingMatch[2]]||Number(ratingMatch[2]);
-        const select=closeForm.elements['self_'+ratingMatch[1]];
-        if(select&&value>=1&&value<=5){select.value=String(value);captured.push(ratingMatch[1]+' '+value);}
-      }
-      const tier=remaining.match(/\b(?:i\s+(?:choose|chose|pick|picked|will\s+do|am\s+doing)|my\s+choice\s+is)\s+(have\s+fun|get\s+better|be\s+gritty)\b/);
-      if(tier){const label=tier[1].replace(/\b\w/g,letter=>letter.toUpperCase());closeForm.elements.homework_choice.value=label;captured.push('homework '+label);}
-      if(/\bi\s+(?:understand(?:\s+the)?\s+homework\s+and\s+agree|agree\s+(?:to\s+)?(?:the\s+)?homework)\b/.test(remaining)){
-        closeForm.elements.homework_agreed.checked=true;captured.push('homework agreement');
-      }
-      if(captured.length)voiceStatus.textContent='Closeout captured by voice · '+captured.join(' · ')+'. Review answers and save.';
-    }
-    if (messages.length) voiceStatus.textContent = transcript + ' · ' + messages.join(' · ');
-  };
-  listen('voice-score-toggle','click',() => {
-    if (scoringActive) {
-      stopLiveVoiceScoring();
-      voiceToggle.textContent = 'Start listening';
-      voiceToggle.setAttribute('aria-pressed','false');
-      voiceStatus.textContent = 'Voice scoring is off. Review the score and save the session when ready.';
-    } else beginVoiceScoring();
-  });
-  listen('grit-scores','click', event => {
-    const { dimension, direction } = event.target.dataset;
-    if (!Object.hasOwn(dimensions, dimension)) return;
-    changeScore(dimension,Number(direction)*scoreScale.step,`${dimension[0].toUpperCase()+dimension.slice(1)} adjusted.`);
-  });
-  listen('dock-resilience','click', () => {
-    changeScore('resilience',-scoreScale.step,'Resilience adjusted.');
-  });
-  listen('scale-apply','click', () => {
-    const max = Number($('scale-max').value);
-    const start = Number($('scale-start').value);
-    const step = Number($('scale-step').value);
-    if (![max,start,step].every(Number.isInteger) || max < 1 || max > 1000 || start < 0 ||
-        start > max || step < 1 || step > max) return announce('Use a maximum of 1–1000 and a start and step within that scale.');
-    scoreScale = { max,start,step };
-    scores = startingScores(); scoreMoment=''; lastNegativeDimension=''; recordId = undefined; paintScores();
-    announce('Scoring scale applied to the next saved session.');
-  });
-  listen('score-athlete','change', () => {
-    stopLiveVoiceScoring();
-    liveSessionReflectionId='';
-    $('session-open-form')?.reset();$('session-close-form')?.reset();
-    $('session-open-form')?.querySelectorAll('input,select,textarea,button').forEach(input=>input.disabled=false);
-    $('session-close-form')?.querySelectorAll('input,select,textarea,button').forEach(input=>{input.disabled=false;delete input.dataset.locked;});
-    if($('session-wrapup'))$('session-wrapup').hidden=true;
-    if($('session-open-status'))$('session-open-status').textContent='Choose an athlete and review the exact workout. The check-in is encouraged, but optional.';
-    if($('session-close-status'))$('session-close-status').textContent='';
-    resetSessionClock();paintSessionClock();
-    selected = $('score-athlete').value;
-    scoreAthlete = selected;
-    scores = startingScores(); recordId = undefined; scoreMoment=''; lastNegativeDimension=''; $('notes').value = ''; paintScores();
-    showAthlete(selected, 'session');
-  });
-  listen('notes','input', () => { recordId = undefined; });
-  showAthlete($('score-athlete').value, 'session');
-  formAction('score-form', async (data, form) => {
-    const id = recordId ||= crypto.randomUUID();
-    await get(db.rpc('grit_save_score', { record_id:id, athlete:data.athlete, maximum:scoreScale.max,
-      starting:scoreScale.start, increment_by:scoreScale.step, effort_score:scores.effort, attitude_score:scores.attitude,
-      resilience_score:scores.resilience, private_note:data.notes.trim() }));
-    if (form.isConnected) {
-      if (recordId === id && form.elements.athlete.value === data.athlete) {
-        scores = startingScores(); scoreMoment=''; lastNegativeDimension=''; paintScores(); recordId = undefined; form.elements.notes.value = '';
-        await showAthlete(data.athlete, 'session');
-      }
-      announce('GRIT scores and coach notes saved.');
-    }
   });
   listen('dictate','click', event => dictateInto($('notes'), event.currentTarget));
-}
-function stopLiveVoiceScoring() {
-  scoringActive = false;
-  const request = scoringRecognition;
-  scoringRecognition = null;
-  if (request) {
-    request.onresult = request.onerror = request.onend = null;
-    try { request.stop(); } catch {}
-  }
-  const button = $('voice-score-toggle');
-  if (button) {
-    button.textContent = 'Start listening';
-    button.setAttribute('aria-pressed','false');
-  }
-  const status = $('voice-score-status');
-  if (status) status.textContent = 'Voice scoring is off.';
 }
 function dictateInto(field, button, onTranscript, replace = false) {
   if (recognition) { recognition.stop(); return; }
@@ -3793,13 +3581,13 @@ async function pollDisplay() {
     const response = await fetch(url + '/rest/v1/grit_display?select=phase,feedback,ends_at,seconds,athlete_name,athlete_context,athlete_photo_url,session_title,next_session,workout_display,score_effort,score_attitude,score_resilience,score_max,score_message,session_prompt_state,session_prompts,homework_display', {
       headers:{ apikey:key, 'x-client-info':'grit-display/' + check.token }, cache:'no-store',
     });
-    if (!response.ok) throw new Error('Could not connect to the coach timer.');
+    if (!response.ok) throw new Error('Could not connect to the coach session.');
     const [state] = await response.json();
     if (check !== displayRead || route() !== 'display') return;
     check.state = state;
-    $('display-status').textContent = state ? 'Linked to coach timer' : 'Pairing expired or ended.';
+    $('display-status').textContent = state ? 'Linked to the live GRIT session' : 'Pairing expired or ended.';
     if (state) paintClock(state);
-    else { $('clock').textContent = '—'; $('display-phase').textContent = 'Waiting for timer'; $('display-feedback').textContent = ''; }
+    else { if($('display-score-total'))$('display-score-total').textContent='—'; if($('display-score-meter'))$('display-score-meter').value=0; if($('display-feedback'))$('display-feedback').textContent=''; }
   } catch (error) {
     if (check === displayRead && route() === 'display') $('display-status').textContent = explain(error) + ' Retrying…';
   } finally { check.busy = false; }
@@ -3812,7 +3600,6 @@ const views = { home, roster, program, session, library, anatomy:anatomyView, po
 const bindings = { home:bindHome, roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
   anatomy:bindAnatomy, lab:bindLab, portal:bindPortal, profile:bindAthleteProfile, display:bindDisplay, 'athlete-preview':bindAthletePreview };
 function render() {
-  stopLiveVoiceScoring();
   const page = route();
   if (page!=='portal' || isCoach()) clearAthleteLoginBackdrop();
   document.body.classList.toggle('tv', page === 'display');
@@ -3882,7 +3669,6 @@ window.addEventListener('focus',refreshVisibleSessions);
 
 window.addEventListener('hashchange', () => {
   announce();
-  stopLiveVoiceScoring();
   if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = ''; }
   if (profilePhotoPreviewUrl) { URL.revokeObjectURL(profilePhotoPreviewUrl); profilePhotoPreviewUrl = ''; }
   recognition?.abort();
