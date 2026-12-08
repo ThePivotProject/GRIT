@@ -174,14 +174,19 @@ function familyNotificationsMarkup() {
 }
 function coachNotificationsMarkup() {
   if (!isCoach()) return '';
-  return `<section class="panel coach-notifications"><div class="eyebrow">FAMILY COMMUNICATION</div><h2>Send a family update</h2>
-    <p>Choose an athlete to notify their linked family accounts. Updates appear in the family portal; opted-in devices also receive a push alert. Keep lock-screen messages general and avoid medical or private details.</p>
-    <form id="coach-notification-form" class="coach-notification-form">
-      <label>Athlete<select name="athlete_id" required>${athletes()}</select></label>
-      <label>Headline<input name="title" maxlength="100" required placeholder="A quick GRIT update"></label>
-      <label>Message<textarea name="body" maxlength="300" rows="3" required placeholder="Share a brief update with the family"></textarea></label>
-      <button type="submit">Send family update</button><p id="coach-notification-status" class="field-help" role="status">Nothing will be sent until you press the button.</p>
-    </form>
+  return `<section class="panel coach-notifications"><details class="coach-notification-history" open>
+      <summary><span><span class="eyebrow">COACH UPDATES</span><strong>Recent family notifications</strong></span><span class="disclosure-hint">Open / close</span></summary>
+      <div id="coach-notification-history-list"><p>Loading recent updates…</p></div>
+    </details>
+    <details class="coach-notification-compose"><summary><span><span class="eyebrow">FAMILY COMMUNICATION</span><strong>Send a family update</strong></span><span class="disclosure-hint">Compose</span></summary>
+      <p>Choose an athlete to notify their linked family accounts. Updates appear in the family portal; opted-in devices also receive a push alert. Keep lock-screen messages general and avoid medical or private details.</p>
+      <form id="coach-notification-form" class="coach-notification-form">
+        <label>Athlete<select name="athlete_id" required>${athletes()}</select></label>
+        <label>Headline<input name="title" maxlength="100" required placeholder="A quick GRIT update"></label>
+        <label>Message<textarea name="body" maxlength="300" rows="3" required placeholder="Share a brief update with the family"></textarea></label>
+        <button type="submit">Send family update</button><p id="coach-notification-status" class="field-help" role="status">Nothing will be sent until you press the button.</p>
+      </form>
+    </details>
   </section>`;
 }
 function bindFamilyHomeScreenPrompt() {
@@ -323,22 +328,23 @@ function home() {
   </section>
   ${familyHomeScreenPrompt()}
   ${coachNotificationsMarkup()}
-  ${isCoach() ? `<section class="panel coach-today"><div class="row"><div><div class="eyebrow">COACH OVERVIEW</div><h2>Today’s GRIT sessions</h2><p id="today-session-count" role="status">Loading today’s schedule…</p></div>
-      <div class="actions"><a class="button secondary" href="#athlete-preview">Preview athlete home</a><a class="button secondary" href="#session">Open session floor</a></div></div>
-      <ul id="today-sessions" class="list today-session-list" aria-live="polite"><li>Loading today’s sessions…</li></ul>
-      <details class="coach-week"><summary><span>GRIT this week</span><span id="week-session-count">Loading schedule…</span></summary>
-        <div id="week-sessions" class="week-session-days" aria-live="polite"><p>Loading this week’s sessions…</p></div>
-      </details></section>
-      <section class="panel coach-program-requests"><div class="eyebrow">COACH WORKFLOW</div><h2>Training requests</h2><div id="coach-program-request-list">Loading requests…</div></section>
-      <section class="panel coach-grit-card-review"><div class="eyebrow">COMMUNITY · COACH REVIEW</div><h2>GRIT Cards to review</h2>
-        <p>Athletes write one card from Athlete Home each week. Submitted messages stay private until you approve them for the selected teammate.</p>
-        <div id="coach-grit-card-list">Loading submitted cards…</div></section>` : ''}
-  <div class="landing-links">
+  ${isCoach() ? `<details class="coach-home-disclosure coach-today-disclosure"><summary><span><span class="eyebrow">COACH OVERVIEW</span><strong>Today’s GRIT sessions</strong></span><span id="today-session-count" class="disclosure-hint">Loading today’s schedule…</span></summary>
+      <div class="coach-disclosure-body"><div class="actions"><a class="button secondary" href="#athlete-preview">Preview athlete home</a><a class="button secondary" href="#session">Open session floor</a></div>
+        <ul id="today-sessions" class="list today-session-list" aria-live="polite"><li>Loading today’s sessions…</li></ul></div>
+    </details>
+    <details class="coach-home-disclosure coach-week"><summary><span><span class="eyebrow">LOOK AHEAD</span><strong>GRIT this week</strong></span><span id="week-session-count" class="disclosure-hint">Loading schedule…</span></summary>
+      <div id="week-sessions" class="week-session-days coach-disclosure-body" aria-live="polite"><p>Loading this week’s sessions…</p></div>
+    </details>
+    <details class="coach-home-disclosure coach-program-requests"><summary><span><span class="eyebrow">COACH WORKFLOW</span><strong>Training requests</strong></span><span class="disclosure-hint">Review</span></summary><div id="coach-program-request-list" class="coach-disclosure-body">Loading requests…</div></details>
+    <details class="coach-home-disclosure coach-grit-card-review"><summary><span><span class="eyebrow">COMMUNITY</span><strong>GRIT Cards to review</strong></span><span class="disclosure-hint">Review</span></summary>
+      <div class="coach-disclosure-body"><p>Athletes write one card from Athlete Home each week. Submitted messages stay private until you approve them for the selected teammate.</p>
+        <div id="coach-grit-card-list">Loading submitted cards…</div></div></details>
+    <details class="coach-home-disclosure coach-tool-links"><summary><span><span class="eyebrow">QUICK ACCESS</span><strong>Coach tools</strong></span><span class="disclosure-hint">Roster · training · anatomy</span></summary><div class="landing-links coach-disclosure-body">` : '<div class="landing-links">'}
     <a class="panel landing-card" href="#program"><span class="eyebrow">GRIT TRAINING</span><h2>Your week in GRIT</h2><span>Open your training plan →</span></a>
     <a class="panel landing-card" href="${isCoach() ? '#roster' : '#portal'}"><span class="eyebrow">ATHLETE PROFILES</span>
       <h2>${isCoach() ? 'Manage your roster' : 'Training and progress'}</h2><span>${isCoach() ? 'Open athlete roster' : 'Open family portal'} →</span></a>
     <a class="panel landing-card" href="#anatomy"><span class="eyebrow">GRIT ANATOMY</span><h2>Know what powers it</h2><span>Open movement guides →</span></a>
-  </div>`;
+  </div>${isCoach()?'</details>':''}`;
 }
 function athletePreview() {
   if (!isCoach()) return guestHome();
@@ -716,7 +722,24 @@ function bindCoachNotifications() {
     if(error) throw new Error(error.message||'The update could not be sent.');
     form.reset();
     if(status) status.textContent=`Saved for ${result?.family_count||0} linked family account${result?.family_count===1?'':'s'}; push alert sent to ${result?.devices_sent||0} opted-in device${result?.devices_sent===1?'':'s'}.`;
+    await refreshCoachNotificationHistory();
   },message=>{const status=$('coach-notification-status');if(status)status.textContent=message;});
+  void refreshCoachNotificationHistory();
+}
+async function refreshCoachNotificationHistory(){
+  const target=$('coach-notification-history-list');
+  if(!target||!isCoach()||!user)return;
+  const coach=user.id;
+  try{
+    const rows=await get(db.from('grit_notifications').select('id,athlete_id,title,body,created_at')
+      .eq('coach_id',coach).order('created_at',{ascending:false}).limit(10));
+    if(!target.isConnected||user?.id!==coach)return;
+    target.innerHTML=rows.length?`<ul class="family-notification-list">${rows.map(row=>{
+      const athlete=coached().find(item=>item.id===row.athlete_id);
+      return `<li><div class="row"><strong>${escape(row.title)}</strong><time>${escape(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(row.created_at)))}</time></div>
+        <p>${escape(row.body)}</p><small>${escape(athlete?.display_name||'Athlete')}</small></li>`;
+    }).join('')}</ul>`:'<p>No family updates sent yet.</p>';
+  }catch(error){if(target.isConnected&&user?.id===coach)target.innerHTML=`<p>Recent updates could not be loaded. ${escape(explain(error))}</p>`;}
 }
 function roster() {
   const roster = coached();
@@ -1012,7 +1035,7 @@ function program() {
     ${heading('GRIT Training', 'Coach-built sessions, reusable program blocks and athlete assignment.')}</section>
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
   <section class="training-paths" aria-label="Choose a training task">
-    <button type="button" class="training-path" data-training-path="custom"><span class="eyebrow">01 · FROM THE VAULT</span><strong>Build from the exercise vault</strong><small>Choose one movement for stretch, core, main lift and athletic movement.</small></button>
+    <button type="button" class="training-path" data-training-path="custom"><span class="eyebrow">01 · FROM THE VAULT</span><strong>Build from the exercise vault</strong><small>Choose stretch, core, a focus lift, agility and speed.</small></button>
     <button type="button" class="training-path" data-training-path="generate"><span class="eyebrow">02 · PROGRAMMING</span><strong>Generate today or a training block</strong><small>Create a coach-reviewed workout or a progressive 2–8 week plan.</small></button>
     <button type="button" class="training-path" data-training-path="templates"><span class="eyebrow">03 · REUSABLE PLANS</span><strong>Program template studio</strong><small>Save, adapt, print and assign 4–8 week programs.</small></button>
   </section>
@@ -1027,13 +1050,20 @@ function program() {
     </form>
     <div id="program-template-list" class="program-template-list" aria-live="polite"><p>Loading private templates…</p></div>
   </section>
-  <section class="panel training-path-panel" id="custom-builder" hidden><div class="eyebrow">CUSTOM WORKOUT</div><h2>Build from the vault</h2>
-    <p>Choose one movement for each part of the session. You can adjust the prescriptions before saving.</p>
-    <form id="custom-workout-form" class="program-fields"><label>Athlete<select name="athlete" required>${athletes()}</select></label>
+  <section class="coach-builder-shell" id="custom-builder" hidden><header class="coach-builder-heading"><div><div class="eyebrow">COACH WORKOUT STUDIO</div><h2>Build the session</h2><p>Pick five clear pieces, then review the workout as one plan.</p></div><span class="coach-builder-mark" aria-hidden="true">THE<br>GRIT<span>.</span></span></header>
+    <form id="custom-workout-form" class="coach-builder-form"><div class="coach-builder-settings">
+      <label>Athlete<select name="athlete" required>${athletes()}</select></label>
       <label>Workout date<input name="scheduled_on" type="date" value="${today()}" required></label>
       <label>Workout title<input name="title" maxlength="120" value="Custom GRIT workout" required></label>
-      ${[['stretch','Stretch'],['core','Core'],['main_lift','Main lift'],['movement','Movement']].map(([key,label])=>`<label>${label}<select name="${key}" required><option value="">Choose from exercise vault</option>${workoutPicker.map((exercise,i)=>`<option value="${i}">${escape(exercise.name)}</option>`).join('')}</select></label>`).join('')}
-      <div class="actions"><button type="submit">Review this workout</button><a class="button secondary" href="#library">Browse exercise vault ↗</a></div>
+    </div>
+      <div class="builder-movement-grid">
+        ${customBuilderSlot('stretch','Stretch & prep','Mobility first',item=>item.vaultCategory==='Dynamic Stretch')}
+        ${customBuilderSlot('core','Core','Brace and transfer force',item=>item.vaultCategory==='Core'||item.category==='Core and stability')}
+        ${customBuilderSlot('main_lift','Focus · Main lift','Build the priority',item=>['Main Lift','Single-leg strength','Upper-body strength','Rotational power','Sport-specific athleticism'].includes(item.vaultCategory||item.category))}
+        ${customBuilderSlot('agility','Agility','Brake, plant and redirect',item=>item.vaultCategory==='Agility'&&item.dose!=='speed')}
+        ${customBuilderSlot('speed','Speed','First step and acceleration',item=>item.category==='Speed and agility'&&item.dose==='speed')}
+      </div>
+      <div class="coach-builder-footer"><p>Each pick is adjustable in the workout review.</p><div class="actions"><button type="submit">Review my session <span>→</span></button><a class="button secondary" href="#library">Browse exercise vault</a></div></div>
     </form></section>
   <details class="training-generator-disclosure" id="generator-disclosure"><summary><strong>Generate today’s workout or a 2–8 week program</strong><span>Open builder</span></summary>
   <section class="panel build-panel"><div class="build-panel-heading"><div><div class="eyebrow">WORKOUT + PROGRAM BUILDER</div><h2>Build the next block</h2></div><span class="build-step">01 / BUILD</span></div>
@@ -1105,6 +1135,12 @@ function program() {
   <div id="plan-preview">${preview.length ? editablePlan() : '<p class="empty-preview">Your workout draft will appear here.</p>'}</div></section>`;
 }
 const workoutPicker = [...coachExercises,...addedCore];
+function customBuilderSlot(name,title,caption,accept){
+  const items=[...new Map(workoutPicker.filter(accept).map(item=>[item.name,item])).values()].sort((a,b)=>a.name.localeCompare(b.name));
+  return `<label class="builder-movement-card" data-builder-card="${escape(name)}"><span class="builder-card-heading"><span class="builder-step">${escape(title)}</span><small>${escape(caption)}</small></span>
+    <select name="${escape(name)}" data-builder-slot="${escape(name)}" required><option value="">Choose from exercise vault</option>${items.map(item=>`<option value="${escape(item.name)}">${escape(item.name)}</option>`).join('')}</select>
+    <span class="builder-movement-preview" data-builder-preview="${escape(name)}">Choose a movement to see its coaching note.</span></label>`;
+}
 function sessionMapOptions(name,label,accept) {
   const names=[...new Set(workoutPicker.filter(accept).map(item=>item.name))].sort((a,b)=>a.localeCompare(b));
   return `<label>${label}<select name="${name}"><option value="">Auto-select from focus</option>${names.map(item=>`<option value="${escape(item)}">${escape(item)}</option>`).join('')}</select></label>`;
@@ -1623,7 +1659,7 @@ async function loadSessionHomework(id,target,allowSubmit=false) {
     const [rows,assigned]=await Promise.all([
       get(db.from('grit_session_reflections').select('id,session_date,workout_title,homework_movement,homework_levels,homework_due_on,homework_choice,homework_agreed,self_effort,self_resilience,self_willingness,coach_feedback,homework_photo_path,created_at')
         .eq('athlete_id',id).not('homework_movement','is',null).order('created_at',{ascending:false}).limit(3)),
-      get(db.from('grit_homework_assignments').select('id,due_on,options,selected_option,assigned_at,athlete_ideas')
+      get(db.from('grit_homework_assignments').select('id,due_on,options,selected_option,assigned_at,athlete_ideas,homework_agreed,homework_photo_path')
         .eq('athlete_id',id).order('assigned_at',{ascending:false}).limit(3))
     ]);
     if(!target.isConnected||target.dataset.athlete!==id)return;
@@ -1636,9 +1672,14 @@ async function loadSessionHomework(id,target,allowSubmit=false) {
       if(entry.kind==='assigned'){
         const levels=Array.isArray(row.options)?row.options:[];
         const movement=levels[0]?.movement||'Homework movement';
+        const chosen=levels[Number(row.selected_option)-1];
+        let photo='';
+        if(row.homework_photo_path){try{photo=(await get(db.storage.from('grit-session-photos').createSignedUrl(row.homework_photo_path,28800))).signedUrl||'';}catch{}}
         return `<article class="session-homework-assignment"><div class="eyebrow">COACH-ASSIGNED HOMEWORK · DUE ${escape(fmt(row.due_on))}</div>
           <h3>${escape(movement)}</h3><p>One movement · choose the level that fits your week.</p>
           <div class="homework-tier-display">${levels.map((level,index)=>`<div class="${Number(row.selected_option)===index+1?'is-chosen':''}"><strong>${escape(level.label||`Level ${index+1}`)}</strong><span>${escape(level.sets)} sets · ${escape(level.reps)}</span></div>`).join('')}</div>
+          ${chosen?`<p class="homework-choice-note">Athlete chose: <strong>${escape(chosen.label)}</strong>${row.homework_agreed?' · Agreed':''}</p>`:''}
+          ${photo?`<figure class="homework-success-photo"><img src="${escape(photo)}" alt="Athlete’s homework celebration photo"><figcaption>One step taken. Keep building.</figcaption></figure>`:''}
           ${row.athlete_ideas?`<div class="homework-choice-note"><strong>Your ideas</strong>${compactNoteMarkup(row.athlete_ideas,'Read ideas')}</div>`:''}
         </article>`;
       }
@@ -2316,14 +2357,26 @@ function bindProgram() {
       button.dataset.trainingPath==='templates'?$('program-template-studio'):$('generator-disclosure');
     target?.scrollIntoView({block:'start',behavior:'smooth'});
   });
+  const customForm=$('custom-workout-form');
+  customForm?.addEventListener('change',event=>{
+    const select=event.target.closest('[data-builder-slot]');
+    if(!select)return;
+    const preview=customForm.querySelector(`[data-builder-preview="${select.dataset.builderSlot}"]`);
+    const exercise=workoutPicker.find(item=>item.name===select.value);
+    if(!preview)return;
+    preview.innerHTML=exercise?`${movementWhy(exercise)}<small>Equipment · ${escape(exercise.equipment||'Coach choice')}</small>`:'Choose a movement to see its coaching note.';
+  });
   formAction('custom-workout-form',(data)=>{
     const athlete=coached().find(item=>item.id===data.athlete);
     if(!athlete) throw new Error('Choose an athlete from your roster.');
-    const slots=[['stretch','Stretch'],['core','Core'],['main_lift','Main lift'],['movement','Movement']];
-    const selectedExercises=slots.map(([key,section])=>{
-      const exercise=workoutPicker[Number(data[key])];
+    const slots=[
+      ['stretch','Stretch',2,'30 sec',45],['core','Core',3,'8',45],['main_lift','Main lift',3,'8',75],
+      ['agility','Agility',3,'4 each side',75],['speed','Speed',4,'10 yards',90],
+    ];
+    const selectedExercises=slots.map(([key,section,sets,reps,rest])=>{
+      const exercise=workoutPicker.find(item=>item.name===data[key]);
       if(!exercise) throw new Error('Choose one exercise for '+section.toLowerCase()+'.');
-      return {...exercise,section,sets:section==='Stretch'?2:3,reps:section==='Stretch'?'30 sec':section==='Movement'?'4 each side':'8',rest:section==='Movement'?75:60,cue:exercise.reviewRequired?'':exercise.cue};
+      return {...exercise,section,sets,reps,rest,cue:exercise.reviewRequired?'':exercise.cue};
     });
     preview=[{scheduled_on:data.scheduled_on,title:data.title.trim(),exercises:selectedExercises}];
     planOwner=athlete.id; selected=athlete.id; injuryReviewRequired=false;
@@ -2333,7 +2386,7 @@ function bindProgram() {
     $('view-workout-draft').hidden=true;
     $('generator-disclosure').open=false;
     $('workout-review').scrollIntoView({block:'start',behavior:'smooth'});
-    announce('Four-part workout draft opened. Review the prescriptions before saving.');
+    announce('Five-part workout draft opened. Review the prescriptions before saving.');
   });
   const setup = $('plan-form');
   let injuryReviewRequired = false;
@@ -2906,12 +2959,16 @@ function bindSessionClock() {
       await get(db.storage.from('grit-session-photos').upload(photoPath,photo,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'}));
     }
     for(const level of levels)level.chosen=level.label===data.homework_choice;
-    const saved=await get(db.from('grit_session_reflections').update({be_bold_movement:data.be_bold_movement,
-      learned:data.learned.trim(),takeaway:data.takeaway.trim(),homework_movement:data.homework_movement,
-      homework_levels:levels,homework_due_on:data.homework_due_on,homework_choice:data.homework_choice,
+    const homeworkExisting=await get(db.from('grit_homework_assignments').select('id').eq('session_reflection_id',liveSessionReflectionId).maybeSingle());
+    if(!homeworkExisting)await get(db.from('grit_homework_assignments').insert({athlete_id:athleteId,due_on:data.homework_due_on,
+      options:levels.map(({label,sets,reps})=>({label,sets,reps,movement:data.homework_movement})),
+      selected_option:levels.findIndex(level=>level.label===data.homework_choice)+1,
       homework_agreed:data.homework_agreed==='on',homework_agreed_at:data.homework_agreed==='on'?new Date().toISOString():null,
+      homework_photo_path:photoPath,session_reflection_id:liveSessionReflectionId}).select('id').single());
+    await get(db.from('grit_session_reflections').update({be_bold_movement:data.be_bold_movement,
+      learned:data.learned.trim(),takeaway:data.takeaway.trim(),
       self_effort:data.self_effort?Number(data.self_effort):null,self_resilience:data.self_resilience?Number(data.self_resilience):null,self_willingness:data.self_willingness?Number(data.self_willingness):null,
-      coach_feedback:String(data.coach_feedback||'').trim()||null,homework_photo_path:photoPath,
+      coach_feedback:String(data.coach_feedback||'').trim()||null,
       status:'complete',completed_at:new Date().toISOString()})
       .eq('id',liveSessionReflectionId).eq('athlete_id',athleteId).select('id').single());
     $('session-close-status').textContent='Saved. The athlete’s homework is now on their home and profile.';
@@ -4113,7 +4170,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=61').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=62').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
