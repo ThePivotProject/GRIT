@@ -1130,6 +1130,39 @@ body[data-page="portal"] :is(button,.button,input,select,textarea),
 .athlete-self-copy label { flex:1; min-width:220px; margin:0; }
 .athlete-self-copy form button { min-height:43px; }
 .athlete-self-copy #athlete-photo-status { width:100%; margin:0; }
+.athlete-profile-page { display:grid; gap:16px; max-width:1120px; margin:0 auto; }
+.athlete-profile-view-hero { grid-template-columns:minmax(220px,36%) minmax(0,1fr); gap:clamp(20px,4vw,46px); margin:0; padding:clamp(16px,3vw,30px); border:1px solid #ffffff20; border-top:2px solid var(--orange); border-radius:16px; background:linear-gradient(115deg,#111820e8,#111318e8 70%); }
+.athlete-profile-large-photo { position:relative; min-height:280px; aspect-ratio:4/5; overflow:hidden; border:1px solid #ff9a6c70; border-radius:12px; background:linear-gradient(145deg,#36251e,#101319 68%); box-shadow:0 16px 44px #0006; }
+.athlete-profile-large-photo img { display:block; width:100%; height:100%; object-fit:cover; }
+.athlete-profile-large-photo span { position:absolute; inset:0; display:grid; place-items:center; color:var(--orange); font:900 1.8rem var(--athletic); letter-spacing:.14em; }
+.athlete-profile-identity h1 { margin:10px 0 8px; font:850 clamp(2.4rem,6vw,5.2rem)/.9 var(--athletic); text-transform:uppercase; overflow-wrap:anywhere; }
+.athlete-profile-sport { margin:0 0 25px; color:#d4d3d2; font-size:1.08rem; }
+.athlete-profile-identity .profile-motto-label { margin-top:18px; }
+.athlete-profile-identity blockquote { max-width:30ch; margin:8px 0 20px; color:#ffd0b2; font:italic 400 clamp(1.25rem,2.2vw,1.8rem)/1.12 var(--serif); }
+.profile-athlete-picker { max-width:360px; margin:12px 0; }
+.profile-photo-upload { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:20px; align-items:center; }
+.profile-photo-upload h2,.athlete-profile-section h2 { margin:4px 0 8px; font:800 clamp(1.6rem,3vw,2.2rem)/1 var(--athletic); }
+.profile-photo-upload p,.athlete-profile-section>p { color:#d2cdca; }
+.profile-photo-upload form { display:flex; flex-wrap:wrap; align-items:end; gap:9px 14px; }
+.profile-photo-upload label { flex:1; min-width:220px; margin:0; }
+.profile-photo-upload form button { min-height:44px; }
+.profile-photo-upload #athlete-profile-photo-status { width:100%; margin:0; }
+.athlete-profile-section { padding:clamp(18px,3vw,28px); }
+.athlete-profile-section>.row { align-items:end; gap:16px; margin-bottom:14px; }
+.athlete-profile-section>.row p { max-width:40ch; margin:0; }
+.athlete-best-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.personal-best-card { display:grid; gap:6px; min-width:0; padding:13px; margin:0; border:1px solid #ffffff20; border-radius:10px; background:#ffffff07; }
+.personal-best-card>span:first-child { font-weight:750; }
+.personal-best-entry { display:grid; grid-template-columns:minmax(0,1fr) 42px; align-items:center; gap:8px; }
+.personal-best-entry b { color:#ffc19d; font-size:.9rem; }
+.personal-best-card input { width:100%; min-width:0; min-height:42px; margin:0; }
+.personal-best-date-label { color:#bbb6b3; font-size:.76rem; }
+.profile-save-actions { align-items:center; margin-top:14px; }
+.profile-save-actions p { margin:0; }
+.future-plans-field { max-width:760px; }
+.future-plans-field textarea { min-height:96px; }
+.future-plans-section form button { margin-top:8px; }
+.athlete-profile-page>.button { justify-self:start; }
 @media (max-width: 700px) {
   html { overscroll-behavior-x: none; }
   body { overflow-x: clip; }
@@ -1162,6 +1195,15 @@ body[data-page="portal"] :is(button,.button,input,select,textarea),
   .athlete-self-copy h2 { font-size:1.5rem; }
   .athlete-self-copy form { grid-column:1/-1; }
   .athlete-self-copy label { min-width:100%; }
+  .athlete-profile-view-hero { grid-template-columns:minmax(0,1fr); gap:18px; padding:14px; }
+  .athlete-profile-large-photo { min-height:0; aspect-ratio:4/3; max-height:46vh; }
+  .athlete-profile-identity h1 { font-size:clamp(2.3rem,12vw,3.5rem); }
+  .athlete-profile-sport { margin-bottom:18px; }
+  .profile-photo-upload { grid-template-columns:minmax(0,1fr); padding:14px; }
+  .profile-photo-upload label { min-width:100%; }
+  .athlete-profile-section>.row { align-items:flex-start; flex-direction:column; }
+  .athlete-best-grid { grid-template-columns:minmax(0,1fr); }
+  .profile-save-actions { align-items:stretch; flex-direction:column; }
 }
 .masthead nav { flex: 1; justify-content: flex-end; }
 .nav-toggle { display: none; }
