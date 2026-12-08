@@ -17,8 +17,8 @@
   --canvas: #101319;
   --stadium-art: url("./images/grit-site-background.jpg");
   --stadium-art-mobile: url("./images/grit-iphone-approved.jpg");
-  --panel: #171a20d9;
-  --field: #12151acb;
+  --panel: #171a20ed;
+  --field: #12151ae8;
   --line: #f5e5d328;
   --orange: #ff8b58;
   --action: #ff9a6c;
@@ -39,7 +39,7 @@ body::before {
   content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
   background-color:#0b1320;
   background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 9%,#ff8b5838 0%,transparent 38%),var(--stadium-art);
-  background-size:100% 100%,100% 100%,min(100%,1500px) auto;
+  background-size:100% 100%,100% 100%,min(96%,1440px) auto;
   background-position:center,center,center top;
   background-repeat:no-repeat;
 }
@@ -171,7 +171,7 @@ main { padding: 0 var(--pad) max(36px,env(safe-area-inset-bottom)); }
 .anatomy { grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); }
 .panel {
   padding: clamp(17px,2.5vw,31px); min-width: 0;
-  background: linear-gradient(145deg,#20232bd9,#11141acd); border: 1px solid #f4e9dc20; border-radius: 18px;
+  background: linear-gradient(145deg,#20232bf2,#11141ae8); border: 1px solid #f4e9dc20; border-radius: 18px;
   box-shadow: 0 18px 56px #06060c38; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
 .panel h2 { margin-bottom: 12px; }
@@ -382,6 +382,10 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
 }
 .voice-active { color: #16100c !important; background: var(--orange) !important; box-shadow: 0 0 0 4px #ff9a6c45; }
 .coach-today { border-left: 3px solid var(--orange); }
+body.landing #view:has(.coach-today) { display:flex; flex-direction:column; }
+body.landing #view:has(.coach-today) > .coach-today { order:-2; }
+body.landing #view:has(.coach-today) > .performance-hero { order:-1; }
+.coach-today { background:linear-gradient(145deg,#20232bf7,#11141af2); }
 .coach-week { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
 .coach-week > summary { display:flex; justify-content:space-between; gap:14px; align-items:center; color:var(--ink); cursor:pointer; font:750 1.15rem/1.2 var(--athletic); list-style:none; }
 .coach-week > summary::-webkit-details-marker { display:none; }
@@ -399,6 +403,23 @@ video { display: block; width: 100%; max-height: 52vh; margin: 10px 0; backgroun
 .session-actions button { min-height:38px; padding:7px 10px; font-size:.83rem; }
 .today-session time { color: #ffc09b; font-weight: 750; }
 .today-session strong { overflow-wrap: anywhere; }
+.session-focus-map { margin:12px 0; padding:12px 14px; border:1px solid #ffffff24; background:#10141cf2; }
+.session-focus-map summary { color:#ffd1b0; font:750 1.08rem/1.2 var(--athletic); cursor:pointer; }
+.session-focus-map p { margin:8px 0; font-size:.88rem; }
+.session-focus-map .program-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 14px; }
+.athlete-challenge,.core-gauntlet { margin:18px 0; background:linear-gradient(145deg,#1a202bf5,#11151cf2); }
+.athlete-challenge { border-left:3px solid var(--orange); }
+.challenge-levels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:14px 0; }
+.challenge-levels article { display:grid; align-content:start; gap:5px; padding:12px; border-top:2px solid var(--orange); background:#090d14c9; }
+.challenge-levels strong { font:800 1.15rem/1 var(--athletic); }
+.challenge-levels span { color:#ffb18a; font-weight:850; }
+.challenge-levels small { color:var(--muted); }
+.core-gauntlet { border-left:3px solid #8bc7e8; }
+.core-gauntlet ol { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:0; margin:14px 0; list-style:none; counter-reset:gauntlet; }
+.core-gauntlet li { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 12px; padding:11px; background:#090d14c9; border-bottom:1px solid #ffffff20; counter-increment:gauntlet; }
+.core-gauntlet li::before { content:counter(gauntlet,decimal-leading-zero); color:var(--orange); font:800 1.3rem/1 var(--athletic); }
+.core-gauntlet li strong { font:750 1.05rem/1.1 var(--athletic); }
+.core-gauntlet li span { grid-column:2; color:var(--muted); font-size:.9rem; }
 .assigned-workouts { margin-top: 24px; padding-top: 19px; border-top: 1px solid var(--line); }
 .assigned-workouts h3 { margin: 4px 0 12px; }
 .plan-save-confirmation { border-left: 3px solid var(--orange); background: #2b211deb; }
@@ -785,6 +806,13 @@ body[data-page="home"] .grit-guest-hero .hero-brand-parent { display:block; grid
 .coach-homework-review { margin:12px 0; padding:16px 18px; border-left:2px solid var(--orange); background:#ffffff06; }
 .coach-homework-review:has(#roster-homework-assignment:empty) { display:none; }
 @media(max-width:700px) {
+  .session-focus-map .program-fields { grid-template-columns:minmax(0,1fr); }
+  .challenge-levels { grid-template-columns:minmax(0,1fr); }
+  .core-gauntlet ol { grid-template-columns:minmax(0,1fr); }
+  .today-session { grid-template-columns:minmax(74px,.35fr) minmax(0,1fr); gap:8px; }
+  .today-session .session-actions { grid-column:1/-1; justify-content:flex-start; }
+  .today-session .session-actions button { flex:1 1 auto; }
+  .week-day .today-session { grid-template-columns:minmax(68px,.35fr) minmax(0,1fr); }
   .grit-card-form { grid-template-columns:minmax(0,1fr); }
   .grit-card-form label:nth-child(2),.grit-card-form .field-help,.grit-impact-note { grid-column:1; }
   .training-paths { grid-template-columns:minmax(0,1fr); gap:8px; }
@@ -896,7 +924,7 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
 
 @media (max-width: 700px) {
   body { background-image: none; }
-  body::before { position:fixed; background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art-mobile); background-size:100% 100%,100% 100%,100% 100%; background-position:center,center,center; background-repeat:no-repeat; }
+  body::before { position:fixed; background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art-mobile); background-size:100% 100%,100% 100%,98% 98%; background-position:center,center,center center; background-repeat:no-repeat; }
   body::after { position: fixed; }
   body.tv::before { display:none; }
   .workspace { min-width: 0; }
@@ -917,8 +945,8 @@ body.athlete-login-backdrop::before {
 @media (max-width: 700px) {
   body[data-page="program"]::before {
     background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art-mobile);
-    background-size:100% 100%,100% 100%,100% 100%;
-    background-position:center,center,center;
+    background-size:100% 100%,100% 100%,98% 98%;
+    background-position:center,center,center center;
     background-repeat:no-repeat;
     position:fixed;
   }
@@ -927,8 +955,8 @@ body.athlete-login-backdrop::before {
       linear-gradient(180deg,#10131910 0%,#10131940 100%),
       radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),
       var(--stadium-art-mobile);
-      background-size: 100% 100%,100% 100%,100% 100%;
-      background-position: center,center,center;
+      background-size: 100% 100%,100% 100%,98% 98%;
+      background-position: center,center,center center;
       position:fixed;
   }
 }
@@ -1334,8 +1362,9 @@ body[data-page="roster"] .athlete-switcher {
 /* Final polish overrides for the simplified coach and athlete flows. */
 @media(max-width:700px) {
   body[data-page="program"] .build-panel,
-  body[data-page="program"] #workout-review { padding:15px 12px; border:1px solid #ffffff20; border-radius:15px; background:linear-gradient(145deg,#20232bd9,#11141acd); box-shadow:0 14px 38px #05070c55; }
-  body[data-page="program"] .brief-entry { margin:8px 0 0; padding:12px; border:1px solid #ffffff22; border-radius:12px; background:linear-gradient(140deg,#ffffff0b,#0c10189c); }
+  body[data-page="program"] .build-panel,
+  body[data-page="program"] #workout-review { padding:15px 12px; border:1px solid #ffffff20; border-radius:15px; background:linear-gradient(145deg,#20232bf2,#11141af2); box-shadow:0 14px 38px #05070c55; }
+  body[data-page="program"] .brief-entry { margin:8px 0 0; padding:12px; border:1px solid #ffffff22; border-radius:12px; background:linear-gradient(140deg,#ffffff0d,#0c1018ed); }
   body[data-page="program"] .brief-entry .actions { display:flex; flex-wrap:wrap; }
   body[data-page="program"] .brief-entry .actions button { width:auto; }
   body[data-page="program"] .build-questions fieldset { padding:12px 0; }

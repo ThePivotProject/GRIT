@@ -558,7 +558,7 @@ async function loadCoachTodaySessions() {
     list.innerHTML = todayRows.length ? todayRows.map(row => {
       const athlete = profiles.find(a=>a.id===row.athlete_id);
       return `<li class="today-session"><time>${escape(sessionTimeLabel(row.starts_at))}</time><strong>${escape(athlete?.display_name||'Athlete')}</strong>
-        <div class="session-actions"><button class="secondary" type="button" data-daily-session="${escape(row.athlete_id)}">Session</button><button class="secondary" type="button" data-week-workout="${escape(row.athlete_id)}">Workout</button><button class="secondary" type="button" data-week-note="${escape(row.athlete_id)}">Note</button></div></li>`;
+        <div class="session-actions"><button class="secondary" type="button" data-daily-session="${escape(row.athlete_id)}">Open session</button><button type="button" data-week-workout="${escape(row.athlete_id)}" data-workout-date="${escape(dayAtAppZone(row.starts_at))}">Build today’s workout</button><button class="secondary" type="button" data-week-note="${escape(row.athlete_id)}">Note</button></div></li>`;
     }).join('') : '<li>No individual GRIT sessions are listed for today.</li>';
     if (week && weekCount) {
       weekCount.textContent = `${visibleRows.length} session${visibleRows.length===1?'':'s'}`;
@@ -568,7 +568,7 @@ async function loadCoachTodaySessions() {
         const dayLabel = index===0 ? 'Today' : index===1 ? 'Tomorrow' : new Intl.DateTimeFormat(undefined,{timeZone:'UTC',weekday:'long',month:'short',day:'numeric'}).format(date);
         return `<section class="week-day"><h3>${escape(dayLabel)}<span>${dayRows.length} session${dayRows.length===1?'':'s'}</span></h3>${dayRows.length ? `<ul class="list">${dayRows.map(row=>{
           const athlete=profiles.find(a=>a.id===row.athlete_id);
-          return `<li class="today-session"><time>${escape(sessionTimeLabel(row.starts_at))}</time><strong>${escape(athlete?.display_name||'Athlete')}</strong><div class="session-actions"><button class="secondary" type="button" data-daily-session="${escape(row.athlete_id)}">Session</button><button class="secondary" type="button" data-week-workout="${escape(row.athlete_id)}">Workout</button><button class="secondary" type="button" data-week-note="${escape(row.athlete_id)}">Note</button></div></li>`;
+          return `<li class="today-session"><time>${escape(sessionTimeLabel(row.starts_at))}</time><strong>${escape(athlete?.display_name||'Athlete')}</strong><div class="session-actions"><button class="secondary" type="button" data-daily-session="${escape(row.athlete_id)}">Open session</button><button type="button" data-week-workout="${escape(row.athlete_id)}" data-workout-date="${escape(dayAtAppZone(row.starts_at))}">Build workout</button><button class="secondary" type="button" data-week-note="${escape(row.athlete_id)}">Note</button></div></li>`;
         }).join('')}</ul>` : '<p class="field-help">No individual GRIT sessions scheduled.</p>'}</section>`;
       }).join('');
     }
@@ -600,6 +600,20 @@ function bindHome() {
     selected=target.id;
     if(button.hasAttribute('data-week-workout')) workoutAthleteIntent=target.id;
     location.hash=button.hasAttribute('data-week-note') || button.hasAttribute('data-week-workout') ? '#program' : '#session';
+    if(button.hasAttribute('data-week-workout')) setTimeout(()=>{
+      const form=$('plan-form');
+      if(!form?.isConnected) return;
+      $('generator-disclosure').open=true;
+      $('brief-mode').value='dictate';
+      $('brief-input-area').hidden=false;
+      $('plan-athlete').value=target.id;
+      form.elements.start.value=button.dataset.workoutDate||today();
+      $('workout-brief').value='30-minute workout for '+target.display_name+'. ';
+      $('brief-athlete-status').hidden=false;
+      $('brief-athlete-status').textContent='Workout athlete locked to '+target.display_name+'. Dictate or type the session focus; their name is already selected.';
+      document.querySelector('[data-training-path="generate"]')?.scrollIntoView({block:'start',behavior:'smooth'});
+      $('workout-brief').focus({preventScroll:true});
+    },100);
     if(button.hasAttribute('data-week-note')) setTimeout(()=>{
       const form=$('voice-note-form'); if(!form?.isConnected) return;
       form.hidden=false; form.elements.athlete.value=target.id; form.scrollIntoView({block:'center'}); form.elements.note.focus();
@@ -811,6 +825,40 @@ function trainingProgramCards() {
     ].map(([title,description])=>`<article class="training-program-card"><span class="eyebrow">COMING SOON</span><h3>${title}</h3><p>${description}</p></article>`).join('')}</div>
   </section>`;
 }
+const weeklyChallenges = [
+  { title:'Fast feet, strong finish', rounds:[2,3,4], details:'Complete each movement in order: 12 controlled squats, 8 reverse lunges per side, 6 incline or floor push-ups, a 20-second plank, then 12 low pogo contacts.' },
+  { title:'Own the landing', rounds:[2,3,4], details:'Complete each movement in order: 6 squat-to-reaches, 5 low jump-and-stick landings, 8 step-back lunges per side, 20 seconds of side plank per side, then 20 seconds of marching acceleration switches.' },
+  { title:'Core under control', rounds:[2,3,4], details:'Complete each movement in order: 8 dead bugs per side, 12 heel taps per side, 20 seconds of hollow hold, 8 bird dogs per side, then a 20-second forearm plank.' },
+  { title:'Change direction with intent', rounds:[2,3,4], details:'Complete each movement in order: 20 seconds of line hops, 5 lateral bounds per side with a stable landing, 6 reverse lunges per side, 10-second athletic stance hold, then 3 controlled 5-10-5 footwork rehearsals.' },
+];
+function currentWeeklyChallenge() {
+  const monday=new Date(`${today()}T12:00:00Z`);
+  monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7));
+  const week=Math.floor((monday-new Date('2026-01-05T12:00:00Z'))/604800000);
+  return weeklyChallenges[((week%weeklyChallenges.length)+weeklyChallenges.length)%weeklyChallenges.length];
+}
+function weeklyChallengeMarkup() {
+  const challenge=currentWeeklyChallenge();
+  return `<section class="panel athlete-challenge" aria-label="Challenge of the week"><div class="eyebrow">ONE SHARED CHALLENGE · THIS WEEK</div><h2>${escape(challenge.title)}</h2>
+    <p>${escape(challenge.details)}</p><div class="challenge-levels"><article><strong>Build</strong><span>${challenge.rounds[0]} rounds</span><small>Use supported or lower-impact variations; bodyweight is enough.</small></article>
+      <article><strong>Train</strong><span>${challenge.rounds[1]} rounds</span><small>Stay crisp; a coach may add light load to strength movements.</small></article>
+      <article><strong>GRIT</strong><span>${challenge.rounds[2]} rounds</span><small>Coach-approved load only; keep every rep controlled.</small></article></div>
+    <p class="field-help">Coach adjusts repetitions, load and variation for age, ability, space and readiness. Stop for pain or loss of control.</p></section>`;
+}
+function coreGauntletMarkup() {
+  const movements=[
+    ['Forearm plank · 20 seconds','Hold a strong line from shoulders through heels; breathe steadily.'],
+    ['Heel taps · 10 per side','Keep ribs settled; tap each heel without letting the lower back arch.'],
+    ['Flutter kicks · 15 seconds','Keep the range small and controlled; stop if the back lifts.'],
+    ['Russian twists · 12 total','Rotate through the trunk with feet supported; keep the movement smooth.'],
+    ['Hollow body hold · 15 seconds','Brace gently and hold only the lever length you can control.'],
+    ['Candlesticks · 5 controlled reps','Roll up and lower slowly only through a pain-free, coach-approved range.'],
+  ];
+  return `<section class="panel core-gauntlet"><div class="eyebrow">COACH-LED READINESS CHECK</div><h2>The Core Gauntlet</h2>
+    <p>Six controlled movements in sequence, with no planned break between movements. The coach chooses a suitable dose and variation, and observes breathing, trunk control and comfort throughout.</p>
+    <ol>${movements.map(([name,cue])=>`<li><strong>${escape(name)}</strong><span>${escape(cue)}</span></li>`).join('')}</ol>
+    <p class="field-help">Use this as one coaching checkpoint before progressing toward heavier or more complex training. It is not a medical test and cannot assess growth plates or certify readiness on its own. Progression still depends on individual development, sound movement, supervision and recovery.</p></section>`;
+}
 function trainingRequestPanel(readOnlyPreview=false) {
   const canRequest=Boolean(user&&!isCoach()&&profiles.length);
   const athleteField=canRequest&&profiles.length>1
@@ -838,7 +886,7 @@ function athleteTraining(readOnlyPreview=false) {
       <strong>30 minutes together. The rest of the week is yours to grind, to improve, to develop, to grow, and to be you. Be intentional. Let’s go.</strong></section>
     <section class="feature-heading athlete-training-heading"><div class="eyebrow">YOUR TRAINING</div>
     ${heading('Request training','Your coach creates and assigns every workout and program.')}</section>
-    ${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
+    ${weeklyChallengeMarkup()}${coreGauntletMarkup()}${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
 }
 async function loadCoachAthleteDrafts(target, athleteId) {
   if (!target || !athleteId || !isCoach() || !coached().some(item=>item.id===athleteId)) return;
@@ -961,6 +1009,7 @@ function program() {
     <strong>30 minutes together. The rest of the week is yours to grind, to improve, to develop, to grow, and to be you. Be intentional. Let’s go.</strong></section>
   <section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('GRIT Training', 'Coach-built sessions, reusable program blocks and athlete assignment.')}</section>
+  ${weeklyChallengeMarkup()}
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
   <section class="training-paths" aria-label="Choose a training task">
     <button type="button" class="training-path" data-training-path="custom"><span class="eyebrow">01 · FROM THE VAULT</span><strong>Build from the exercise vault</strong><small>Choose one movement for stretch, core, main lift and athletic movement.</small></button>
@@ -1011,6 +1060,12 @@ function program() {
         <label class="sr-only" for="injury-notes">Injuries to consider</label><textarea id="injury-notes" name="injuryNotes" maxlength="500" rows="2" placeholder="Optional — anything to work around?"></textarea>
       </fieldset>
     </div>
+    <details class="session-focus-map"><summary>Optional session focus map</summary><p>Choose specific movements for today, or leave any field on auto-select. The top training focus guides the full workout.</p><div class="program-fields">
+      ${sessionMapOptions('map_stretch','Stretch and prep',item=>item.vaultCategory==='Dynamic Stretch')}
+      ${sessionMapOptions('map_core','Core focus',item=>item.vaultCategory==='Core'||item.category==='Core and stability')}
+      ${sessionMapOptions('map_main','GRIT main lift / monthly sport movement',item=>['Main Lift','Single-leg strength','Upper-body strength','Rotational power','Sport-specific athleticism'].includes(item.vaultCategory||item.category))}
+      ${sessionMapOptions('map_speed','Speed, acceleration and change of direction',item=>item.vaultCategory==='Agility'||item.category==='Speed and agility')}
+    </div></details>
 
     <section class="program-athlete-visual" aria-label="Selected athlete">
       <div class="program-athlete-photo"><img id="program-athlete-photo" alt="" hidden><span id="program-athlete-photo-placeholder">GRIT</span></div>
@@ -1058,6 +1113,10 @@ function program() {
   <div id="plan-preview">${preview.length ? editablePlan() : '<p class="empty-preview">Your workout draft will appear here.</p>'}</div></section>`;
 }
 const workoutPicker = [...coachExercises,...addedCore];
+function sessionMapOptions(name,label,accept) {
+  const names=[...new Set(workoutPicker.filter(accept).map(item=>item.name))].sort((a,b)=>a.localeCompare(b));
+  return `<label>${label}<select name="${name}"><option value="">Auto-select from focus</option>${names.map(item=>`<option value="${escape(item)}">${escape(item)}</option>`).join('')}</select></label>`;
+}
 
 function muscleFocusGraphic(exercises) {
   const groups = sessionFocus(exercises).filter(group => Object.hasOwn(muscleLabels,group));
@@ -2407,6 +2466,17 @@ function bindProgram() {
     preview = data.mode === 'single' ? [makeTimedWorkout(settings,data.start)] : makePlan(settings).map((item,index)=>({
       ...item,title:`Week ${Math.floor(index/settings.frequency)+1} · Session ${index%settings.frequency+1} · ${data.program_title.trim()||'GRIT Performance Block'}`,
     }));
+    if(data.mode==='single') {
+      for(const [field,section] of [['map_stretch','Stretch & prep'],['map_core','Core & rotation'],['map_main','Main lift & leg drive'],['map_speed','Movement, speed & agility']]) {
+        const chosen=workoutPicker.find(item=>item.name===data[field]);
+        if(!chosen) continue;
+        const index=preview[0].exercises.findIndex(item=>item.section===section);
+        if(index<0) continue;
+        const current=preview[0].exercises[index];
+        preview[0].exercises[index]={...current,...chosen,section:current.section,minutes:current.minutes,
+          sets:current.sets,reps:current.reps,rest:current.rest,cue:chosen.cue||current.cue};
+      }
+    }
     planOwner = data.athlete;
     $('print-plan').disabled = false;
     $('plan-preview').innerHTML = (preview[0]?.brief ? `<p class="field-help">${escape(preview[0].brief)}</p>` : '') + editablePlan();
@@ -3965,7 +4035,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=51').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=52').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
