@@ -1409,6 +1409,38 @@ body[data-page="portal"] :is(button,.button,input,select,textarea),
 .future-plans-field textarea { min-height:96px; }
 .future-plans-section form button { margin-top:8px; }
 .athlete-profile-page>.button { justify-self:start; }
+.athlete-profile-photo-column { display:grid; align-content:start; gap:11px; min-width:0; }
+.athlete-photo-control { display:grid; gap:5px; margin:0; }
+.athlete-photo-control button { justify-self:start; min-height:38px; padding:7px 13px; border-radius:999px; }
+.athlete-photo-control .field-help { margin:0; font-size:.76rem; }
+.profile-grit-score-wrap { padding:12px 2px 0; border-top:1px solid #ffffff28; }
+.profile-grit-score-wrap>.eyebrow { color:#ff9a6c; }
+.profile-grit-score-private p { margin:5px 0 0; color:#c9c6c4; font-size:.84rem; }
+.profile-grit-score { display:grid; gap:7px; }
+.profile-grit-score p { margin:0; color:#d4d0ce; font-size:.88rem; }
+.grit-score-main { display:flex; justify-content:space-between; align-items:end; gap:12px; }
+.grit-score-main>div { display:grid; grid-template-columns:auto auto; align-items:baseline; column-gap:5px; }
+.grit-score-main .eyebrow { grid-column:1/-1; font-size:.65rem; }
+.grit-score-number { color:#ff9a55; font:900 clamp(2.2rem,5vw,3.1rem)/.95 var(--athletic); }
+.grit-score-out-of { color:#cfc9c5; font-size:.85rem; }
+.grit-score-delta { padding:6px 10px; border:1px solid #ffffff26; border-radius:999px; color:#ddd6d1; font-size:.77rem; font-weight:750; }
+.grit-score-delta.is-up { border-color:#86cf9a70; color:#a6e7b7; }
+.grit-score-delta.is-down { border-color:#ff9a6c70; color:#ffc0a3; }
+.grit-score-details { margin-top:2px; }
+.grit-score-details summary { color:#f0e9e4; cursor:pointer; font-weight:700; }
+.grit-score-details ul { display:grid; grid-template-columns:1fr 1fr; gap:6px 14px; padding:0; margin:10px 0; list-style:none; }
+.grit-score-details li { display:flex; justify-content:space-between; gap:8px; border-bottom:1px solid #ffffff1a; padding:4px 0; color:#d0cac6; font-size:.82rem; }
+.grit-score-details li strong { color:#fff; white-space:nowrap; }
+.profile-weekly-row { display:grid; grid-template-columns:minmax(230px,.75fr) minmax(0,1.25fr); gap:14px; align-items:start; }
+.profile-weekly-row>.panel { min-width:0; height:100%; }
+.profile-weekly-reflection h2 { margin:5px 0 12px; font:800 1.7rem/1 var(--athletic); }
+.profile-weekly-reflection .grit-reflection-form { margin-top:12px; }
+.profile-fun-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; }
+.profile-fun-field { min-width:0; }
+.profile-grit-focus-lower summary { display:flex; flex-wrap:wrap; align-items:baseline; gap:7px 12px; cursor:pointer; list-style:none; }
+.profile-grit-focus-lower summary::-webkit-details-marker { display:none; }
+.profile-grit-focus-lower summary strong { font:800 1.3rem/1.1 var(--athletic); }
+.profile-grit-focus-lower[open] summary { margin-bottom:10px; }
 @media (max-width: 700px) {
   html { overscroll-behavior-x: none; }
   body { overflow-x: clip; }
@@ -1443,6 +1475,12 @@ body[data-page="portal"] :is(button,.button,input,select,textarea),
   .athlete-profile-view-hero { grid-template-columns:minmax(0,1fr); gap:18px; padding:14px; }
   .athlete-profile-large-photo { min-height:0; aspect-ratio:4/3; max-height:46vh; }
   .athlete-profile-identity h1 { font-size:clamp(2.3rem,12vw,3.5rem); }
+  .athlete-profile-photo-column { grid-template-columns:minmax(0,1fr); }
+  .athlete-photo-control button { justify-self:stretch; }
+  .profile-weekly-row,.profile-fun-grid { grid-template-columns:minmax(0,1fr); }
+  .profile-weekly-row { gap:12px; }
+  .grit-score-details ul { grid-template-columns:minmax(0,1fr); }
+  .profile-grit-score-wrap { padding-top:10px; }
   .athlete-profile-page,.athlete-profile-view-hero,.athlete-profile-identity,.profile-photo-upload,.profile-photo-upload form,.athlete-profile-section { min-width:0; max-width:100%; }
   .athlete-profile-sport { margin-bottom:18px; }
   .profile-photo-upload { grid-template-columns:minmax(0,1fr); padding:14px; }
