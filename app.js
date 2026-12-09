@@ -190,7 +190,7 @@ function familyNotificationsMarkup() {
 }
 function coachNotificationsMarkup() {
   if (!isCoach()) return '';
-  return `<section class="panel coach-notifications"><details class="coach-notification-history" open>
+  return `<section class="panel coach-notifications"><details class="coach-notification-history">
       <summary><span><span class="eyebrow">COACH UPDATES</span><strong>Recent family notifications</strong></span><span class="disclosure-hint">Open / close</span></summary>
       <div id="coach-notification-history-list"><p>Loading recent updates…</p></div>
     </details>
@@ -442,7 +442,6 @@ function home() {
       user ? '<a class="button" href="#portal">Request programming →</a>' : '<button id="home-login">Sign in to GRIT</button>'}</div>
   </section>
   ${familyHomeScreenPrompt()}
-  ${coachNotificationsMarkup()}
   ${isCoach() ? `<details class="coach-home-disclosure coach-today-disclosure"><summary><span><span class="eyebrow">COACH OVERVIEW</span><strong>Today’s GRIT sessions</strong></span><span id="today-session-count" class="disclosure-hint">Loading today’s schedule…</span></summary>
       <div class="coach-disclosure-body"><div class="actions"><a class="button secondary" href="#athlete-preview">Preview athlete home</a><a class="button secondary" href="#session">Open session floor</a></div>
         <ul id="today-sessions" class="list today-session-list" aria-live="polite"><li>Loading today’s sessions…</li></ul></div>
@@ -459,7 +458,8 @@ function home() {
     <a class="panel landing-card" href="${isCoach() ? '#roster' : '#portal'}"><span class="eyebrow">ATHLETE PROFILES</span>
       <h2>${isCoach() ? 'Manage your roster' : 'Training and progress'}</h2><span>${isCoach() ? 'Open athlete roster' : 'Open family portal'} →</span></a>
     <a class="panel landing-card" href="#anatomy"><span class="eyebrow">GRIT ANATOMY</span><h2>Know what powers it</h2><span>Open movement guides →</span></a>
-  </div>${isCoach()?'</details>':''}`;
+  </div>${isCoach()?'</details>':''}
+  ${coachNotificationsMarkup()}`;
 }
 function dashboard() {
   if(isAthlete()) return athleteHomeMarkup(profiles[0]);
