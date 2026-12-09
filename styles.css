@@ -1139,13 +1139,21 @@ body.athlete-login-backdrop::before {
   body::before {
     background-image:linear-gradient(112deg,#9f45282a 0%,#29354a20 38%,#101a2b66 72%,#080f1bbd 100%),var(--stadium-art-desktop);
     background-size:100% 100%,100% auto;
-    background-position:center,center top;
+    background-position:center,center 66px;
     background-repeat:no-repeat;
   }
+  /* The wide desktop artwork already carries the GRIT lockup. Let it be the
+     single brand mark and begin landing content just below the banner. */
+  .masthead { background:linear-gradient(180deg,#080c13d9,#080c13b8); }
+  .masthead .brand { display:none; }
+  body.landing .performance-hero { padding-top:clamp(240px,calc(33.3vw - 35px),600px); }
+  body.landing > .layout .athlete-home-hero { padding-top:clamp(240px,calc(33.3vw - 35px),600px); }
+  body.landing .performance-hero .hero-brand-lockup { display:none; }
+  body.landing .athlete-home-hero .athlete-brand-lockup { display:none; }
   body.athlete-login-backdrop::before {
     background-image:linear-gradient(112deg,#9f45282a 0%,#29354a20 38%,#101a2b66 72%,#080f1bbd 100%),var(--stadium-art-desktop);
     background-size:100% 100%,100% auto;
-    background-position:center,center top;
+    background-position:center,center 66px;
     background-repeat:no-repeat;
   }
 }
@@ -1744,6 +1752,40 @@ body[data-page="roster"] .masthead nav a { border-radius:9px; }
 
 .training-framework-definition-title { margin:18px 0 2px; color:#ff8a50; font:800 clamp(1.05rem,1.8vw,1.35rem)/1.15 var(--athletic); letter-spacing:.025em; }
 .training-framework-hero .training-framework-hunger { margin-top:12px; padding-top:12px; border-top:1px solid #ffffff20; color:#fff4eb; font-weight:650; }
+
+/* Athlete profile focus: strengths and development are the first useful read. */
+.athlete-grit-focus { padding:clamp(20px,3.3vw,34px); overflow:hidden; border:1px solid #ff8b584f; border-radius:28px 10px 28px 10px; background:radial-gradient(ellipse at 0 0,#ff8b581c,transparent 46%),linear-gradient(130deg,#151a22ed,#11151ce8 72%,#171619e8); box-shadow:0 18px 46px #05070b45,inset 0 1px #ffffff0e; }
+.athlete-grit-focus-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.athlete-grit-focus-heading h2 { max-width:26ch; margin-top:7px; font:850 clamp(1.8rem,3.6vw,2.8rem)/.98 var(--athletic); }
+.focus-spark { color:var(--orange); font-size:2rem; line-height:1; }
+.athlete-grit-focus-intro { max-width:70ch; margin:12px 0 20px; color:#e1d8d2; }
+.athlete-grit-focus-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.athlete-grit-focus-grid article { min-width:0; padding:14px 15px; border-left:1px solid #ff9a6c75; background:linear-gradient(120deg,#ffffff09,#ffffff02); }
+.athlete-grit-focus-grid p { margin:8px 0 0; color:#e7e0dc; overflow-wrap:anywhere; }
+.athlete-grit-focus-grid a { display:inline-block; margin-top:9px; color:#ffbd9b; font-weight:750; text-decoration:none; }
+.athlete-grit-focus-grid a:hover { text-decoration:underline; text-underline-offset:3px; }
+.athlete-grit-focus > .button { margin-top:18px; }
+
+/* Coach builder: soft glass surfaces, optional blocks, and a less rigid grid. */
+.coach-builder-shell { border-color:#ff8b5855; border-radius:34px 12px 34px 12px; backdrop-filter:blur(14px); }
+.coach-builder-settings { border:0; border-left:2px solid #ff9a6c66; border-radius:0 18px 18px 0; background:linear-gradient(90deg,#ff8b580b,#ffffff03); }
+.builder-movement-intro { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 16px; padding:6px 3px 0; color:#ded6d2; font-size:.9rem; }
+.builder-movement-grid { align-items:stretch; }
+.builder-movement-card { border-color:#ffffff18; border-radius:26px 10px 26px 10px; background:linear-gradient(145deg,#ffffff0c,#0a0d1480); backdrop-filter:blur(12px); }
+.builder-movement-card:focus-within { box-shadow:0 12px 30px #05070b55; }
+.coach-builder-footer { border-top:1px solid #ffffff18; }
+dialog .coach-password-form { display:grid; gap:12px; margin-top:12px; }
+dialog .coach-password-form button { min-height:48px; }
+
+@media(max-width:900px) {
+  .athlete-grit-focus-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:600px) {
+  .athlete-grit-focus { border-radius:22px 10px 22px 10px; padding:18px 15px; }
+  .athlete-grit-focus-grid { grid-template-columns:minmax(0,1fr); gap:7px; }
+  .athlete-grit-focus-grid article { padding:11px 13px; }
+  .builder-movement-card,.builder-movement-card:nth-child(4),.builder-movement-card:nth-child(5) { grid-column:1/-1; }
+}
 
 .training-request-disclosure,.core-gauntlet { margin:14px 0; border-radius:22px; overflow:hidden; background:linear-gradient(145deg,#191d25ed,#11151ce8); }
 .training-request-disclosure>summary,.core-gauntlet>summary { display:flex; justify-content:space-between; align-items:center; gap:14px; min-height:70px; padding:16px 19px; list-style:none; cursor:pointer; }

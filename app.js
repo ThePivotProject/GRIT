@@ -503,7 +503,10 @@ function athleteProfile(readOnlyPreview=false) {
   if (!profile) return heading('Athlete profile','No linked athlete profile is available for this account.') + '<section class="panel">Return to the Family Portal to check linked profiles.</section>';
   const editable=!readOnlyPreview&&(isCoach()||isAthlete());
   const profilePicker=isFamily()&&profiles.length>1?`<label class="profile-athlete-picker">Athlete<select id="profile-athlete-select">${profiles.map(item=>`<option value="${escape(item.id)}" ${item.id===profile.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>`:'';
+  const trainingHref=readOnlyPreview?'#athlete-preview/training':'#program';
   const bestCards=PERSONAL_BESTS.map(([key,label,unit])=>`<label class="personal-best-card"><span>${label}</span><span class="personal-best-entry"><input name="value_${key}" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="${label} value" ${editable?'':'disabled'}><b>${unit}</b></span><span class="personal-best-date-label">Date achieved</span><input name="date_${key}" type="date" aria-label="${label} date achieved" ${editable?'':'disabled'}></label>`).join('');
+  const gritFocus=profile.development_focus||profile.goals||'';
+  const gritStrength=profile.strengths||'';
   return `<section class="athlete-profile-page">
     ${birthdayBanner(profile)}
     <header class="athlete-profile-hero athlete-profile-view-hero">
@@ -515,6 +518,17 @@ function athleteProfile(readOnlyPreview=false) {
       </div>
     </header>
     ${!readOnlyPreview ? `<section id="athlete-profile-updates" class="panel athlete-update-card"><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></section>` : ''}
+    <section class="athlete-grit-focus" aria-labelledby="athlete-grit-focus-title">
+      <div class="athlete-grit-focus-heading"><div><div class="eyebrow">YOUR GRIT FOCUS</div><h2 id="athlete-grit-focus-title">Your next step, built through consistent effort.</h2></div><span class="focus-spark" aria-hidden="true">✳</span></div>
+      <p class="athlete-grit-focus-intro">The work you repeat—and the way you respond when it gets hard—can keep you a step ahead. Take on the challenge, learn from each try, and stay curious about what comes next.</p>
+      <div class="athlete-grit-focus-grid">
+        <article><span class="eyebrow">WHAT YOU BRING</span><p>${gritStrength?escape(gritStrength):'Your coach can highlight the strengths you can build on here.'}</p></article>
+        <article><span class="eyebrow">WHAT YOU’RE DEVELOPING</span><p>${gritFocus?escape(gritFocus):'Your current development focus will appear here when your coach adds it.'}</p></article>
+        <article><span class="eyebrow">AT HOME</span><p>Carry the current focus into your week with the work assigned in your training plan.</p><a href="${trainingHref}">Open my training →</a></article>
+        <article><span class="eyebrow">IN SESSION</span><p>Use your next GRIT session to practice that focus with your coach, then build on what you learn.</p><a href="${trainingHref}">See my week in GRIT →</a></article>
+      </div>
+      ${isCoach()&&!readOnlyPreview?'<a class="button secondary" href="#roster">Update strengths and development focus</a>':''}
+    </section>
     <section id="athlete-profile-next" class="panel next-session" aria-live="polite"><div class="eyebrow">NEXT GRIT SESSION</div><p>Loading calendar…</p></section>
     ${isAthlete()||readOnlyPreview?`<section id="grit-card-builder" class="panel profile-grit-card-builder"><div class="eyebrow">GRIT CARD BUILDER</div><h2>Build someone up.</h2><p>Write a specific encouragement for another GRIT athlete. Your coach reviews it before it is shared.</p>${readOnlyPreview?'<p class="field-help">Athletes can choose a teammate and send one card a week from this section.</p>':'<div id="profile-grit-card-content">Loading the GRIT Card Builder…</div>'}</section>`:''}
     <section class="panel profile-training-shortcut"><div><div class="eyebrow">MY WEEK IN GRIT</div><strong>Ready for your next step?</strong></div><a class="button" href="#program">Take me to training <span aria-hidden="true">→</span></a></section>
@@ -1195,13 +1209,13 @@ function program() {
     </form>
     <div id="program-template-list" class="program-template-list" aria-live="polite"><p>Loading private templates…</p></div>
   </section>
-  <section class="coach-builder-shell" id="custom-builder" hidden><header class="coach-builder-heading"><div><div class="eyebrow">COACH WORKOUT STUDIO</div><h2>Build the session</h2><p>Pick five clear pieces, then review the workout as one plan.</p></div><span class="coach-builder-mark" aria-hidden="true">THE<br>GRIT<span>.</span></span></header>
-    <form id="custom-workout-form" class="coach-builder-form"><div class="coach-builder-settings">
+  <section class="coach-builder-shell" id="custom-builder" hidden><header class="coach-builder-heading"><div><div class="eyebrow">COACH WORKOUT STUDIO</div><h2>Build the session</h2><p>Choose the pieces that fit this athlete today. Leave any movement area blank, then review the flow as one plan.</p></div><span class="coach-builder-mark" aria-hidden="true">THE<br>GRIT<span>.</span></span></header>
+  <form id="custom-workout-form" class="coach-builder-form"><div class="coach-builder-settings">
       <label>Athlete<select name="athlete" required>${athletes()}</select></label>
       <label>Workout date<input name="scheduled_on" type="date" value="${today()}" required></label>
       <label>Workout title<input name="title" maxlength="120" value="Custom GRIT workout" required></label>
     </div>
-      <div class="builder-movement-grid">
+      <div class="builder-movement-intro"><span class="eyebrow">BUILD YOUR FLOW</span><span>Pick any combination. One or more movements is enough to start a draft.</span></div><div class="builder-movement-grid">
         ${customBuilderSlot('stretch','Stretch & prep','Mobility first',item=>item.vaultCategory==='Dynamic Stretch')}
         ${customBuilderSlot('core','Core','Brace and transfer force',item=>item.vaultCategory==='Core'||item.category==='Core and stability')}
         ${customBuilderSlot('main_lift','Focus · Main lift','Build the priority',item=>['Main Lift','Single-leg strength','Upper-body strength','Rotational power','Sport-specific athleticism'].includes(item.vaultCategory||item.category))}
@@ -1281,7 +1295,7 @@ const workoutPicker = [...coachExercises,...addedCore];
 function customBuilderSlot(name,title,caption,accept){
   const items=[...new Map(workoutPicker.filter(accept).map(item=>[item.name,item])).values()].sort((a,b)=>a.name.localeCompare(b.name));
   return `<label class="builder-movement-card" data-builder-card="${escape(name)}"><span class="builder-card-heading"><span class="builder-step">${escape(title)}</span><small>${escape(caption)}</small></span>
-    <select name="${escape(name)}" data-builder-slot="${escape(name)}" required><option value="">Choose from exercise vault</option>${items.map(item=>`<option value="${escape(item.name)}">${escape(item.name)}</option>`).join('')}</select>
+    <select name="${escape(name)}" data-builder-slot="${escape(name)}"><option value="">Skip this area</option>${items.map(item=>`<option value="${escape(item.name)}">${escape(item.name)}</option>`).join('')}</select>
     <span class="builder-movement-preview" data-builder-preview="${escape(name)}">Choose a movement to see its coaching note.</span></label>`;
 }
 function sessionMapOptions(name,label,accept) {
@@ -2451,11 +2465,11 @@ function bindProgram() {
       ['stretch','Stretch',2,'30 sec',45],['core','Core',3,'8',45],['main_lift','Main lift',3,'8',75],
       ['agility','Agility',3,'4 each side',75],['speed','Speed',4,'10 yards',90],
     ];
-    const selectedExercises=slots.map(([key,section,sets,reps,rest])=>{
+    const selectedExercises=slots.flatMap(([key,section,sets,reps,rest])=>{
       const exercise=workoutPicker.find(item=>item.name===data[key]);
-      if(!exercise) throw new Error('Choose one exercise for '+section.toLowerCase()+'.');
-      return {...exercise,section,sets,reps,rest,cue:exercise.reviewRequired?'':exercise.cue};
+      return exercise?[{...exercise,section,sets,reps,rest,cue:exercise.reviewRequired?'':exercise.cue}]:[];
     });
+    if(!selectedExercises.length) throw new Error('Choose at least one movement to start the draft.');
     preview=[{scheduled_on:data.scheduled_on,title:data.title.trim(),exercises:selectedExercises}];
     planOwner=athlete.id; selected=athlete.id; injuryReviewRequired=false;
     $('plan-preview').innerHTML=editablePlan();
@@ -2464,7 +2478,7 @@ function bindProgram() {
     $('view-workout-draft').hidden=true;
     $('generator-disclosure').open=false;
     $('workout-review').scrollIntoView({block:'start',behavior:'smooth'});
-    announce('Five-part workout draft opened. Review the prescriptions before saving.');
+    announce('Flexible workout draft opened. Review the movements and prescriptions before saving.');
   });
   const setup = $('plan-form');
   let injuryReviewRequired = false;
@@ -3561,23 +3575,10 @@ async function openCoachPin(tokenOverride = '') {
     || safeStorage('localStorage','getItem',coachDeviceKey);
   if (!dialog.open) dialog.showModal();
   if (!token) {
-    const signedInCoach = isCoach();
-    target.innerHTML = signedInCoach
-      ? '<p>Set up or reset your PIN for this device.</p><button type="button" id="enroll-this-device">Set PIN on this device</button><p id="coach-pin-status" role="status"></p>'
-      : '<p>This device needs a one-time coach sign-in. Use your coach account to set up a PIN here. No email link is required.</p><form id="coach-password-form"><label>Coach email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><label class="visibility-check"><input name="remember" type="checkbox" checked> Keep me signed in on this device</label><button>Sign in and set PIN</button><p id="coach-pin-status" role="status"></p></form>';
-    listen('enroll-this-device','click',enrollCoachPin);
-    formAction('coach-password-form',async data => {
-      setRemember(data.remember === 'on');
-      await get(db.auth.signInWithPassword({email:data.email.trim(),password:data.password}));
-      const {session} = await get(db.auth.getSession());
-      if (!session || session.user.app_metadata.role !== 'coach') {
-        await get(db.auth.signOut({scope:'local'}));
-        throw new Error('This account does not have coach access.');
-      }
-      const issued = await familyPinRequest({action:'issue-coach'},session.access_token);
-      if (issued.state !== 'issued') throw new Error('Could not prepare a PIN for this device.');
-      await openCoachPin(issued.token);
-    },message => { const status = $('coach-pin-status'); if (status) status.textContent = message; });
+    if (isCoach()) {
+      target.innerHTML='<p>You are signed in. Set up a PIN if you want PIN access on this device.</p><button type="button" id="enroll-this-device">Set up a PIN</button><p id="coach-pin-status" role="status"></p>';
+      listen('enroll-this-device','click',enrollCoachPin);
+    } else showCoachPasswordLogin();
     return;
   }
   const rememberedLink = token === safeStorage('localStorage','getItem',coachDeviceKey);
@@ -3588,8 +3589,7 @@ async function openCoachPin(tokenOverride = '') {
     if (!dialog.open) return;
     const setup = result.state === 'setup';
     if (!setup && result.state !== 'login') {
-      target.textContent = result.state === 'invalid' ? 'This coach link expired or was replaced. Generate a new link in Supabase.' :
-        'The coach link could not be checked. Try again shortly.';
+      showCoachPasswordLogin(result.state === 'invalid' ? 'Your saved coach link has expired. Sign in with your coach email and password.' : 'The coach link could not be checked. Sign in with your coach email and password.');
       return;
     }
     const field = (name,label) => `<label>${label}<input name="${name}" type="password" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required></label>`;
@@ -3628,8 +3628,30 @@ async function openCoachPin(tokenOverride = '') {
       dialog.close();
     },message => { const status = $('coach-pin-status'); if (status) status.textContent = message; });
   } catch {
-    if (dialog.open) target.textContent = 'The coach link could not be checked. Try again shortly.';
+    if (dialog.open) showCoachPasswordLogin('The coach link could not be checked. Sign in with your coach email and password.');
   }
+}
+
+function showCoachPasswordLogin(message='') {
+  const target=$('coach-pin-content');
+  target.innerHTML=`<p>${escape(message||'Sign in with your coach account email and password.')}</p><form id="coach-password-form" class="coach-password-form">
+    <label>Coach email<input name="email" type="email" autocomplete="username" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <label class="visibility-check"><input name="remember" type="checkbox" checked> Keep me signed in on this device</label>
+    <button>Sign in to GRIT</button><p id="coach-pin-status" role="status"></p></form>`;
+  formAction('coach-password-form',async data=>{
+    setRemember(data.remember==='on');
+    await get(db.auth.signInWithPassword({email:data.email.trim(),password:data.password}));
+    const {session}=await get(db.auth.getSession());
+    if(!session||session.user.app_metadata.role!=='coach'){
+      await get(db.auth.signOut({scope:'local'}));
+      throw new Error('This account does not have coach access.');
+    }
+    safeStorage('sessionStorage','removeItem',coachDeviceKey);
+    safeStorage('localStorage','removeItem',coachDeviceKey);
+    history.replaceState(null,'','#roster');
+    $('login').close();
+  },error=>{const status=$('coach-pin-status');if(status)status.textContent=error;});
 }
 
 async function enrollCoachPin(event) {
