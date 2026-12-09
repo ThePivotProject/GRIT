@@ -1085,7 +1085,7 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
 
 @media (max-width: 700px) {
   body { background-image: none; }
-  body::before { position:fixed; background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art-mobile); background-size:100% 100%,100% 100%,98% 102%; background-position:center,center,center bottom; background-repeat:no-repeat; }
+  body::before { position:fixed; background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art-mobile); background-size:100% 100%,100% 100%,98% 102%; background-position:center,center,center calc(100% - 18px); background-repeat:no-repeat; }
   body::after { position: fixed; }
   body.tv::before { display:none; }
   .workspace { min-width: 0; }
@@ -1113,7 +1113,7 @@ body.athlete-login-backdrop::before {
   body[data-page="program"]::before {
     background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art-mobile);
     background-size:100% 100%,100% 100%,98% 102%;
-    background-position:center,center,center bottom;
+    background-position:center,center,center calc(100% - 18px);
     background-repeat:no-repeat;
     position:fixed;
   }
@@ -1123,7 +1123,7 @@ body.athlete-login-backdrop::before {
       radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),
       var(--stadium-art-mobile);
       background-size: 100% 100%,100% 100%,98% 102%;
-      background-position: center,center,center bottom;
+      background-position: center,center,center calc(100% - 18px);
       position:fixed;
   }
   .athlete-login-photo-overlay { left:65%; top:49vh; width:clamp(30px,9vw,50px); border-width:1px; }
@@ -1464,9 +1464,11 @@ body[data-page="portal"] :is(button,.button,input,select,textarea),
   .masthead .nav-links a { border-radius: 3px; }
 }
 @media(max-width:700px) {
+  body.landing #view > .athlete-home-hero,
+  body.landing #view > .family-home-page { margin-top:clamp(260px,40svh,350px); }
   .landing .performance-hero {
     min-height: min(690px,calc(100svh - 98px));
-    padding: clamp(275px,47svh,445px) 18px 28px;
+    padding: clamp(300px,50svh,470px) 18px 28px;
     background: linear-gradient(180deg,#10131900 0%,#1013191c 34%,#101319e8 72%,#101319 100%),
       linear-gradient(90deg,#10131938,#10131900 70%);
     border-radius: 0; background-size: cover; background-position: center;

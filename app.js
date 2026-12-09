@@ -379,9 +379,9 @@ function guestHome() {
   const memberDestination=isAthlete()?'#dashboard':isFamily()?'#dashboard':isCoach()?'#home':'#portal';
   const memberLabel=isAthlete()?'Open my athlete home':isFamily()?'Open family home':isCoach()?'Coach home':'Athlete & family sign in';
   return `<section class="grit-guest-page">
-    <section class="performance-hero grit-guest-hero"><div class="eyebrow">A PIVOT PROJECT</div>
+    <section class="performance-hero grit-guest-hero">
       <h1 class="hero-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
-      <p class="guest-definition"><strong>Goal-driven Rapid Individualized Training.</strong> A coach-led framework for athletes to develop through purposeful training, understanding themselves and their growth, and consistent action. The intent is to keep growing; we’re never done.</p>
+      <p class="guest-definition"><strong>Goal-driven Rapid Individualized Training.</strong> A coach-led framework for athletes to develop through purposeful training and consistent action.</p>
       <div class="actions"><button type="button" data-guest-scroll="grit-formats">Explore the GRIT formats</button><button class="secondary" type="button" data-guest-scroll="is-grit-for-me">Is GRIT a fit?</button><a class="button athlete-guest-login" href="${memberDestination}">${memberLabel}</a></div>
       ${!user?'<p class="guest-access-note">Athletes and families: use your coach’s private access link to set up or enter your PIN. Coach sign-in is for GRIT staff.</p>':''}
     </section>
