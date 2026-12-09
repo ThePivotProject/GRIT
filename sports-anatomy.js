@@ -16,6 +16,7 @@ export const sportAnatomy = {
         roles:[
           ['glutes','Drive-leg hip extension and stride-leg pelvic control'],
           ['hamstrings','Contribute to hip extension and control the leg through the stride and finish'],
+          ['quads','Help extend the stride knee and accept load as the front foot contacts the ground'],
           ['hipflexors','Help recover and position the thigh during the stride and follow-through'],
           ['calves','Transfer ground force through the drive ankle'],
           ['gastrocnemius','Contribute to ankle push-off and control during ground contact'],

@@ -660,8 +660,8 @@ body.tv::after { display:none; }
   background: transparent; border: 0; width: 44px; height: 44px; padding: 0;
 }
 .muscle-point span {
-  display: grid; place-items: center; width: 23px; height: 23px; background: #ffad7b;
-  border: 1px solid #ffe5cd; color: #1f1410; border-radius: 50%; box-shadow: 0 0 0 3px #1a111480;
+  display: grid; place-items: center; width: 15px; height: 15px; background: #ffad7b;
+  border: 1px solid #ffe5cd; color: #1f1410; border-radius: 50%; box-shadow: 0 0 0 1px #1a111480; font-size: .55rem;
 }
 .muscle-point[aria-pressed=true] span { background: #fff1d9; box-shadow: 0 0 0 4px #ec724a96; }
 .anatomy-detail { background:linear-gradient(145deg,#171920e8,#211b1be8); border:1px solid #ffffff25; padding:clamp(17px,2.2vw,27px); box-shadow:0 16px 42px #0003; }
@@ -1039,7 +1039,8 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
 #session-segments { display: grid; gap: 4px 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); }
 
 .anatomy-feature p { max-width: 43ch; }
-.athlete-map.stance-map { width: 100%; max-width: 620px; }
+.athlete-map.stance-map { width: 100%; max-width: 680px; }
+.athlete-map.stance-map.landscape-map { max-width: 900px; }
 .muscle-label, .muscle-leader {
   position: absolute;
   left: var(--point-x);
@@ -1059,9 +1060,9 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
   cursor: pointer;
 }
 .muscle-leader { width: var(--lead-width); border-top: 1px solid #ffc09cb5; transform-origin: left center; transform: rotate(var(--lead-angle)); }
-.stance-map .muscle-point { width: 32px; height: 32px; }
-.stance-map .muscle-point span { width: 17px; height: 17px; font-size: .75rem; }
-@media (max-width:700px) { .stance-map .muscle-point { width: 28px; height: 28px; } }
+.stance-map .muscle-point { width: 44px; height: 44px; }
+.stance-map .muscle-point span { width: 13px; height: 13px; font-size: .48rem; }
+@media (max-width:700px) { .stance-map .muscle-point { width: 44px; height: 44px; } }
 
 #quick-mic { padding: 0; width: 44px; min-width: 44px; min-height: 44px; color: #ffc3a0; }
 .mic-glyph {
@@ -1102,6 +1103,12 @@ body.athlete-login-backdrop::before {
   background-position: center,center,center top;
   background-repeat: no-repeat;
 }
+.athlete-login-photo-overlay {
+  position:fixed; z-index:-1; left:77%; top:14vh; width:clamp(44px,7vw,92px); aspect-ratio:1;
+  transform:translate(-50%,-50%); border:2px solid #ff9a6caa; border-radius:50%;
+  background-position:center; background-size:cover; box-shadow:0 0 24px #ff8b5845;
+  mask-image:radial-gradient(circle,#000 64%,transparent 100%); pointer-events:none;
+}
 @media (max-width: 700px) {
   body[data-page="program"]::before {
     background-image:linear-gradient(180deg,#10131908 0%,#10131942 100%),radial-gradient(ellipse at 15% 7%,#ff8b5838 0%,transparent 38%),var(--stadium-art-mobile);
@@ -1119,6 +1126,7 @@ body.athlete-login-backdrop::before {
       background-position: center,center,center bottom;
       position:fixed;
   }
+  .athlete-login-photo-overlay { left:65%; top:49vh; width:clamp(30px,9vw,50px); border-width:1px; }
 }
 
 @media (min-width: 701px) {

@@ -121,7 +121,7 @@ export const muscleEngagement = {
 export const stanceRegions = {
   'softball-pitching': {
     rearDelts:[54,29,78,27], forearms:[63,18,84,17], lats:[50,38,78,37], lowback:[48,47,18,45],
-    hipflexors:[55,52,83,53], glutes:[45,59,17,58], hamstrings:[40,70,17,71], calves:[60,66,83,68],
+    hipflexors:[55,52,83,53], quads:[62,61,85,64], glutes:[45,59,17,58], hamstrings:[40,70,17,71], calves:[60,66,83,68],
     gastrocnemius:[36,82,16,80], soleus:[35,89,17,93],
   },
   pitching: {

@@ -6,9 +6,9 @@ import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=22';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
 import { addedCore, categories, exercises, makePlan, workoutBrief, workoutFocus } from './training.js?v=22';
-import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportBackRegions, sportMovementFigures, muscleLabels } from './anatomy.js?v=22';
+import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportBackRegions, sportMovementFigures, muscleLabels } from './anatomy.js?v=23';
 import { oneRepBarSpeed } from './hip-thrust-test.js?v=1';
-import { sportAnatomy } from './sports-anatomy.js?v=16';
+import { sportAnatomy } from './sports-anatomy.js?v=17';
 import { speedSessions, changeOfDirectionGuide } from './speed-sessions.js?v=1';
 import { stepsForExercise } from './exercise-instructions.js?v=1';
 import { calendarConnect } from './calendar.js';
@@ -380,8 +380,8 @@ function guestHome() {
   const memberLabel=isAthlete()?'Open my athlete home':isFamily()?'Open family home':isCoach()?'Coach home':'Athlete & family sign in';
   return `<section class="grit-guest-page">
     <section class="performance-hero grit-guest-hero"><div class="eyebrow">A PIVOT PROJECT</div>
-      <h1 class="hero-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span></h1>
-      <p class="guest-definition"><strong>Goal-driven Rapid Individualized Training.</strong> A coach-led framework for athletes to develop through purposeful training and consistent action.</p>
+      <h1 class="hero-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
+      <p class="guest-definition"><strong>Goal-driven Rapid Individualized Training.</strong> A coach-led framework for athletes to develop through purposeful training, understanding themselves and their growth, and consistent action. The intent is to keep growing; we’re never done.</p>
       <div class="actions"><button type="button" data-guest-scroll="grit-formats">Explore the GRIT formats</button><button class="secondary" type="button" data-guest-scroll="is-grit-for-me">Is GRIT a fit?</button><a class="button athlete-guest-login" href="${memberDestination}">${memberLabel}</a></div>
       ${!user?'<p class="guest-access-note">Athletes and families: use your coach’s private access link to set up or enter your PIN. Coach sign-in is for GRIT staff.</p>':''}
     </section>
@@ -538,6 +538,7 @@ function athleteProfile(readOnlyPreview=false) {
 async function bindAthleteProfile(readOnlyPreview=false) {
   const profile=profiles.find(item=>item.id===selected);
   if(!profile)return;
+  if(!readOnlyPreview && (isAthlete()||isFamily())) void applyAthleteLoginBackdrop(profile);
   void showNextSession(profile.id,$('athlete-profile-next'));
   if(isAthlete()&&!readOnlyPreview) void loadGritCard(profile.id,$('profile-grit-card-content'),true);
   if(!readOnlyPreview) void loadAthleteUpdates(profile.id,$('athlete-profile-updates'));
@@ -592,6 +593,7 @@ async function bindAthleteProfile(readOnlyPreview=false) {
 async function bindAthleteHome(profile, previewMode = false) {
   const id=profile?.id;
   if (!id) return;
+  if(!previewMode && (isAthlete()||isFamily())) void applyAthleteLoginBackdrop(profile);
   const image=$('athlete-home-photo');
   if (image) { image.dataset.athlete=id; void profilePhoto(profile,image,$('athlete-home-photo-placeholder')); }
   void showNextSession(id,$('athlete-home-next'));
@@ -1554,6 +1556,7 @@ async function profilePhoto(profile, image, placeholder) {
 function clearAthleteLoginBackdrop() {
   document.body.classList.remove('athlete-login-backdrop');
   document.body.style.removeProperty('--athlete-login-art');
+  document.getElementById('athlete-login-photo-overlay')?.remove();
   delete document.body.dataset.athleteBackdrop;
 }
 async function applyAthleteLoginBackdrop(profile) {
@@ -1563,8 +1566,15 @@ async function applyAthleteLoginBackdrop(profile) {
   document.body.dataset.athleteBackdrop=athleteId;
   try {
     const {signedUrl}=await get(db.storage.from('grit-athlete-photos').createSignedUrl(profile.photo_path,3600));
-    if (user?.id!==accountId || document.body.dataset.page!=='portal' || document.body.dataset.athleteBackdrop!==athleteId) return;
+    const page=document.body.dataset.page;
+    if (user?.id!==accountId || !['portal','profile','dashboard'].includes(page) || document.body.dataset.athleteBackdrop!==athleteId) return;
     document.body.style.setProperty('--athlete-login-art',`url("${signedUrl}")`);
+    const photoOverlay=document.createElement('div');
+    photoOverlay.id='athlete-login-photo-overlay';
+    photoOverlay.className='athlete-login-photo-overlay';
+    photoOverlay.setAttribute('aria-hidden','true');
+    photoOverlay.style.backgroundImage=`url("${signedUrl}")`;
+    document.querySelector('.layout')?.prepend(photoOverlay);
     document.body.classList.add('athlete-login-backdrop');
   } catch { /* The portal remains readable if this profile has no available photo. */ }
 }
@@ -3174,6 +3184,7 @@ function bindAnatomy(readOnlyPreview=false) {
     for (const view of ['stance','front','back']) $('anatomy-' + view).setAttribute('aria-pressed', String(viewpoint === view));
     const map = $('athlete-map');
     map.classList.toggle('stance-map',pose);
+    map.classList.toggle('landscape-map',Boolean(pose && getStance()?.aspectRatio));
     const sport = $('anatomy-sport').value;
     const movementTitle=list()[movement.value].title;
     const art = viewpoint === 'front' ? './images/athlete-front.webp' : viewpoint === 'back'
@@ -3182,7 +3193,7 @@ function bindAnatomy(readOnlyPreview=false) {
     const alt = pose ? (sport==='baseball'?'Youth male baseball athlete':'Youth female softball athlete') + ' in a ' + movementTitle.toLowerCase() + ' action pose, with approximate muscle learning markers over clothing' :
       viewpoint === 'back' ? 'Illustrated youth ' + sport + ' athlete, back view with muscle learning markers over clothing' :
       (viewpoint === 'front' ? 'Front' : 'Back') + ' view of a clothed athlete';
-    const src = pose ? art : viewpoint === 'front' ? art : `${art}.webp`;
+    const src = pose ? (/\.(?:webp|jpe?g|png)$/i.test(art) ? art : `${art}.webp`) : viewpoint === 'front' ? art : `${art}.webp`;
     const imageWidth = pose && getStance()?.aspectRatio ? 1280 : 720;
     const imageHeight = pose && getStance()?.aspectRatio ? 720 : 1080;
     const aspect = getStance()?.aspectRatio || 2/3;
@@ -3569,7 +3580,8 @@ async function openCoachPin(tokenOverride = '') {
     },message => { const status = $('coach-pin-status'); if (status) status.textContent = message; });
     return;
   }
-  const checked = token === safeStorage('localStorage','getItem',coachDeviceKey);
+  const rememberedLink = token === safeStorage('localStorage','getItem',coachDeviceKey);
+  const keepSignedInDefault = rememberedLink || rememberDevice();
   target.textContent = 'Checking your coach link…';
   try {
     const result = await familyPinRequest({scope:'coach',action:'status',token});
@@ -3584,7 +3596,7 @@ async function openCoachPin(tokenOverride = '') {
     target.innerHTML = `<form id="coach-pin-form">
       ${field('pin',setup ? 'Create a six-digit PIN' : 'Six-digit PIN')}
       ${setup ? field('confirm','Confirm PIN') : ''}
-      <label class="visibility-check"><input type="checkbox" name="remember" ${checked ? 'checked' : ''}> Remember this private link on this device</label>
+      <label class="visibility-check"><input type="checkbox" name="remember" ${keepSignedInDefault ? 'checked' : ''}> Keep me signed in on this device</label>
       <div class="actions"><button>${setup ? 'Save PIN and open roster' : 'Open roster'}</button>
       <button type="button" id="copy-coach-link" class="secondary">Copy private sign-in link</button></div>
       <p id="coach-pin-status" role="status"></p>
@@ -3839,7 +3851,7 @@ function voiceAnatomyIntent(transcript){
   if(!/\b(anatomy|point at|highlight|show)\b/.test(text))return null;
   const sport=text.includes('softball')?'softball':text.includes('baseball')?'baseball':/\b(speed|sprint|track|acceleration|agility)\b/.test(text)?'speed':'';
   const movement=/\b(pitch|pitching|pitcher)\b/.test(text)?'pitching':/\b(hit|hitting|batter|batting)\b/.test(text)?'hitting':/\b(field|fielding)\b/.test(text)?'fielding':/\b(catch|catching|catcher)\b/.test(text)?'catching':/\b(acceleration|first step|first step speed)\b/.test(text)?'acceleration':/\b(cutting|change of direction|cod)\b/.test(text)?'cutting':/\b(sprint|sprinting)\b/.test(text)?'sprint':'';
-  const muscleAliases={lats:/\b(lats?|latissimus)\b/,glutes:/\b(glutes?|gluteus)\b/,quads:/\b(quads?|quadriceps)\b/,hamstrings:/\b(hamstrings?)\b/,calves:/\b(calves?|calfs?)\b/,core:/\b(core|abs|abdominals?)\b/,hipflexors:/\b(hip flexors?|iliopsoas)\b/,adductors:/\b(adductors?|inner thighs?)\b/,cuff:/\b(rotator cuff|cuff)\b/,forearms:/\b(forearms?)\b/,delts:/\b(delts?|deltoids?|shoulders?)\b/,back:/\b(back|upper back)\b/,chest:/\b(chest|pecs?|pectorals?)\b/,arms:/\b(arms?|biceps?|triceps?)\b/,serratus:/\b(serratus)\b/};
+  const muscleAliases={lats:/\b(lats?|latissimus)\b/,glutes:/\b(glutes?|gluteus)\b/,quads:/\b(quads?|quadriceps)\b/,hamstrings:/\b(hamstrings?)\b/,calves:/\b(calves?|calfs?)\b/,core:/\b(core|abs|abdominals?)\b/,hipflexors:/\b(hip flexors?|iliopsoas)\b/,adductors:/\b(adductors?|inner thighs?)\b/,cuff:/\b(rotator cuff|cuff)\b/,forearms:/\b(forearms?)\b/,rearDelts:/\b(rear delts?|posterior deltoids?)\b/,gastrocnemius:/\b(gastrocnemius|gastroc)\b/,soleus:/\b(soleus)\b/,lowback:/\b(low back|lumbar)\b/,delts:/\b(delts?|deltoids?|shoulders?)\b/,back:/\b(back|upper back)\b/,chest:/\b(chest|pecs?|pectorals?)\b/,arms:/\b(arms?|biceps?|triceps?)\b/,serratus:/\b(serratus)\b/};
   const muscle=Object.entries(muscleAliases).find(([,pattern])=>pattern.test(text))?.[0]||'';
   return {sport,movement,muscle};
 }
