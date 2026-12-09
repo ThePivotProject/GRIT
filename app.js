@@ -2,10 +2,10 @@ import { invoiceAmount, invoiceCents, invoiceDraft } from './family-records.js?v
 import { movementFocus, sessionFocus } from './workout-focus.js?v=19';
 import { nextSession } from './appointments.js?v=19';
 import { startNativeDictation, startLocalDictation } from './private-dictation.js?v=18';
-import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=22';
+import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=23';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
-import { addedCore, categories, exercises, makePlan, workoutBrief, workoutFocus } from './training.js?v=22';
+import { addedCore, categories, exercises, makePlan, workoutBrief, workoutFocus } from './training.js?v=23';
 import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportBackRegions, sportMovementFigures, muscleLabels } from './anatomy.js?v=23';
 import { oneRepBarSpeed } from './hip-thrust-test.js?v=1';
 import { sportAnatomy } from './sports-anatomy.js?v=17';
@@ -1194,10 +1194,9 @@ function program() {
   <section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('GRIT Training', 'One athlete. One focus. One clear session plan.')}</section>
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
-  <section class="training-studio-hero"><div><div class="eyebrow">COACH WORKOUT STUDIO</div><h2>Build today’s session around one clear focus.</h2><p>Choose the athlete and weekly focus, then dictate or type the details. Follow the movement flow without a session clock, finish with one simple GRIT game, then assign it to the athlete and gym display.</p></div><span class="training-studio-mark">THE<br>GRIT<span>.</span></span></section>
-  <details class="training-more-tools"><summary><span><span class="eyebrow">OPTIONAL TOOLS</span><strong>Saved programs and exercise vault</strong></span><span>Open</span></summary><div class="training-more-actions">
-    <button type="button" class="training-path" data-training-path="custom"><strong>Build from exercise vault</strong><small>Choose movements manually.</small></button>
-    <button type="button" class="training-path" data-training-path="templates"><strong>Use a saved program template</strong><small>Load an existing 4–8 week block.</small></button>
+  <section class="training-studio-hero"><div><div class="eyebrow">COACH WORKOUT STUDIO</div><h2>Build a session for this athlete, today.</h2><p>Start with the athlete, sport and movement goal. GRIT shapes a warm-up, focused work, athletic movement and a simple finisher. Check the injury and workload notes, then review and assign.</p></div><span class="training-studio-mark">THE<br>GRIT<span>.</span></span></section>
+  <details class="training-more-tools"><summary><span><span class="eyebrow">PROGRAM LIBRARY</span><strong>Open saved 4–8 week templates</strong></span><span>Optional</span></summary><div class="training-more-actions">
+    <button type="button" class="training-path" data-training-path="templates"><strong>Load a saved program</strong><small>Choose an athlete and start date, then review the copied sessions.</small></button>
   </div>
   <section class="panel training-path-panel program-template-studio" id="program-template-studio" hidden>
     <div class="eyebrow">GRIT PROGRAM STUDIO</div><h2>Reusable 4–8 week templates</h2>
@@ -1226,7 +1225,7 @@ function program() {
       <div class="coach-builder-footer"><p>Each pick is adjustable in the workout review.</p><div class="actions"><button type="submit">Review my session <span>→</span></button><a class="button secondary" href="#library">Browse exercise vault</a></div></div>
     </form></section>
   </details>
-  <details class="training-generator-disclosure" id="generator-disclosure" open><summary><strong>Build today’s athlete workout</strong><span>Workout builder</span></summary>
+  <details class="training-generator-disclosure" id="generator-disclosure" open><summary><strong>Session builder</strong><span>01 · Athlete &amp; goal&nbsp;&nbsp; 02 · Build flow&nbsp;&nbsp; 03 · Review</span></summary>
   <section class="panel build-panel"><div class="build-panel-heading"><div><div class="eyebrow">SESSION DESIGN</div><h2>Shape the workout flow</h2></div><span class="build-step">01 / BUILD</span></div>
   ${isCoach() ? `<form id="voice-note-form" class="brief-panel" hidden>
     <h3>Add a GRIT progress note</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
@@ -1240,38 +1239,45 @@ function program() {
     ${invoiceFields()}<button>Save invoice draft</button></form>` : ''}
   <form id="plan-form">
     <input type="hidden" name="intensity" value="moderate">
+    <div class="program-fields core-program-fields">
+      <label>Athlete<select id="plan-athlete" name="athlete" required>${athletes()}</select></label>
+      <label>Session date<input name="start" type="date" required value="${today()}"></label>
+      <label>Sport<select name="sport"><option>Diamond sports</option><option>Softball</option><option>Baseball</option><option>Football</option><option>Track</option><option>Multi-sport</option></select></label>
+      <label>Position or event<input name="position" maxlength="80" placeholder="Catcher, outfield, 100 m"></label>
+      <input type="hidden" name="time" value=""><input type="hidden" name="frequency" value="1">
+      <p id="training-goal" class="training-goal"></p>
+    </div>
+    <section class="program-athlete-visual" aria-label="Selected athlete">
+      <div class="program-athlete-photo"><img id="program-athlete-photo" alt="" hidden><span id="program-athlete-photo-placeholder">GRIT</span></div>
+      <div><div class="eyebrow">SESSION FOR</div><h3 id="program-athlete-name">Select an athlete</h3><p id="program-athlete-meta">Sport, position and athlete profile</p></div>
+    </section>
+    <div class="builder-section-heading"><span class="builder-step">01</span><div><strong>Choose today’s movement goal</strong><small>The sport and athlete profile guide the exercise choices.</small></div></div>
+    <div class="build-questions">
+      <label>Sport / movement goal<select name="focus" aria-label="Sport and movement goal">${Object.entries(workoutFocus).map(([key,label]) =>
+          `<option value="${key}" ${key === 'strength' ? 'selected' : ''}>${escape(label)}</option>`).join('')}</select></label>
+      <label>Primary movement or muscle<select name="focus_group" id="workout-focus-group"><option value="full_body" selected>General athletic development</option><option value="hamstrings">Hamstrings</option><option value="glutes">Glutes</option><option value="quads">Quadriceps</option><option value="core">Core</option><option value="upper_back">Upper back</option><option value="shoulders">Shoulders and cuff</option></select></label>
+    </div>
+    <div class="builder-section-heading"><span class="builder-step">02</span><div><strong>Build around readiness</strong><small>Flag any area that needs a coach’s review before the workout is assigned.</small></div></div>
+    <div class="build-questions builder-safety-fields">
+      <label>Injury consideration<select name="injuryArea" id="injury-area"><option value="">No known restrictions to add</option><option value="Shoulder / throwing arm">Shoulder or throwing arm</option><option value="Back / trunk">Back or trunk</option><option value="Hip / groin">Hip or groin</option><option value="Knee">Knee</option><option value="Ankle / lower leg">Ankle or lower leg</option><option value="Other coach-reviewed restriction">Other restriction · add coach note</option></select></label>
+      <label>Coach note for this draft<textarea id="injury-notes" name="injuryNotes" maxlength="500" rows="2" placeholder="Optional. Note the movement to adapt or avoid; check with the athlete directly about pain."></textarea></label>
+    </div>
+    <details class="workout-brief-disclosure"><summary><span><span class="eyebrow">COACH INPUT</span><strong>Add a voice or written note</strong></span><span class="disclosure-hint">Optional</span></summary>
     <div class="brief-entry"><label class="brief-mode-label">How would you like to start?<select id="brief-mode"><option value="">Choose Dictate or Type</option><option value="dictate">Dictate</option><option value="type">Type</option></select></label><div id="brief-input-area" hidden><div class="brief-label"><div><div class="eyebrow">WORKOUT BRIEF</div><p id="brief-athlete-status" class="field-help" hidden></p></div><button id="dictate-brief" type="button" class="secondary mic-button" aria-label="Dictate workout brief" title="Dictate workout brief"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg><span>Dictate</span></button></div>
     <label class="sr-only" for="workout-brief">Describe your workout</label><textarea id="workout-brief" maxlength="1000" placeholder="Example: Regan’s focus is hamstrings. Keep the hinge controlled, include core and movement prep, and finish with a simple bridge challenge. Any recovery notes…"></textarea>
     <div class="brief-actions"><button id="generate-brief" type="button">Generate from brief</button><button id="view-workout-draft" type="button" class="secondary" ${preview.length ? '' : 'hidden'}>View draft</button></div>
-    </div></div>
-    <div class="build-questions">
-      <label>Training focus<select name="focus" aria-label="Training focus">${Object.entries(workoutFocus).map(([key,label]) =>
-          `<option value="${key}" ${key === 'strength' ? 'selected' : ''}>${escape(label)}</option>`).join('')}</select></label>
-      <label>Weekly muscle focus<select name="focus_group" id="workout-focus-group" required><option value="" selected>Choose this week’s focus</option><option value="hamstrings">Hamstrings</option><option value="glutes">Glutes</option><option value="quads">Quadriceps</option><option value="core">Core</option><option value="upper_back">Upper back</option><option value="shoulders">Shoulders and cuff</option><option value="full_body">Full body</option></select></label>
-      <fieldset class="injury-question"><legend>Any injuries to consider?</legend>
-        <label class="sr-only" for="injury-notes">Injuries to consider</label><textarea id="injury-notes" name="injuryNotes" maxlength="500" rows="2" placeholder="Optional — anything to work around?"></textarea>
-      </fieldset>
     </div>
+    </div>
+    </details>
+    <div class="build-submit-actions"><button name="mode" value="single">Generate session flow <span>→</span></button><span class="field-help">No countdown or fixed session length.</span></div>
     <details class="session-focus-map"><summary>Optional session focus map</summary><p>Choose specific movements for today, or leave any field on auto-select. The top training focus guides the full workout.</p><div class="program-fields">
       ${sessionMapOptions('map_stretch','Stretch and prep',item=>item.vaultCategory==='Dynamic Stretch')}
       ${sessionMapOptions('map_core','Core focus',item=>item.vaultCategory==='Core'||item.category==='Core and stability')}
       ${sessionMapOptions('map_main','GRIT main lift / monthly sport movement',item=>['Main Lift','Single-leg strength','Upper-body strength','Rotational power','Sport-specific athleticism'].includes(item.vaultCategory||item.category))}
       ${sessionMapOptions('map_speed','Speed, acceleration and change of direction',item=>item.vaultCategory==='Agility'||item.category==='Speed and agility')}
     </div></details>
-
-    <section class="program-athlete-visual" aria-label="Selected athlete">
-      <div class="program-athlete-photo"><img id="program-athlete-photo" alt="" hidden><span id="program-athlete-photo-placeholder">GRIT</span></div>
-      <div><div class="eyebrow">PROGRAMMING FOR</div><h3 id="program-athlete-name">Select an athlete</h3><p id="program-athlete-meta">Sport, position and athlete profile</p></div>
-    </section>
-    <div class="program-fields core-program-fields">
-    <label>Athlete<select id="plan-athlete" name="athlete">${athletes()}</select></label>
-    <label>Session date<input name="start" type="date" required value="${today()}"></label>
-    <input type="hidden" name="time" value=""><input type="hidden" name="minutes" value="25"><input type="hidden" name="frequency" value="1">
-    <p id="training-goal" class="training-goal"></p>
-    </div><details class="program-settings"><summary>Optional athlete and equipment settings</summary><div class="program-fields">
+    <details class="program-settings"><summary>Advanced load, equipment and program settings</summary><div class="program-fields">
       <label class="visibility-check"><input name="backFriendly" type="checkbox"> Back-friendly options</label>
-      <label>Sport<select name="sport"><option>Diamond sports</option><option>Softball</option><option>Baseball</option><option>Football</option><option>Track</option><option>Multi-sport</option></select></label>
-      <label>Position or event<input name="position" maxlength="80" placeholder="Catcher, outfield, 100 m"></label>
       <label>Age<input name="age" type="number" min="11" max="17" value="14" required></label>
       <label>Training experience<select name="experience"><option value="new">New</option><option value="trained">Trained</option></select></label>
       <label>Where to develop<input name="development" maxlength="120" placeholder="Rotation, single-leg strength, acceleration"></label>
@@ -1283,7 +1289,6 @@ function program() {
       <label>Strength reps<input type="number" min="1" max="20" name="reps" value="8" required></label>
       <label>Speed / power reps<input type="number" min="1" max="10" name="speedReps" value="3" required></label>
     </div></details>
-    <div class="build-submit-actions"><button name="mode" value="single">Create today’s workout <span>→</span></button></div>
     <details class="program-block-options"><summary>Need a longer block? Build one session per week.</summary><div class="program-fields"><label>Plan length<select name="weeks">${[4,5,6,7,8].map(n => `<option value="${n}" ${n===4?'selected':''}>${n} weeks</option>`).join('')}</select></label><label>Program title<input name="program_title" maxlength="90" value="GRIT Performance Block"></label><label>Program pathway<select name="phase"><option value="offseason">Off-season</option><option value="inseason">In-season</option><option value="injury_prevention">Injury prevention</option><option value="sport_specific">Sport-specific</option></select></label><button class="secondary" name="mode" value="block">Create weekly block</button></div></details>
   </form></section></details>
   <section class="panel workout-review" id="workout-review"><div class="row"><div><div class="eyebrow">NEXT STEP</div><h2>Review and assign</h2></div><div class="actions"><button id="print-plan" class="secondary" ${preview.length ? '' : 'disabled'}>Print / export PDF</button><button id="save-program-template" class="secondary" disabled>Save reusable template</button><button id="publish-plan" ${isCoach() && preview.length && planOwner ? '' : 'disabled'}>Assign to athlete</button></div></div>
@@ -2509,7 +2514,7 @@ function bindProgram() {
     setup.elements.weeks.value=String(row.weeks);setup.elements.frequency.value=String(row.sessions_per_week);
     setup.elements.focus.value=row.focus;setup.elements.sport.value=row.sport;setup.elements.phase.value=row.program_phase;
     setup.elements.program_title.value=row.template_name;
-    injuryReviewRequired=false;$('injury-review-gate').hidden=true;$('injury-notes').value='';$('confirm-injury-review').checked=false;
+    injuryReviewRequired=false;$('injury-review-gate').hidden=true;$('injury-notes').value='';$('injury-area').value='';$('confirm-injury-review').checked=false;
     $('plan-preview').innerHTML=editablePlan();$('generator-disclosure').open=true;
     $('plan-for').textContent=`Template “${row.template_name}” for ${athlete.display_name}. Review all sessions, prescriptions and cues before assigning.`;
     updateAssignment();
@@ -2533,15 +2538,17 @@ function bindProgram() {
     finally {if(button.isConnected)updateAssignment();}
   });
   listen('confirm-injury-review','change',updateAssignment);
-  listen('injury-notes','input', () => {
-    if (!preview.length) return;
+  const updateInjuryReview = () => {
     const note = $('injury-notes').value.trim();
-    $('injury-review-text').textContent = note;
+    const area = $('injury-area').value;
+    $('injury-review-text').textContent = [area ? `Area to review: ${area}.` : '',note].filter(Boolean).join(' ');
     $('confirm-injury-review').checked = false;
-    injuryReviewRequired = Boolean(note);
-    $('injury-review-gate').hidden = !injuryReviewRequired;
+    injuryReviewRequired = Boolean(note || area);
+    $('injury-review-gate').hidden = !injuryReviewRequired || !preview.length;
     updateAssignment();
-  });
+  };
+  listen('injury-notes','input',updateInjuryReview);
+  listen('injury-area','change',updateInjuryReview);
   const showGoal = () => {
     selected = $('plan-athlete').value;
     const profile = coached().find(a => a.id === selected);
@@ -2567,8 +2574,8 @@ function bindProgram() {
   showGoal();
   if (intentProfile) {
     $('brief-athlete-status').hidden=false;
-    $('brief-athlete-status').textContent='Workout athlete locked to '+intentProfile.display_name+'. Dictate the focus and duration; you do not need to repeat their name.';
-    if (!pendingVoiceWorkoutText && !$('workout-brief').value) $('workout-brief').value='30-minute workout for '+intentProfile.display_name+'. ';
+    $('brief-athlete-status').textContent='Workout athlete locked to '+intentProfile.display_name+'. Dictate the focus and details; you do not need to repeat their name.';
+    if (!pendingVoiceWorkoutText && !$('workout-brief').value) $('workout-brief').value='Workout for '+intentProfile.display_name+'. ';
   } else $('brief-athlete-status').hidden=true;
   listen('plan-athlete', 'change', () => {
     if ($('plan-athlete').value !== workoutAthleteIntent) workoutAthleteIntent='';
@@ -2588,7 +2595,6 @@ function bindProgram() {
     const settings = workoutBrief(text.replace(/-/g,' '));
     const timed = timedBrief(text,coached());
     for (const [key, value] of Object.entries(settings)) setup.elements[key].value = value;
-    setup.elements.minutes.value = '25';
     if (timed.focus) setup.elements.focus.value = timed.focus;
     if (timed.sport) setup.elements.sport.value = timed.sport;
     if (timed.development) setup.elements.development.value = timed.development;
@@ -2688,12 +2694,13 @@ function bindProgram() {
     const brief = timedBrief($('workout-brief').value);
     const injuryNotes = String(data.injuryNotes || '').trim();
     const settings = { ...data, weeks:+data.weeks, frequency:+data.frequency, age:+data.age, sets:+data.sets,
-      minutes:+data.minutes, backFriendly:data.backFriendly === 'on' || brief.caution || /\b(back|lumbar)\b/i.test(injuryNotes), rotation:brief.rotation || data.focus === 'rotation',
+      backFriendly:data.backFriendly === 'on' || Boolean(data.injuryArea) || brief.caution || /\b(back|lumbar)\b/i.test(injuryNotes), rotation:brief.rotation || data.focus === 'rotation',
       core:brief.core, drive:brief.drive, reps:+data.reps, speedReps:+data.speedReps,
       development:data.development || goal, groups:[], seed:crypto.getRandomValues(new Uint32Array(1))[0] % 1000000,
       position:data.position || profile?.position || '', sport:brief.sport || data.sport };
     if (brief.pain) throw new Error('The brief mentions pain or injury. Review readiness with the appropriate professional before prescribing. Edit the brief after review.');
-    preview = data.mode === 'single' ? [makeTimedWorkout({...settings,minutes:25,development:settings.development||data.focus_group},data.start)] : makePlan(settings).map((item,index)=>({
+    const movementGoal=setup.elements.focus_group.selectedOptions[0]?.textContent||'General athletic development';
+    preview = data.mode === 'single' ? [makeTimedWorkout({...settings,development:settings.development||movementGoal},data.start)] : makePlan(settings).map((item,index)=>({
       ...item,title:`Week ${Math.floor(index/settings.frequency)+1} · ${data.program_title.trim()||'GRIT Performance Block'}`,
     }));
     if(data.mode==='single') {
@@ -2729,9 +2736,9 @@ function bindProgram() {
     planOwner = data.athlete;
     $('print-plan').disabled = false;
     $('plan-preview').innerHTML = (preview[0]?.brief ? `<p class="field-help">${escape(preview[0].brief)}</p>` : '') + editablePlan();
-    injuryReviewRequired = Boolean(injuryNotes);
+    injuryReviewRequired = Boolean(injuryNotes || data.injuryArea);
     $('injury-review-gate').hidden = !injuryReviewRequired;
-    $('injury-review-text').textContent = injuryNotes;
+    $('injury-review-text').textContent = [data.injuryArea ? `Area to review: ${data.injuryArea}.` : '',injuryNotes].filter(Boolean).join(' ');
     $('confirm-injury-review').checked = false;
     showGoal();
     updateAssignment();

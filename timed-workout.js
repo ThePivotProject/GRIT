@@ -1,4 +1,4 @@
-import { exercises, workoutFocus } from './training.js?v=21';
+import { exercises, workoutFocus } from './training.js?v=23';
 
 function nameKey(value) {
   return value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -56,7 +56,6 @@ export function timedBrief(text, roster = []) {
 }
 
 export function makeTimedWorkout(settings, start) {
-  const minutes = [20,25,30].includes(settings.minutes) ? settings.minutes : 30;
   const cautious = settings.backFriendly || settings.workload === 'high' || settings.recovery === 'low';
   const trained = settings.experience === 'trained' && settings.age > 12 && !cautious && settings.intensity !== 'low';
   const home = settings.location === 'home';
@@ -79,7 +78,10 @@ export function makeTimedWorkout(settings, start) {
     if (selected?.name) usedExercises.add(selected.name);
     return selected?.name || fallback;
   };
-  const specific = settings.focus === 'pitching' ? /pitcher|stride and brace/i : settings.focus === 'hitting' ? /hitter|rotational shadow swing/i : null;
+  const role = String(settings.position || '').toLowerCase();
+  const specific = settings.focus === 'pitching' || /pitcher|pitching/.test(role) ? /pitcher|stride and brace/i :
+    settings.focus === 'hitting' || /hitter|batter|batting/.test(role) ? /hitter|rotational shadow swing/i :
+    /catcher|catching/.test(role) ? /catcher/i : /field|infield|outfield/.test(role) ? /fielding|infield|outfield|drop step/i : null;
   const coreDrill = cautious ? choose('Core and stability','Supine heel slide',ex=>/dead bug|heel slide|bird dog/i.test(ex.name),1) :
     choose('Core and stability','Dead bug',()=>true,seed % 5);
   const rotationDrill = settings.rotation && !cautious ? choose('Rotational power','Standing hip turn',()=>true,2) : 'Bird dog';
@@ -87,7 +89,7 @@ export function makeTimedWorkout(settings, start) {
     choose('Single-leg strength',trained && settings.equipment === 'gym' ? 'Dumbbell reverse lunge' : 'Supported split squat',()=>true,4);
   const speedDrill = cautious ? choose('Speed and agility','Wall march',ex=>/wall march|wall switch|a-march|a-skip|ankling/i.test(ex.name),5) :
     choose('Speed and agility','A-march',ex=>settings.focus === 'speed' ? /first.step|acceleration|falling start|two.point|three.point/i.test(ex.name) : /a-march|a-skip|wall march|wall switch|ankling|first.step|acceleration|deceleration/i.test(ex.name),6);
-  const sportDrill = specific && !cautious ? choose('Sport-specific athleticism',settings.focus === 'pitching' ? 'Pitcher stride and brace' : 'Hitter load and launch rehearsal',ex=>specific.test(ex.name),7) : '';
+  const sportDrill = specific && !cautious ? choose('Sport-specific athleticism',settings.focus === 'pitching' || /pitcher/.test(role) ? 'Pitcher stride and brace' : settings.focus === 'hitting' || /hitter|batter/.test(role) ? 'Hitter load and launch rehearsal' : /catcher|catching/.test(role) ? 'Catcher stance rise' : 'Fielding ready-position shift',ex=>specific.test(ex.name),7) : '';
   const legDriveRequested = settings.drive || settings.focus === 'legdrive';
   const legDriveDrill = choose('Single-leg strength',legDriveRequested ? 'Reverse Lunge to Knee Up' : 'Single-leg glute bridge',
     ex=>legDriveRequested ? /reverse lunge to knee up|split squat|lateral lunge|step up/i.test(ex.name) : /single.leg glute bridge|single.leg deadlift|reverse lunge|split squat/i.test(ex.name),8);
@@ -95,48 +97,35 @@ export function makeTimedWorkout(settings, start) {
     ex=>home || cautious ? /shuffle to stick|wall march|wall switch|a.march|ankling|deceleration stick/i.test(ex.name) : trained ? /45.degree cut|90.degree cut|shuffle to stick|u.drill|lateral shuffle|first.step/i.test(ex.name) : /shuffle to stick|lateral shuffle|u.drill|first.step|acceleration|drop step|deceleration stick/i.test(ex.name),9);
   const blocks = [
     ['Stretch & prep',[
-      [choose('Rotational power','Standing hip turn',ex=>/standing hip turn|half.kneeling rotation|split.stance hip turn|pivot and stick|stride and rotate|bowler step and turn|step.behind turn|rotational shadow swing/i.test(ex.name),0),1,1,'Easy, comfortable range',0],
-      [choose('Speed and agility','Wall march',ex=>/wall march|wall switch|a-march|a-skip|ankling/i.test(ex.name),1),1,1,'Easy alternating steps',0,'Use this as a gentle warm-up and keep the range comfortable.'],
+      [choose('Rotational power','Standing hip turn',ex=>/standing hip turn|half.kneeling rotation|split.stance hip turn|pivot and stick|stride and rotate|bowler step and turn|step.behind turn|rotational shadow swing/i.test(ex.name),0),1,1,'6 easy reps per side',0],
+      [choose('Speed and agility','Wall march',ex=>/wall march|wall switch|a-march|a-skip|ankling/i.test(ex.name),1),1,1,'6 relaxed steps per side',0,'Use this as a gentle warm-up and keep the range comfortable.'],
     ]],
     ['Core & rotation',[
-      [coreDrill,3,2,'5 controlled reps per side',30],
-      [rotationDrill,
-        minutes === 25 ? 3 : minutes === 20 ? 0 : 4,2,'5 controlled reps per side',30],
+      [coreDrill,1,2,'6 controlled reps per side',30],
+      [rotationDrill,settings.rotation && !cautious ? 1 : 0,2,'5 controlled reps per side',30],
     ]],
     ['Main lift & leg drive',[
-      [mainLift,minutes <= 25 ? 5 : 6,2,'6 controlled reps',45],
-      [legDriveDrill,
-        minutes <= 25 ? 4 : 5,2,'5 controlled reps per side',45],
+      [mainLift,1,3,`${settings.reps || 8} controlled reps`,60],
+      [legDriveDrill,1,2,'6 controlled reps per side',45],
     ]],
     ['Movement, speed & agility',[
-      [speedDrill,minutes <= 25 ? 3 : 4,2,'3 easy passes or short reps',45],
-      [movementDrill,
-        minutes <= 25 ? 5 : 6,2,home || cautious ? '3 controlled reps per side' : '3 crisp reps per side',60,
+      [speedDrill,1,3,'3 easy passes or short reps',60],
+      [movementDrill,1,2,home || cautious ? '3 controlled reps per side' : '3 crisp reps per side',75,
         cautious ? 'Use slow, pain-free footwork. Leave out hard cuts and sprinting.' : undefined],
     ]],
   ];
-  if (minutes === 20) {
-    blocks[0][1].splice(1,1);
-    blocks[1][1].splice(1,1);
-    blocks[3][1].splice(1,1);
-    blocks[1][1][0][1] = 4;
-    blocks[2][1][0][1] = 6;
-    blocks[2][1][1][1] = 4;
-    blocks[3][1][0][1] = 5;
-    blocks[3][1][0][3] = '4 short passes or reps';
-  }
   const options = [...new Set(settings.groups || [])].filter(group=>group!=='core');
   const accessory = options.includes('delts') ? 'Prone Y raise' : options.includes('cuff') ? 'Prone W raise' : '';
   if (accessory && blocks[1][1][1]) blocks[1][1][1][0] = accessory;
-  const rows=blocks.flatMap(([section, drills])=>drills.filter(([,time])=>time>0).map(([name,time,sets,reps,rest,cue])=>{
+  const rows=blocks.flatMap(([section, drills])=>drills.filter(([,include])=>include>0).map(([name,,sets,reps,rest,cue])=>{
     const exercise=exercises.find(item=>item.name===name);
-    return { ...exercise, name, section, minutes:time, sets, reps, rest, cue:cue || exercise?.cue || '' };
+    return { ...exercise, name, section, sets, reps, rest, cue:cue || exercise?.cue || '' };
   }));
   recentByFocus.set(historyKey,[...recent.slice(-2),rows.map(row=>row.name)]);
   if (cautious) rows[0].progressionNote = 'Use only comfortable, coach-cleared ranges. Build control before loaded rotation or fast cuts. Stop any drill that causes or increases symptoms.';
   const time = settings.time && /^([01]\d|2[0-3]):[0-5]\d$/.test(settings.time)
     ? new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit'}).format(new Date(start+'T'+settings.time))
     : '';
-  return { scheduled_on:start, title:(time ? time+' · ' : '')+minutes+' min · '+(settings.rotation ? 'Core & rotational work' : workoutFocus[settings.focus] || 'GRIT session'), exercises:rows,
+  return { scheduled_on:start, title:(time ? time+' · ' : '')+(settings.rotation ? 'Core & rotational work' : workoutFocus[settings.focus] || 'GRIT session'), exercises:rows,
     brief: settings.development ? `Emphasis: ${settings.development}. ${settings.recovery === 'low' ? 'Reduced work for lower readiness.' : settings.workload === 'high' ? 'Volume moderated for existing workload.' : 'Adjust to athlete readiness.'}` : '' };
 }

@@ -1734,6 +1734,8 @@ body[data-page="roster"] .masthead nav a { border-radius:9px; }
 .training-more-tools>summary::-webkit-details-marker,.program-block-options>summary::-webkit-details-marker { display:none; }
 .training-more-tools>summary>span:first-child { display:grid; gap:3px; }
 .training-more-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:0 14px 14px; }
+.training-more-actions { grid-template-columns:minmax(0,1fr); }
+.training-more-actions .training-path { min-height:74px; }
 .training-more-actions .training-path { min-height:90px; border-radius:18px; border-top:1px solid #ff783e88; background:#ffffff08; }
 #generator-disclosure { margin:0 0 18px; border:1px solid #ff783e45; border-radius:24px; overflow:hidden; background:linear-gradient(145deg,#191c23f2,#10141beF); box-shadow:0 18px 48px #05060a38; }
 #generator-disclosure>summary { display:flex; justify-content:space-between; gap:16px; align-items:center; padding:17px 20px; cursor:pointer; font-weight:850; list-style:none; }
@@ -1744,6 +1746,31 @@ body[data-page="roster"] .masthead nav a { border-radius:9px; }
 .program-block-options .program-fields { padding:0 16px 16px; }
 .grit-game-exercise { border:1px solid #ff783e88; border-left:4px solid #ff783e; border-radius:20px; padding:16px; background:linear-gradient(115deg,#f36b351a,#ffffff05); }
 .grit-game-exercise>.timed-section { color:#ff986b; }
+.builder-section-heading { display:flex; align-items:center; gap:12px; margin:22px 0 8px; }
+.builder-section-heading>div { display:grid; gap:3px; }
+.builder-section-heading strong { font:800 1.3rem/1.05 var(--athletic); letter-spacing:.025em; }
+.builder-section-heading small { color:var(--muted); font-size:.83rem; }
+.builder-step { display:grid; place-items:center; flex:none; width:34px; height:34px; border:1px solid #ff8b5888; border-radius:50%; color:#ff9a6c; background:#ff8b5815; font-size:.8rem; }
+#plan-form>.core-program-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 14px; margin:0 0 16px; padding:16px; border-left:2px solid #ff8b5877; border-radius:0 18px 18px 0; background:linear-gradient(90deg,#ff8b580c,#ffffff03); }
+#plan-form>.core-program-fields label { margin:0; }
+#plan-form>.program-athlete-visual { margin:0 0 16px; }
+#plan-form>.build-questions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+#plan-form>.builder-safety-fields { align-items:start; }
+#plan-form>.builder-safety-fields textarea { min-height:78px; }
+.workout-brief-disclosure { margin:18px 0 8px; border:1px solid #ffffff1d; border-radius:18px; background:#ffffff05; }
+.workout-brief-disclosure>summary { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 15px; list-style:none; }
+.workout-brief-disclosure>summary::-webkit-details-marker { display:none; }
+.workout-brief-disclosure>summary>span:first-child { display:grid; gap:3px; }
+.workout-brief-disclosure[open]>summary { border-bottom:1px solid #ffffff16; color:#ffb18a; }
+.workout-brief-disclosure .brief-entry { margin:0; border:0; border-radius:0 0 18px 18px; background:transparent; }
+.build-submit-actions { grid-template-columns:minmax(0,1fr); align-items:center; }
+.build-submit-actions .field-help { margin:0; }
+@media(max-width:700px) {
+  #plan-form>.core-program-fields,#plan-form>.build-questions { grid-template-columns:minmax(0,1fr); }
+  #plan-form>.core-program-fields { padding:13px; }
+  #plan-form>.builder-safety-fields textarea { min-height:72px; }
+  .builder-section-heading { margin-top:18px; }
+}
 @media(max-width:700px) { .training-studio-hero { align-items:flex-start; border-radius:24px; } .training-studio-mark { width:66px; height:66px; border-radius:22px; font-size:.66rem; } .training-more-actions { grid-template-columns:1fr; } #generator-disclosure>summary { align-items:flex-start; padding:14px; } }
 
 .tv-workout-list li.tv-grit-game { border-top-color:#ff783e9a; background:linear-gradient(90deg,#ff783e18,transparent 86%); }

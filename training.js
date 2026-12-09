@@ -73,7 +73,7 @@ export const exercises = [...stockExercises, ...coachExercises, ...addedCore];
 
 export const workoutFocus = {
   pitching:'Pitching-specific', hitting:'Hitting-specific', rotation:'Rotational work',
-  legdrive:'Leg drive', movement:'Stability & durability', upper:'Upper-body strength',
+  legdrive:'Leg drive', movement:'Injury resilience & movement quality', upper:'Upper-body strength',
   strength:'Lower-body strength', speed:'Speed / first step',
 };
 
@@ -98,12 +98,12 @@ const emphasis = {
 };
 
 export function makePlan(settings) {
-  const { focus, weeks, frequency, start, atHome, age, experience, intensity, workload, equipment, position,
+  const { focus, weeks, frequency, start, atHome, age, experience, intensity, workload, equipment, position, phase,
     sport, sets, reps, speedReps, recovery, location, development, groups = [] } = settings;
   const base = new Date(start + 'T12:00:00Z');
   if (!Object.hasOwn(emphasis, focus) || ![2,3,4,5,6,7,8].includes(weeks) ||
       ![1,2,3].includes(frequency) || !Number.isFinite(+base)) throw new Error('Check program inputs.');
-  const foundation = age <= 12 || experience === 'new' || workload === 'high' || recovery === 'low' || intensity === 'low';
+  const foundation = age <= 12 || experience === 'new' || workload === 'high' || recovery === 'low' || intensity === 'low' || phase === 'injury_prevention';
   const home = atHome || location === 'home';
   const eligible = exercises.filter(item => {
     if (item.reviewRequired || (foundation && item.level !== 'Foundation')) return false;
