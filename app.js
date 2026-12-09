@@ -1059,17 +1059,18 @@ function trainingRequestPanel(readOnlyPreview=false) {
 }
 function athleteTraining(readOnlyPreview=false) {
   const goalHref = goal => `${readOnlyPreview?'#athlete-preview/potential/':'#potential/'}${goal}`;
-  return `<section class="training-framework training-framework-hero" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
+  return `<section class="training-paradox" aria-labelledby="training-paradox-title"><div class="eyebrow">A GRIT PRINCIPLE</div>
+      <h2 id="training-paradox-title">The Paradox of Talent</h2>
+      <p>The paradox is that larger cities don’t have better athletes per capita. They have a hundred athletes like you—maybe a little less polished, but ten times hungrier because they’re constantly exposed to and competing with one another. It’s not about your talent. It’s about how hungry you are.</p>
+      <p class="training-paradox-local">And just so we’re on the same page: Midland is quite small.</p>
+    </section>
+    <section class="training-framework training-framework-hero" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
       <h2>A framework for reaching your highest potential.</h2>
-      <p class="training-framework-hunger">The paradox of larger cities compared with smaller communities is that larger cities don’t have better athletes per capita. They have more athletes with hunger because they’re exposed to one another. It’s not about your talent. It’s about how hungry you are. Period. Just so we’re on the same page, Midland is quite small.</p>
     </section>
     <section class="training-goal-quicklinks" aria-labelledby="training-goals-heading"><div><div class="eyebrow">START WITH A GOAL</div><h2 id="training-goals-heading">What do you want to work on?</h2><p>Choose a goal to see a few research-informed exercise ideas and what they train.</p></div>
       <div class="training-goal-prompts">${athleteGoalPrompts.map(([goal,label])=>`<a href="${goalHref(goal)}">${label}<span aria-hidden="true">→</span></a>`).join('')}</div>
     </section>
-    <section class="feature-heading athlete-training-heading"><div class="eyebrow">YOUR TRAINING</div>
-    ${heading('Request programming','Ask your coach for a 4–12 week training program.')}</section>
-    ${trainingRequestPanel(readOnlyPreview)}
-    ${coreGauntletMarkup()}${trainingProgramCards()}`;
+    ${coreGauntletMarkup()}${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
 }
 async function loadCoachAthleteDrafts(target, athleteId) {
   if (!target || !athleteId || !isCoach() || !coached().some(item=>item.id===athleteId)) return;

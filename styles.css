@@ -1752,6 +1752,12 @@ body[data-page="roster"] .masthead nav a { border-radius:9px; }
 
 .training-framework-definition-title { margin:18px 0 2px; color:#ff8a50; font:800 clamp(1.05rem,1.8vw,1.35rem)/1.15 var(--athletic); letter-spacing:.025em; }
 .training-framework-hero .training-framework-hunger { margin-top:12px; padding-top:12px; border-top:1px solid #ffffff20; color:#fff4eb; font-weight:650; }
+.training-paradox { position:relative; overflow:hidden; margin:0 0 14px; padding:clamp(22px,4vw,40px); border:1px solid #ff8b5855; border-radius:30px 12px 30px 12px; background:radial-gradient(ellipse at 0 0,#ff8b5828,transparent 55%),linear-gradient(135deg,#191b21f2,#10151deb); box-shadow:0 20px 52px #06070b55,inset 0 1px #ffffff10; }
+.training-paradox h2 { max-width:24ch; margin:7px 0 12px; font:850 clamp(2rem,4vw,3.15rem)/.98 var(--athletic); }
+.training-paradox > p { max-width:78ch; color:#e7dfd9; font-size:clamp(1rem,1.5vw,1.12rem); }
+.training-paradox .training-paradox-local { margin-top:12px; color:#ffc09b; font-size:.93rem; font-weight:700; }
+.training-framework-hero { margin-top:14px; }
+.training-framework-hero h2 { max-width:28ch; }
 
 /* Athlete profile focus: strengths and development are the first useful read. */
 .athlete-grit-focus { padding:clamp(20px,3.3vw,34px); overflow:hidden; border:1px solid #ff8b584f; border-radius:28px 10px 28px 10px; background:radial-gradient(ellipse at 0 0,#ff8b581c,transparent 46%),linear-gradient(130deg,#151a22ed,#11151ce8 72%,#171619e8); box-shadow:0 18px 46px #05070b45,inset 0 1px #ffffff0e; }
