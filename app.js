@@ -143,8 +143,11 @@ let commandListening = false;
 let commandMode = 'commands';
 let commandWorkoutBuffer = '';
 let commandWorkoutTimer;
-let displayIdentity = { athlete_name:'', athlete_context:'', athlete_photo_url:'', session_title:'', next_session:'', workout_display:[], score_message:'', session_prompt_state:'idle', session_prompts:[], homework_display:[] };
+let displayIdentity = { athlete_name:'', athlete_context:'', athlete_photo_url:'', session_title:'', next_session:'', workout_display:[], score_message:'', session_prompt_state:'idle', session_prompts:[], homework_display:[], grit_run_name:'GRIT Run', grit_run_duration:30, grit_run_status:'idle', grit_run_started_at:null, grit_run_elapsed_ms:0 };
 let displayRead = { token: '', lastRequest: 0, state: null };
+let gritRun = { status:'idle', athleteId:'', runName:'GRIT Run', duration:30, startedAt:null, elapsedMs:0, completed:false };
+let displayRunSoundEnabled = false;
+let lastDisplayRunCue = '';
 let timer = { phase:'rest', ends_at:null, seconds:45, feedback:'none' };
 const dimensions = {
   effort:'Effort matched to today’s energy and readiness, not volume or hype.',
@@ -521,23 +524,23 @@ function athleteProfile(readOnlyPreview=false) {
     ['grit_instructor_to_watch','K-Built instructor you fear most','100','']
   ];
   const personalityFields=profileDetailsQuestions.map(([key,label,max,placeholder])=>`<label class="profile-fun-field">${label}<input name="${key}" maxlength="${max}" ${placeholder?`placeholder="${placeholder}"`:''} ${editable?'':'disabled'}></label>`).join('');
-  const photoSection=(isAthlete()||readOnlyPreview)?`<form id="athlete-profile-photo-form" class="athlete-photo-control"><input id="athlete-profile-photo-input" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" ${readOnlyPreview?'disabled hidden':'hidden'}><button type="button" id="athlete-profile-photo-pick" ${readOnlyPreview?'disabled':''}>${readOnlyPreview?'Athlete photo upload':'Upload photo here'}</button><p id="athlete-profile-photo-status" class="field-help" role="status">${readOnlyPreview?'Athletes can update their photo from their profile.':'JPG, PNG, WebP, or HEIC · Max 5 MB.'}</p></form>`:'';
-  const gritScore=isAthlete()&&!readOnlyPreview?`<div class="profile-grit-score-wrap"><div class="eyebrow">YOUR GRIT SCORE</div><div id="profile-grit-score" class="profile-grit-score" aria-live="polite">Loading your weekly score…</div></div>`:readOnlyPreview?`<div class="profile-grit-score-wrap profile-grit-score-private"><div class="eyebrow">YOUR GRIT SCORE</div><p>This private weekly score is visible to the athlete in their own profile.</p></div>`:'';
+  const photoSection=(isAthlete()||readOnlyPreview)?`<form id="athlete-profile-photo-form" class="athlete-photo-control"><input id="athlete-profile-photo-input" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" ${readOnlyPreview?'disabled hidden':'hidden'}><button type="button" id="athlete-profile-photo-pick" ${readOnlyPreview?'disabled':''}>Upload photo</button><span id="athlete-profile-photo-status" class="sr-only" role="status">${readOnlyPreview?'Athletes can update their photo from their profile.':'JPG, PNG, WebP, or HEIC · Max 5 MB.'}</span></form>`:'';
+  const gritScore=isAthlete()&&!readOnlyPreview?`<div class="profile-grit-score-wrap"><div class="eyebrow">YOUR GRIT SCORE</div><div id="profile-grit-score" class="profile-grit-score" aria-live="polite">—</div></div>`:readOnlyPreview?`<div class="profile-grit-score-wrap profile-grit-score-private"><div class="eyebrow">YOUR GRIT SCORE</div><div class="profile-grit-score">PRIVATE</div></div>`:'';
   return `<section class="athlete-profile-page">
     ${birthdayBanner(profile)}
     <header class="athlete-profile-hero athlete-profile-view-hero">
-      <div class="athlete-profile-photo-column"><div class="athlete-profile-large-photo"><img id="athlete-profile-photo" alt="${escape(profile.display_name)}" hidden><span id="athlete-profile-photo-placeholder">GRIT</span></div>${photoSection}${gritScore}</div>
+      <div class="athlete-profile-photo-column"><div class="athlete-profile-large-photo"><img id="athlete-profile-photo" alt="${escape(profile.display_name)}" hidden><span id="athlete-profile-photo-placeholder">GRIT</span></div>${photoSection}</div>
       <div class="athlete-profile-identity"><div class="eyebrow">ATHLETE PROFILE</div>${profilePicker}<h1>${escape(profile.display_name)}</h1>
         <p class="athlete-profile-sport">${escape([profile.sport,profile.position].filter(Boolean).join(' · ')||'Sport and position')}</p>
-        <div class="eyebrow profile-motto-label">ATHLETE MOTTO</div><blockquote>${escape(profile.grit_motto||'A personal reminder for the work ahead.')}</blockquote>
+        <div class="eyebrow profile-motto-label">ATHLETE MOTTO</div><blockquote>${escape(profile.grit_motto||'A personal reminder for the work ahead.')}</blockquote>${gritScore}
         ${isCoach()&&!readOnlyPreview?'<a class="button secondary" href="#roster">Edit athlete identity</a>':''}
       </div>
     </header>
-    <section class="panel athlete-profile-section personal-best-section"><div class="row"><div><div class="eyebrow">PERSONAL RECORDS</div><h2>${escape(profile.display_name)}’s personal bests</h2></div><p class="field-help">Add a result when it’s earned, with the date it was achieved.</p></div>
+    <section class="panel athlete-profile-section personal-best-section"><div class="row"><div><div class="eyebrow">PERSONAL RECORDS</div><h2>${escape(profile.display_name)}’s personal bests</h2></div></div>
       <form id="athlete-personal-bests-form" data-athlete="${escape(profile.id)}"><div class="athlete-best-grid">${bestCards}</div>
       ${editable?'<div class="actions profile-save-actions"><button type="submit">Save personal bests</button><p class="field-help" id="athlete-personal-bests-status" role="status">Leave fields blank until you have a result to record.</p></div>':'<p class="field-help">Personal records are shared with your coach and linked family.</p>'}</form>
     </section>
-    <section class="panel athlete-profile-section profile-fun-section"><div class="eyebrow">A LITTLE MORE ABOUT ME</div><h2>Bring your personality to the page.</h2>
+    <section class="panel athlete-profile-section profile-fun-section"><div class="eyebrow">A LITTLE MORE ABOUT ME</div>
       <form id="athlete-profile-fun-form" data-athlete="${escape(profile.id)}"><div class="profile-fun-grid">${personalityFields}</div>
       ${editable?'<div class="actions profile-save-actions"><button type="submit">Save my details</button><p class="field-help" id="athlete-profile-fun-status" role="status"></p></div>':'<p class="field-help">Personal profile details are shared with your coach and linked family.</p>'}</form>
     </section>
@@ -1086,6 +1089,29 @@ function trainingRequestPanel(readOnlyPreview=false) {
     : `<div class="request-signin-note">${user?'Your athlete profile is not linked yet. Ask your coach to set up access.':'Sign in with your athlete or family link to send a request.'}</div>`}
     </div></details>`;
 }
+function gritRunPanel(mode='athlete',readOnlyPreview=false) {
+  const coach=isCoach(), athlete=profiles.find(item=>item.id===selected)||profiles[0];
+  const canRun=!readOnlyPreview&&(coach||isAthlete());
+  const athletePicker=coach&&mode==='studio'?`<label>Athlete<select id="grit-run-athlete" required>${athletes()}</select></label>`:'';
+  const athleteLabel=mode==='session'?'<p id="grit-run-athlete-label" class="grit-run-athlete-label">Choose an athlete in the session score panel.</p>':
+    athlete?`<p id="grit-run-athlete-label" class="grit-run-athlete-label">${escape(athlete.display_name)} · ${escape([athlete.sport,athlete.position].filter(Boolean).join(' · '))}</p>`:'<p id="grit-run-athlete-label" class="grit-run-athlete-label">Select an athlete to record a run.</p>';
+  const controls=canRun?`<div class="grit-run-control-content"><div class="grit-run-settings">${athletePicker}<label>Drill name<input id="grit-run-name" maxlength="100" value="GRIT Run" required></label>
+      <label>Run length<select id="grit-run-duration"><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></label></div>
+      ${mode==='session'?athleteLabel:''}<div class="grit-run-clock-wrap"><output id="grit-run-readout" class="grit-run-readout" aria-live="off">00:30</output><span id="grit-run-state">READY</span></div>
+      <div class="actions grit-run-actions"><button id="grit-run-start" type="button">Start GRIT Run</button><button id="grit-run-stop" type="button" class="secondary" disabled>Stop + record</button></div>
+      <p id="grit-run-result" class="field-help" role="status">Start when the athlete is ready. Stopping early still saves the attempt.</p></div>`:
+    `<div class="grit-run-read-only">${athleteLabel}<p>Coach-led runs and official times appear on this leaderboard.</p></div>`;
+  return `<section class="panel grit-run-panel" id="grit-run-panel" data-mode="${mode}" data-coach="${escape(coach?user?.id:athlete?.coach_id||'')}">
+    <div class="grit-run-heading"><div><div class="eyebrow">GRIT RUN</div><h2>Make the next move count.</h2></div><span class="grit-run-mark" aria-hidden="true">RUN</span></div>
+    ${controls}<div class="grit-run-leaderboard"><div class="row"><div><div class="eyebrow">LEADERBOARD</div><h3 id="grit-run-leaderboard-title">GRIT Run · 30 seconds</h3></div></div>
+      <ol id="grit-run-leaderboard" aria-live="polite"><li>Loading best completed runs…</li></ol></div>
+    <p class="field-help">Times rank against completed runs for the same drill and duration. The display keeps the live session score visible beside the run clock.</p>
+  </section>`;
+}
+function gritGrowthArc() {
+  const steps=[['01','Curiosity','I want to get faster.'],['02','Learn','Find out how.'],['03','Try','Do the work.'],['04','Reset','Failure points forward.'],['05','Discipline','Show up again.'],['06','Achieve','Notice the gain.'],['07','Grow','Choose what’s next.']];
+  return `<ol class="grit-growth-arc" aria-label="The GRIT growth process">${steps.map(([number,title,copy])=>`<li><span>${number}</span><strong>${title}</strong><small>${copy}</small></li>`).join('')}</ol>`;
+}
 function athleteTraining(readOnlyPreview=false) {
   const goalHref = goal => `${readOnlyPreview?'#athlete-preview/potential/':'#potential/'}${goal}`;
   return `<section class="training-paradox" aria-labelledby="training-paradox-title"><div class="eyebrow">A GRIT PRINCIPLE</div>
@@ -1096,10 +1122,11 @@ function athleteTraining(readOnlyPreview=false) {
     <section class="training-framework training-framework-hero" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
       <h2>A framework for reaching your highest potential.</h2>
     </section>
+    ${gritGrowthArc()}
     <section class="training-goal-quicklinks" aria-labelledby="training-goals-heading"><div><div class="eyebrow">START WITH A GOAL</div><h2 id="training-goals-heading">What do you want to work on?</h2><p>Choose a goal to see a few research-informed exercise ideas and what they train.</p></div>
       <div class="training-goal-prompts">${athleteGoalPrompts.map(([goal,label])=>`<a href="${goalHref(goal)}">${label}<span aria-hidden="true">→</span></a>`).join('')}</div>
     </section>
-    ${coreGauntletMarkup()}${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
+    ${gritRunPanel(readOnlyPreview?'preview':'athlete',readOnlyPreview)}${coreGauntletMarkup()}${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
 }
 async function loadCoachAthleteDrafts(target, athleteId) {
   if (!target || !athleteId || !isCoach() || !coached().some(item=>item.id===athleteId)) return;
@@ -1222,6 +1249,8 @@ function program() {
   </section>
   <section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('GRIT Training', 'One athlete. One focus. One clear session plan.')}</section>
+  ${gritGrowthArc()}
+  ${gritRunPanel('studio')}
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
   <section class="training-studio-hero"><div><div class="eyebrow">COACH WORKOUT STUDIO</div><h2>Build a session for this athlete, today.</h2><p>Start with the athlete, sport and movement goal. GRIT shapes a warm-up, focused work, athletic movement and a simple finisher. Check the injury and workload notes, then review and assign.</p></div><span class="training-studio-mark">THE<br>GRIT<span>.</span></span></section>
   <details class="training-more-tools"><summary><span><span class="eyebrow">PROGRAM LIBRARY</span><strong>Open saved 4–8 week templates</strong></span><span>Optional</span></summary><div class="training-more-actions">
@@ -1427,6 +1456,7 @@ function session() {
     <a id="tv-link" class="button secondary" href="#display" target="_blank" rel="noopener">Open display ↗</a>
     <button id="unpair" class="secondary" hidden>End pairing</button></div>
   </section>
+  ${isCoach()?gritRunPanel('session'):''}
   <section class="panel"><h2>Log a session</h2>
     <form id="score-form"><label>Athlete<select id="score-athlete" name="athlete" required>${athletes()}</select></label>
     <section class="session-score-card" aria-label="Session scoring">
@@ -1553,7 +1583,8 @@ function display() {
         <div class="eyebrow">ON THE FLOOR</div><h2 id="display-athlete">GRIT Athlete</h2><p id="display-context">Ready for today’s work.</p>
       </section>
       <section class="tv-workout"><div class="eyebrow">TODAY’S WORK</div><h3 id="display-session-title">Select an athlete on the Session Floor</h3>
-        <ol id="display-workout" class="tv-workout-list"><li>Assigned workout will appear here.</li></ol></section>
+        <ol id="display-workout" class="tv-workout-list"><li>Assigned workout will appear here.</li></ol>
+        <div id="display-grit-run" class="tv-grit-run" aria-live="polite"><div><span class="eyebrow" id="display-grit-run-label">GRIT RUN · READY</span><strong id="display-grit-run-name">GRIT Run</strong></div><output id="display-grit-run-clock">00:30</output><p id="display-grit-run-athlete">Ready when you are.</p></div></section>
       <section class="tv-scores"><div class="eyebrow">GRIT IN ACTION</div><div class="tv-total"><span>SESSION SCORE · 50 POINT TARGET</span><strong id="display-score-total">—</strong></div>
         <div class="goal-meter tv-goal-meter"><span class="goal-marker" aria-hidden="true"></span><meter id="display-score-meter" class="tv-score-meter" min="0" max="70" value="0" aria-label="Session points toward 50-point goal"></meter></div>
         <div class="tv-score-breakdown"><p><span>Showed up</span><b id="display-value-attendance">—</b></p><p><span>On task + completed movement</span><b id="display-value-effort">0 / 30</b></p><p><span>Best effort</span><b id="display-value-attitude">0 / 10</b></p><p><span>Resilience · tried again after failure</span><b id="display-value-resilience">0 / 10</b></p></div>
@@ -1561,7 +1592,7 @@ function display() {
     </div>
     <section class="tv-prompt-card" aria-live="polite"><div class="eyebrow" id="display-prompt-state">READY FOR GRIT</div><ol id="display-prompts"><li>Opening questions will appear when the coach selects an athlete.</li></ol></section>
     <footer class="tv-encouragement"><p id="display-encouragement">BETTER THAN YESTERDAY.</p><h2 id="display-feedback"></h2><p id="display-score-moment" class="tv-score-moment"></p><p id="display-status">Waiting for coach connection</p></footer>
-    <div class="tv-controls"><button id="fullscreen" class="secondary">Full screen</button><a class="button secondary" href="#home">Return to GRIT</a></div>
+    <div class="tv-controls"><button id="display-run-sound" class="secondary" aria-pressed="false">Enable GRIT Run sound</button><button id="fullscreen" class="secondary">Full screen</button><a class="button secondary" href="#home">Return to GRIT</a></div>
   </section>`;
 }
 
@@ -1890,17 +1921,9 @@ async function loadGritLevel(id,target) {
       const value=weight?available.reduce((sum,part)=>sum+part.weight*part.value,0)/weight*100:null;
       return {value,parts:parts.map(part=>({...part,points:part.value===null?null:Math.round(part.weight*part.value)}))};
     };
-    const current=scoreWeek(currentWeek),prior=scoreWeek(priorWeek);
-    const currentLabel=current.value===null?'—':Math.round(current.value),priorLabel=prior.value===null?'—':Math.round(prior.value);
-    const delta=current.value!==null&&prior.value!==null?Math.round(current.value-prior.value):null;
-    const deltaMarkup=delta===null?'<span class="grit-score-delta">Building your first weekly comparison</span>':`<span class="grit-score-delta ${delta>0?'is-up':delta<0?'is-down':''}">${delta>0?'+':''}${delta} from last week</span>`;
-    const components=current.parts.map(part=>`<li><span>${part.label}</span><strong>${part.points===null?'—':`${part.points}/${part.weight}`}</strong></li>`).join('');
-    const message=current.value===null
-      ? '<p>Start with this week. A saved session and weekly reflection build your first score.</p>'
-      : delta===null
-        ? '<p>This week’s score uses the actions recorded so far. Your personal week-to-week change appears after another week is recorded.</p>'
-        : `<p>Last week: <strong>${priorLabel}</strong>. The score compares you with your own previous week.</p>`;
-    target.innerHTML=`<div class="grit-score-main"><div><span class="eyebrow">THIS WEEK</span><strong class="grit-score-number">${currentLabel}</strong><span class="grit-score-out-of">/ 100</span></div>${deltaMarkup}</div>${message}<details class="grit-score-details"><summary>What builds this score?</summary><ul>${components}</ul></details><p class="field-help">Show up 20 · discipline 15 · effort 15 · best 10 · understanding 10 · hunger 20 · resilience 10. Only recorded items count; missing check-ins are left out. This private score tracks your own growth and never measures your worth.</p>`;
+    const current=scoreWeek(currentWeek);
+    const currentLabel=current.value===null?'—':Math.round(current.value);
+    target.innerHTML=`<div class="grit-score-main"><strong class="grit-score-number">${currentLabel}</strong><span class="grit-score-out-of">/ 100</span></div>`;
   } catch(error) {
     if(target.isConnected&&target.dataset.athlete===id) target.textContent='Your personal GRIT trend is unavailable right now. '+explain(error);
   }
@@ -2480,9 +2503,11 @@ function validPlan() {
 }
 function bindProgram() {
   if (!isCoach()) {
+    bindGritRun('athlete');
     bindTrainingRequests();
     return;
   }
+  bindGritRun('studio');
   void loadCoachProgramTemplates();
   for(const button of document.querySelectorAll('[data-training-path]')) button.addEventListener('click',()=>{
     const drawer=button.closest('.training-more-tools'); if(drawer) drawer.open=true;
@@ -2874,6 +2899,100 @@ function bindProgram() {
     setTimeout(()=>{ if ($('generate-brief')?.isConnected) $('generate-brief').click(); },80);
   }
 }
+function formatRunClock(milliseconds, decimals=false) {
+  const value=Math.max(0,milliseconds), minutes=Math.floor(value/60000), seconds=(value%60000)/1000;
+  return `${String(minutes).padStart(2,'0')}:${decimals?seconds.toFixed(1).padStart(4,'0'):String(Math.floor(seconds)).padStart(2,'0')}`;
+}
+function playGritRunCue() {
+  try {
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(Audio){const context=new Audio();context.resume();[880,1046,1318].forEach((frequency,index)=>{
+      const oscillator=context.createOscillator(),gain=context.createGain(),start=context.currentTime+index*.15;
+      oscillator.frequency.value=frequency;oscillator.type='triangle';gain.gain.setValueAtTime(.001,start);gain.gain.exponentialRampToValueAtTime(.24,start+.025);gain.gain.exponentialRampToValueAtTime(.001,start+.13);
+      oscillator.connect(gain);gain.connect(context.destination);oscillator.start(start);oscillator.stop(start+.14);
+    });setTimeout(()=>context.close(),900);}
+  } catch {}
+  try {if(window.speechSynthesis&&window.SpeechSynthesisUtterance){window.speechSynthesis.cancel();const cue=new SpeechSynthesisUtterance('GRIT RUN!');cue.rate=.8;cue.pitch=.8;window.speechSynthesis.speak(cue);}} catch {}
+}
+function runAthleteForPanel() {
+  if(isCoach()){
+    const id=$('grit-run-panel')?.dataset.mode==='session'?$('score-athlete')?.value:$('grit-run-athlete')?.value;
+    return coached().find(item=>item.id===id)||null;
+  }
+  return isAthlete()?profiles.find(item=>item.id===selected)||profiles[0]||null:null;
+}
+function paintGritRun() {
+  const running=gritRun.status==='running';
+  if(running){gritRun.elapsedMs=Math.min(gritRun.duration*1000,Date.now()-Date.parse(gritRun.startedAt));if(gritRun.elapsedMs>=gritRun.duration*1000){void finishGritRun(true);}}
+  const remaining=running?Math.max(0,gritRun.duration*1000-gritRun.elapsedMs):
+    gritRun.status==='complete'||gritRun.status==='stopped'?gritRun.elapsedMs:Number($('grit-run-duration')?.value||gritRun.duration)*1000;
+  const readout=$('grit-run-readout');if(readout)readout.textContent=formatRunClock(remaining,!running&&gritRun.status==='stopped');
+  const state=$('grit-run-state');if(state)state.textContent=running?'GO':gritRun.status==='complete'?'COMPLETE':gritRun.status==='stopped'?'STOPPED':'READY';
+  const start=$('grit-run-start'),stop=$('grit-run-stop');
+  if(start){start.disabled=running||!runAthleteForPanel();start.textContent=gritRun.status==='complete'||gritRun.status==='stopped'?'Run again':'Start GRIT Run';}
+  if(stop)stop.disabled=!running;
+  for(const id of ['grit-run-name','grit-run-duration','grit-run-athlete'])if($(id))$(id).disabled=running;
+  const panel=$('grit-run-panel');if(panel)panel.classList.toggle('is-running',running);
+  const athlete=runAthleteForPanel(),label=$('grit-run-athlete-label');
+  if(label&&athlete)label.textContent=`${athlete.display_name} · ${[athlete.sport,athlete.position].filter(Boolean).join(' · ')}`;
+}
+async function loadGritRunLeaderboard() {
+  const list=$('grit-run-leaderboard'),title=$('grit-run-leaderboard-title');if(!list)return;
+  const panel=$('grit-run-panel'),profile=isCoach()?coached().find(item=>item.id===($('grit-run-athlete')?.value||$('score-athlete')?.value)):profiles.find(item=>item.id===selected)||profiles[0];
+  const coachId=isCoach()?user?.id:profile?.coach_id,runName=String($('grit-run-name')?.value||gritRun.runName||'GRIT Run').trim().slice(0,100),duration=Number($('grit-run-duration')?.value||gritRun.duration||30);
+  if(title)title.textContent=`${runName||'GRIT Run'} · ${duration} seconds`;
+  if(!user||!coachId){list.innerHTML='<li>Sign in to view this GRIT leaderboard.</li>';return;}
+  const requestKey=[user.id,coachId,runName,duration].join('|');list.dataset.request=requestKey;list.innerHTML='<li>Loading best completed runs…</li>';
+  try{
+    const rows=await get(db.from('grit_run_results').select('athlete_name,elapsed_ms,recorded_at').eq('coach_id',coachId).eq('run_name',runName||'GRIT Run')
+      .eq('duration_seconds',duration).eq('completed',true).order('elapsed_ms',{ascending:true}).order('recorded_at',{ascending:true}).limit(10));
+    if(!list.isConnected||list.dataset.request!==requestKey)return;
+    list.innerHTML=rows.length?rows.map((row,index)=>`<li class="grit-run-rank"><span class="grit-run-rank-number">${String(index+1).padStart(2,'0')}</span><strong>${escape(row.athlete_name)}</strong><b>${(row.elapsed_ms/1000).toFixed(1)}s</b></li>`).join(''):'<li>No completed times yet. First run sets the pace.</li>';
+  }catch(error){if(list.isConnected&&list.dataset.request===requestKey)list.innerHTML=`<li>Leaderboard is unavailable. ${escape(explain(error))}</li>`;}
+}
+function syncGritRunDisplay() {
+  if(!isCoach())return;
+  const athlete=coached().find(item=>item.id===gritRun.athleteId);
+  const update={grit_run_name:gritRun.runName,grit_run_duration:gritRun.duration,grit_run_status:gritRun.status,
+    grit_run_started_at:gritRun.startedAt,grit_run_elapsed_ms:gritRun.elapsedMs,athlete_name:athlete?.display_name||displayIdentity.athlete_name||''};
+  displayIdentity={...displayIdentity,...update};paintClock({...timer,...displayIdentity});channel?.postMessage({...timer,...displayIdentity});
+  if(pairing){const token=pairing;writes=writes.catch(()=>{}).then(async()=>{if(pairing===token)await get(db.from('grit_display').update(update).eq('token',token).select('token').single());})
+    .catch(error=>{if(pairing===token&&$('pair-status'))$('pair-status').textContent='GRIT Run could not sync to the TV. '+explain(error);});}
+}
+async function finishGritRun(completed) {
+  if(gritRun.status!=='running')return;
+  const athlete=coached().find(item=>item.id===gritRun.athleteId)||profiles.find(item=>item.id===gritRun.athleteId);
+  const runName=gritRun.runName,duration=gritRun.duration,startedAt=gritRun.startedAt;
+  gritRun.elapsedMs=completed?duration*1000:Math.max(0,Math.min(duration*1000,Date.now()-Date.parse(startedAt)));
+  gritRun.status=completed?'complete':'stopped';gritRun.completed=completed;
+  paintGritRun();syncGritRunDisplay();
+  const result=$('grit-run-result');if(result)result.textContent=completed?`Finished in ${(gritRun.elapsedMs/1000).toFixed(1)} seconds. Time saved to the ${runName} leaderboard.`:`Attempt saved: ${(gritRun.elapsedMs/1000).toFixed(1)} seconds. Complete a full run to enter the leaderboard.`;
+  try{
+    if(!user||!athlete)throw new Error('The selected athlete is no longer available.');
+    await get(db.from('grit_run_results').insert({athlete_id:athlete.id,coach_id:athlete.coach_id,athlete_name:athlete.display_name,
+      run_name:runName,duration_seconds:duration,elapsed_ms:gritRun.elapsedMs,completed,started_at:startedAt,recorded_by:user.id}).select('id').single());
+    await loadGritRunLeaderboard();
+  }catch(error){if(result)result.textContent=`${completed?'Run complete':'Attempt stopped'}, but its record could not be saved. ${explain(error)}`;}
+}
+function bindGritRun(mode) {
+  const panel=$('grit-run-panel');if(!panel)return;
+  listen('grit-run-athlete','change',()=>{paintGritRun();void loadGritRunLeaderboard();});
+  listen('score-athlete','change',()=>{if(mode==='session'){paintGritRun();void loadGritRunLeaderboard();}});
+  listen('grit-run-name','input',()=>void loadGritRunLeaderboard());listen('grit-run-duration','change',()=>{paintGritRun();void loadGritRunLeaderboard();});
+  listen('grit-run-start','click',async()=>{
+    if(gritRun.status==='running')return;
+    const athlete=runAthleteForPanel(),name=String($('grit-run-name')?.value||'').trim().slice(0,100),duration=Number($('grit-run-duration')?.value);
+    if(!athlete||!name||![30,45,60].includes(duration))return announce('Choose an athlete, drill name and 30, 45 or 60 seconds.');
+    if(isCoach()&&!coached().some(item=>item.id===athlete.id))return announce('Choose an athlete on your GRIT roster.');
+    if(isAthlete()&&!profiles.some(item=>item.id===athlete.id))return announce('This athlete profile is not linked to your account.');
+    if(isCoach()&&mode!=='session'&&displayIdentity.athlete_name!==athlete.display_name)await syncDisplayIdentity(athlete.id,[]);
+    gritRun={status:'running',athleteId:athlete.id,runName:name,duration,startedAt:new Date().toISOString(),elapsedMs:0,completed:false};
+    const result=$('grit-run-result');if(result)result.textContent=`${athlete.display_name} · ${name} · ${duration} seconds. Go!`;
+    playGritRunCue();paintGritRun();syncGritRunDisplay();
+  });
+  listen('grit-run-stop','click',()=>void finishGritRun(false));
+  paintGritRun();void loadGritRunLeaderboard();
+}
 function left(state) {
   return state.ends_at ? Math.max(0, Math.ceil((Date.parse(state.ends_at) - Date.now()) / 1000)) : state.seconds;
 }
@@ -2889,6 +3008,17 @@ function paintClock(state) {
   if ($('display-context')) $('display-context').textContent = state.athlete_context || 'GRIT training session';
   if ($('display-session-title')) $('display-session-title').textContent = state.session_title || 'Select an athlete on the Session Floor';
   if ($('display-next')) $('display-next').textContent = state.next_session || 'Next session will appear here';
+  const runCard=$('display-grit-run'),runStatus=state.grit_run_status||'idle',runDuration=Number(state.grit_run_duration)||30;
+  const runStartedAt=state.grit_run_started_at||'',runElapsed=Number(state.grit_run_elapsed_ms)||0;
+  if(runCard){
+    const active=runStatus==='running';runCard.classList.toggle('is-running',active);
+    if($('display-grit-run-name'))$('display-grit-run-name').textContent=state.grit_run_name||'GRIT Run';
+    if($('display-grit-run-athlete'))$('display-grit-run-athlete').textContent=state.athlete_name||'Ready when you are.';
+    const millis=runStatus==='complete'?runDuration*1000:runStatus==='stopped'?runElapsed:active?Math.max(0,runDuration*1000-(runElapsed+Math.max(0,Date.now()-Date.parse(runStartedAt)))):runDuration*1000;
+    if($('display-grit-run-clock'))$('display-grit-run-clock').textContent=formatRunClock(millis);
+    if($('display-grit-run-label'))$('display-grit-run-label').textContent=active?'GRIT RUN · GO':runStatus==='complete'?'GRIT RUN · FINISH':runStatus==='stopped'?'GRIT RUN · ATTEMPT':'GRIT RUN · READY';
+    if(active&&displayRunSoundEnabled&&runStartedAt&&lastDisplayRunCue!==runStartedAt){lastDisplayRunCue=runStartedAt;playGritRunCue();}
+  }
   const workout = $('display-workout');
   if (workout && Array.isArray(state.workout_display)) {
     const next = JSON.stringify(state.workout_display);
@@ -3085,6 +3215,7 @@ function revealSessionWrapup(){
 function bindSession() {
   bindCalendar();
   bindSessionFlow();
+  bindGritRun('session');
   paintClock(timer);
   $('feedback').value = timer.feedback;
   listen('feedback','change', () => { timer = { ...timer, feedback:$('feedback').value }; syncTimer(); });
@@ -3148,6 +3279,13 @@ function bindSession() {
     }
   };
   paintScores();
+  const changeSessionAthlete=()=>{
+    const id=$('score-athlete').value;
+    if(scoreAthlete!==id){scoreAthlete=id;scores=startingScores();scoreMoment='';paintScores();}
+    if(id)void showAthlete(id,'session');
+  };
+  listen('score-athlete','change',changeSessionAthlete);
+  if($('score-athlete').value)changeSessionAthlete();
   listen('grit-scores','click',event=>{
     const name=event.target.closest('[data-award]')?.dataset.award;
     if(!Object.hasOwn(componentLimits,name)||!$('score-athlete').value)return;
@@ -3489,6 +3627,12 @@ function bindDisplay() {
   $('display-status').textContent = token ? 'Connecting to the live GRIT session…' : 'Open this display in another tab on the coach device, or pair this screen from Session Floor.';
   if (token) void pollDisplay();
   else channel?.postMessage({ request:'timer' });
+  listen('display-run-sound','click',event=>{
+    displayRunSoundEnabled=!displayRunSoundEnabled;
+    event.currentTarget.setAttribute('aria-pressed',String(displayRunSoundEnabled));
+    event.currentTarget.textContent=displayRunSoundEnabled?'GRIT Run sound on':'Enable GRIT Run sound';
+    if(displayRunSoundEnabled)playGritRunCue();
+  });
   listen('fullscreen','click', () => {
     if (!document.documentElement.requestFullscreen) { $('display-status').textContent = 'Use your browser’s full screen option.'; return; }
     document.documentElement.requestFullscreen().catch(() => { $('display-status').textContent = 'Full screen is unavailable.'; });
@@ -3512,7 +3656,7 @@ async function pollDisplay() {
   check.lastRequest = Date.now();
   check.busy = true;
   try {
-    const response = await fetch(url + '/rest/v1/grit_display?select=phase,feedback,ends_at,seconds,athlete_name,athlete_context,athlete_photo_url,session_title,next_session,workout_display,score_effort,score_attitude,score_resilience,score_max,score_message,session_prompt_state,session_prompts,homework_display', {
+    const response = await fetch(url + '/rest/v1/grit_display?select=phase,feedback,ends_at,seconds,athlete_name,athlete_context,athlete_photo_url,session_title,next_session,workout_display,score_effort,score_attitude,score_resilience,score_max,score_message,session_prompt_state,session_prompts,homework_display,grit_run_name,grit_run_duration,grit_run_status,grit_run_started_at,grit_run_elapsed_ms', {
       headers:{ apikey:key, 'x-client-info':'grit-display/' + check.token }, cache:'no-store',
     });
     if (!response.ok) throw new Error('Could not connect to the coach session.');
@@ -3585,6 +3729,7 @@ function render() {
 
 setInterval(() => {
   if (route() === 'session') { paintClock(timer); paintSessionStopwatch(); }
+  if(['session','program'].includes(route()))paintGritRun();
   if (route() === 'display' && displayRead.token) {
     if (displayRead.state) paintClock(displayRead.state);
     void pollDisplay();

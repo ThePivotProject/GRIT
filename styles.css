@@ -1441,6 +1441,94 @@ body[data-page="portal"] :is(button,.button,input,select,textarea),
 .profile-grit-focus-lower summary::-webkit-details-marker { display:none; }
 .profile-grit-focus-lower summary strong { font:800 1.3rem/1.1 var(--athletic); }
 .profile-grit-focus-lower[open] summary { margin-bottom:10px; }
+.athlete-profile-view-hero { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:stretch; gap:clamp(12px,2vw,24px); padding:clamp(12px,2vw,22px); }
+.athlete-profile-photo-column { grid-template-columns:minmax(0,1fr); align-content:stretch; }
+.athlete-profile-large-photo { min-height:300px; aspect-ratio:4/5; }
+.athlete-photo-control button { min-height:32px; padding:5px 11px; font-size:.84rem; }
+.athlete-profile-identity { display:flex; flex-direction:column; justify-content:center; min-width:0; }
+.athlete-profile-identity h1 { margin:7px 0; font-size:clamp(2.2rem,4vw,4.6rem); }
+.athlete-profile-sport { margin-bottom:12px; }
+.athlete-profile-identity .profile-motto-label { margin-top:9px; }
+.athlete-profile-identity blockquote { margin:5px 0 14px; font-size:clamp(1.05rem,1.8vw,1.55rem); }
+.profile-grit-score-wrap { display:grid; grid-template-columns:1fr; justify-items:start; gap:3px; padding:10px 0 0; margin-top:auto; }
+.profile-grit-score { display:flex; align-items:baseline; gap:5px; min-height:0; }
+.profile-grit-score .grit-score-main { justify-content:flex-start; gap:4px; }
+.profile-grit-score .grit-score-number { font-size:clamp(2.3rem,4.8vw,3.4rem); }
+.athlete-profile-section { padding:clamp(13px,2vw,20px); }
+.athlete-profile-section h2 { margin:2px 0 5px; font-size:clamp(1.35rem,2.5vw,1.8rem); }
+.athlete-profile-section>.row { margin-bottom:8px; }
+.athlete-best-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+.personal-best-card { gap:4px; padding:9px; }
+.personal-best-card input { min-height:36px; }
+.profile-fun-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 10px; }
+.profile-fun-field input { min-height:38px; margin:3px 0 8px; }
+.grit-run-panel { display:grid; grid-template-columns:minmax(0,1fr) minmax(220px,.8fr); gap:12px 22px; padding:clamp(15px,2.4vw,24px); border:1px solid #ff8a4a58; border-top:2px solid var(--orange); border-radius:18px; background:linear-gradient(125deg,#15191fe8,#0e1119d9 72%); box-shadow:0 18px 46px #03060b66; }
+.grit-run-heading { grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.grit-run-control-content { grid-column:1; min-width:0; }
+.grit-run-heading h2 { margin:2px 0; font:850 clamp(1.8rem,3vw,2.5rem)/.95 var(--athletic); }
+.grit-run-mark { color:#ff8548; font:950 clamp(1.5rem,3vw,2.4rem)/.8 var(--athletic); letter-spacing:.08em; transform:skew(-7deg); }
+.grit-run-settings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 10px; }
+.grit-run-settings label:first-child:has(#grit-run-athlete) { grid-column:1/-1; }
+.grit-run-settings label { min-width:0; margin:0 0 8px; }
+.grit-run-settings input,.grit-run-settings select { min-height:40px; }
+.grit-run-clock-wrap { display:flex; align-items:center; gap:12px; margin:4px 0; }
+.grit-run-readout { color:#ff945c; font:900 clamp(2.5rem,6vw,4.6rem)/.85 var(--athletic); font-variant-numeric:tabular-nums; text-shadow:0 0 25px #f36b2b55; }
+.grit-run-clock-wrap>span { color:#e7d8ce; font-size:.72rem; font-weight:900; letter-spacing:.2em; }
+.grit-run-actions { margin-top:8px; }
+.grit-run-actions button { min-height:43px; }
+.grit-run-result,.grit-run-athlete-label { grid-column:1/-1; margin:4px 0; }
+.grit-run-leaderboard { grid-column:2; grid-row:2 / span 3; align-self:start; padding:12px 14px; border:1px solid #ffffff20; border-radius:14px; background:#ffffff07; }
+.grit-run-leaderboard .row { margin-bottom:6px; }
+.grit-run-leaderboard h3 { margin:2px 0; font:800 1.25rem/1 var(--athletic); }
+.grit-run-leaderboard ol { display:grid; gap:4px; padding:0; margin:8px 0 0; list-style:none; }
+.grit-run-rank { display:grid; grid-template-columns:2rem minmax(0,1fr) auto; align-items:center; gap:8px; padding:7px 0; border-top:1px solid #ffffff19; }
+.grit-run-rank-number { color:var(--orange); font:800 1.2rem var(--athletic); }
+.grit-run-rank>b { color:#ffd0b1; font-variant-numeric:tabular-nums; }
+.grit-run-panel>.field-help { grid-column:1/-1; margin:0; }
+.grit-run-panel.is-running { border-color:#ff8a4a; box-shadow:0 0 0 1px #ff8a4a44,0 16px 46px #f3662b25; }
+.grit-run-panel.is-running .grit-run-readout { animation:grit-run-glow 1.2s ease-in-out infinite alternate; }
+@keyframes grit-run-glow { to { text-shadow:0 0 32px #ff712b9c; color:#ffd0ad; } }
+.grit-run-read-only p { margin:5px 0; }
+.grit-growth-arc { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; padding:0; margin:12px 0 18px; list-style:none; }
+.grit-growth-arc li { position:relative; display:grid; align-content:start; gap:3px; min-width:0; padding:10px 9px; border-top:2px solid #f67a3a; border-radius:0 0 10px 10px; background:linear-gradient(180deg,#f67a3a1d,#101319aa); }
+.grit-growth-arc li>span { color:#ff9a62; font:800 .7rem var(--athletic); letter-spacing:.12em; }
+.grit-growth-arc strong { font:800 clamp(.8rem,1.25vw,1.05rem)/1 var(--athletic); text-transform:uppercase; }
+.grit-growth-arc small { color:#c9c5c1; font-size:.72rem; line-height:1.2; }
+.tv-grit-run { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:3px 12px; margin-top:12px; padding:9px 12px; border:1px solid #ff8b4a66; border-radius:10px; background:linear-gradient(105deg,#f2692e2c,#0b1019d9 75%); }
+.tv-grit-run>div { display:grid; gap:2px; }
+.tv-grit-run .eyebrow { font-size:.62rem; }
+.tv-grit-run strong { font:850 clamp(1rem,1.6vw,1.5rem)/.95 var(--athletic); }
+.tv-grit-run output { grid-column:2; grid-row:1/span 2; color:#ff9a60; font:900 clamp(2.2rem,4vw,3.5rem)/.85 var(--athletic); font-variant-numeric:tabular-nums; }
+.tv-grit-run p { grid-column:1/-1; margin:2px 0 0; color:#ded5ce; font-size:.72rem; }
+.tv-grit-run.is-running { border-color:#ff8548; box-shadow:inset 0 0 26px #f16c2c24,0 0 20px #f16c2c22; }
+.tv-controls #display-run-sound[aria-pressed="true"] { color:#ffb17d; border-color:#ff8b4a; }
+@media(max-width:700px) {
+  .athlete-profile-view-hero { grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr); gap:10px; padding:10px; }
+  .athlete-profile-large-photo { min-height:0; aspect-ratio:3/4; max-height:none; }
+  .athlete-profile-identity { padding:3px 2px; }
+  .athlete-profile-identity h1 { font-size:clamp(1.6rem,7vw,2.5rem); line-height:.95; }
+  .athlete-profile-sport { margin:3px 0 8px; font-size:.85rem; }
+  .athlete-profile-identity .profile-motto-label { margin-top:5px; font-size:.64rem; }
+  .athlete-profile-identity blockquote { margin:3px 0 7px; font-size:clamp(.95rem,4vw,1.2rem); line-height:1.05; }
+  .athlete-photo-control button { justify-self:start; min-height:30px; padding:4px 9px; font-size:.75rem; }
+  .profile-grit-score-wrap { padding-top:7px; }
+  .profile-grit-score-wrap>.eyebrow { font-size:.64rem; }
+  .profile-grit-score .grit-score-number { font-size:2.1rem; }
+  .profile-grit-score-out-of,.grit-score-out-of { font-size:.75rem; }
+  .athlete-best-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .profile-fun-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .athlete-profile-section { padding:13px; }
+  .athlete-profile-section button { width:auto; min-height:40px; }
+  .grit-run-panel { grid-template-columns:minmax(0,1fr); gap:10px; padding:14px; }
+  .grit-run-heading,.grit-run-control-content,.grit-run-settings,.grit-run-clock-wrap,.grit-run-actions,.grit-run-result,.grit-run-athlete-label,.grit-run-leaderboard,.grit-run-panel>.field-help { grid-column:1; grid-row:auto; }
+  .grit-run-leaderboard { padding:11px; }
+  .grit-growth-arc { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .grit-growth-arc li:last-child { grid-column:1/-1; }
+  .tv-grit-run output { font-size:2.6rem; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .grit-run-panel.is-running .grit-run-readout { animation:none; }
+}
 @media (max-width: 700px) {
   html { overscroll-behavior-x: none; }
   body { overflow-x: clip; }
