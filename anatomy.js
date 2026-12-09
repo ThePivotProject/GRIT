@@ -13,6 +13,10 @@ export const muscles = {
   hipflexors: ['Hip flexors', 'The iliopsoas and other hip flexors lift the thigh and support fast leg recovery.', 'Wall march'],
   cuff: ['Rotator cuff', 'Four deep shoulder muscles help center the upper arm in the socket during elevation, rotation and deceleration.', 'Prone W raise'],
   forearms: ['Forearm muscles', 'The forearm muscles support grip, wrist position and fine control of the ball, bat or glove.', 'Farmer carry'],
+  rearDelts: ['Rear deltoid', 'The rear portion of the deltoid helps move the upper arm backward and supports shoulder control.', 'Band pull-apart'],
+  lowback: ['Low-back muscles', 'The muscles around the lumbar spine help control trunk position as force transfers between the hips and upper body.', 'Bird dog'],
+  gastrocnemius: ['Gastrocnemius', 'The larger, visible calf muscle crosses the knee and ankle and contributes to push-off and ankle control.', 'Standing calf raise'],
+  soleus: ['Soleus', 'The deeper calf muscle helps control the ankle and support repeated ground contact, especially with the knee bent.', 'Seated calf raise'],
   serratus: ['Serratus anterior', 'Moves the shoulder blade around the rib cage and helps it rotate upward as the arm rises.', 'Scapular push-up'],
 };
 
@@ -31,6 +35,10 @@ export const muscleLoad = {
   hipflexors:['Progress marching toward fast thigh recovery without adding volume abruptly.','Arching the low back or hiking the hip can accompany difficulty lifting the thigh under control.'],
   cuff:['Progress easy throwing and shoulder strength before repeated high-intent throws.','The shoulder may hike or the arm path may change as it tires. The upper trap or outer shoulder may feel more taxed.'],
   forearms:['Build grip and wrist endurance and vary demands across batting, throwing and catching.','An athlete may overgrip or stiffen the elbow and feel more tension around the wrist or elbow.'],
+  rearDelts:['Build shoulder-blade and rear-shoulder strength before increasing high-intent throwing volume.','The shoulder may drift forward or the arm path may change with fatigue.'],
+  lowback:['Build trunk endurance with controlled movement and progress rotation and sprint loads gradually.','Rib flare, excessive arching or trunk lean may appear with fatigue; these patterns do not identify a specific weak muscle.'],
+  gastrocnemius:['Progress calf strength and sprint contacts gradually, with recovery between high-speed sessions.','Push-off may lose stiffness or become less consistent as the calf tires.'],
+  soleus:['Build bent-knee calf capacity and increase running volume in gradual steps.','An athlete may shorten ground contact or reduce ankle contribution as the lower leg tires.'],
   serratus:['Practice controlled shoulder-blade movement and progressively load overhead motion.','Excessive shrugging or rib flare can shift effort toward the neck or low back.'],
 };
 
@@ -101,6 +109,10 @@ export const muscleEngagement = {
   hipflexors:'In a supported march, lifting one knee gently may bring effort to the front crease of that hip.',
   cuff:'In low-effort external rotation with the elbow at your side, work may feel subtle at the back or side of the shoulder.',
   forearms:'Hold a light carry and feel the muscles below the elbow firm as you maintain a steady grip.',
+  rearDelts:'In a light band pull-apart, feel the back of the shoulder work as the arms move outward. Keep the neck relaxed.',
+  lowback:'In a bird dog, gently brace and reach without letting the low back arch or rotate.',
+  gastrocnemius:'In a supported straight-knee calf raise, feel the larger upper calf tighten as the heel rises.',
+  soleus:'In a supported bent-knee calf raise, feel the deeper lower calf work while the knee stays softly bent.',
   serratus:'In a wall press with a gentle extra reach, feel work along the side of the ribs under the arm.',
 };
 
@@ -108,8 +120,9 @@ export const muscleEngagement = {
 // The last two offset its text so adjacent labels remain legible.
 export const stanceRegions = {
   'softball-pitching': {
-    cuff:[56,35,80,32], lats:[57,44,82,43], back:[51,35,21,34], arms:[73,44,84,40], serratus:[60,42,82,46],
-    forearms:[77,48,86,52], core:[52,54,21,54], glutes:[57,64,82,65], quads:[65,74,83,75], calves:[31,88,14,88],
+    rearDelts:[54,29,78,27], forearms:[63,18,84,17], lats:[50,38,78,37], lowback:[48,47,18,45],
+    hipflexors:[55,52,83,53], glutes:[45,59,17,58], hamstrings:[40,70,17,71], calves:[60,66,83,68],
+    gastrocnemius:[36,82,16,80], soleus:[35,89,17,93],
   },
   pitching: {
     glutes:[52,63,79,64], quads:[61,73,23,74], calves:[34,88,15,88], core:[52,51,22,51],
@@ -134,7 +147,7 @@ export const stanceRegions = {
 // Each action uses a distinct sport pose; overlays mark approximate muscle regions on clothing.
 export const sportMovementFigures = {
   softball: {
-    pitching:{ image:'anatomy-softball-pitching', regions:stanceRegions['softball-pitching'] },
+    pitching:{ image:'anatomy-softball-pitching.jpg', aspectRatio:1280/720, regions:stanceRegions['softball-pitching'] },
     hitting:{ image:'anatomy-softball-hitting', regions:stanceRegions.hitting },
     fielding:{ image:'anatomy-softball-fielding', regions:stanceRegions.fielding },
     catching:{ image:'anatomy-softball-catching', regions:stanceRegions.catching },
@@ -162,4 +175,5 @@ export const muscleLabels = {
   delts:'Deltoids', chest:'Pecs', arms:'Upper arm', serratus:'Serratus', core:'Core',
   forearms:'Forearm', hipflexors:'Hip flexors', adductors:'Adductors', quads:'Quads',
   cuff:'Rotator cuff', back:'Upper back', lats:'Lats', glutes:'Glutes', hamstrings:'Hamstrings', calves:'Calves',
+  rearDelts:'Rear deltoid', lowback:'Low back', gastrocnemius:'Gastrocnemius', soleus:'Soleus',
 };
