@@ -76,7 +76,7 @@ const dayAtAppZone = value => {
 const sessionTimeLabel = value => new Intl.DateTimeFormat(undefined,{timeZone:appTimeZone,hour:'numeric',minute:'2-digit'}).format(new Date(value));
 const names = { home:'Home', about:'About GRIT', roster:'Athlete roster', program:'GRIT Training', session:'Session floor',
   library:'Exercise library', anatomy:'GRIT Anatomy', potential:'Athlete goals', lab:'Performance Lab', portal:'Family portal', display:'Gym display',
-  profile:'Athlete profile', 'athlete-preview':'Athlete view preview' };
+  profile:'Athlete profile', dashboard:'My GRIT home', 'athlete-preview':'Athlete view preview' };
 const athleteGoalPrompts = [
   ['speed','I want to get faster'],['strength','I want to get stronger'],['quickness','I want to be quicker'],
   ['hitting','I want to hit harder'],['throw-speed','I want to throw faster'],['throw-consistency','I want to throw more consistently'],
@@ -381,13 +381,19 @@ function potentialView(previewMode=false) {
   </section>`;
 }
 function guestHome() {
+  const memberDestination=isAthlete()?'#dashboard':isFamily()?'#dashboard':isCoach()?'#home':'#portal';
+  const memberLabel=isAthlete()?'Open my athlete home':isFamily()?'Open family home':isCoach()?'Coach home':'Athlete & family sign in';
   return `<section class="grit-guest-page">
     <section class="performance-hero grit-guest-hero"><div class="eyebrow">A PIVOT PROJECT</div>
       <h1 class="hero-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span></h1>
       <p class="guest-definition"><strong>Goal-driven Rapid Individualized Training.</strong> A coach-led framework for athletes to develop through purposeful training and consistent action.</p>
-      <div class="actions"><button type="button" data-guest-scroll="grit-formats">Explore the GRIT formats</button><button class="secondary" type="button" data-guest-scroll="is-grit-for-me">Is GRIT a fit?</button><a class="button athlete-guest-login" href="#portal">Athlete &amp; family sign in</a></div>
-      <p class="guest-access-note">Athletes and families: use your coach’s private access link to set up or enter your PIN. Coach sign-in is for GRIT staff.</p>
+      <div class="actions"><button type="button" data-guest-scroll="grit-formats">Explore the GRIT formats</button><button class="secondary" type="button" data-guest-scroll="is-grit-for-me">Is GRIT a fit?</button><a class="button athlete-guest-login" href="${memberDestination}">${memberLabel}</a></div>
+      ${!user?'<p class="guest-access-note">Athletes and families: use your coach’s private access link to set up or enter your PIN. Coach sign-in is for GRIT staff.</p>':''}
     </section>
+    <section class="guest-goal-start" aria-labelledby="guest-goals-title"><div class="eyebrow">I WANT TO BE…</div><h2 id="guest-goals-title" class="sr-only">Choose what you want to become</h2>
+      <div class="guest-goal-grid"><a href="#potential/speed">FASTER<span>↗</span></a><a href="#potential/strength">STRONGER<span>↗</span></a><a href="#potential/quickness">QUICKER<span>↗</span></a><a href="#potential/throw-speed">PITCH HARDER<span>↗</span></a><a href="#potential/throw-consistency">MORE CONSISTENT<span>↗</span></a></div>
+    </section>
+    <section class="grit-guest-section panel potential-guest-link"><div class="eyebrow">YOUR NEXT STEP</div><h2>Train to become the person who can achieve your goals.</h2><p>Choose a direction, learn what supports it, and work with a GRIT coach to shape a plan for your sport.</p><a class="button" href="#potential">Explore goal-based training →</a></section>
     <section class="grit-guest-section panel" id="what-is-grit"><div class="eyebrow">WHAT IS THE GRIT?</div><h2>A training framework with a mindset core.</h2>
       <p>The program has a physical exterior, but the heart of GRIT is mindset. It gives athletes a framework to build discipline, develop resilience and elasticity, and pursue their highest potential in sport and in the way they show up for family and community.</p>
       <p>GRIT is also about the third, fourth, and fifth dimensions of staying ahead: not only operating within action, but more so reaction.</p>
@@ -398,12 +404,15 @@ function guestHome() {
       <article class="grit-format-card"><span>03</span><h3>GRIT Duo</h3><p>Two or more athletes train together, learn from each other, and draw on one another’s strengths and weaknesses.</p></article>
       <article class="grit-format-card"><span>04</span><h3>GRIT Team</h3><p>A team-based format that brings the GRIT framework to a whole team.</p></article>
     </div></section>
+    <section class="grit-guest-section panel grit-parent-section"><div class="eyebrow">FOR GRIT FAMILIES</div><h2>Parents, make room for your own growth, too.</h2>
+      <p>Are you making time to move, train, rest, and care for your own mindset? Supporting an athlete can take a lot of energy. Your own well-being matters on its own, and your athlete also sees the discipline and care you practice for yourself.</p>
+      <p>The GRIT framework begins with each person’s consistent effort and action. That includes parents and caregivers: choose a small, sustainable way to invest in your physical and mental health this week.</p>
+    </section>
     <section class="grit-guest-section panel" id="is-grit-for-me"><div class="eyebrow">IS GRIT A FIT?</div><h2>Could GRIT benefit me or my athlete?</h2>
       <p>GRIT may be a fit for an athlete who wants individualized or group training, is ready to work consistently, and wants to build both sport performance and the mindset to meet challenges with discipline and resilience.</p>
       <p>Each athlete’s needs are different. A GRIT coach can help families understand which format and training focus make sense for their athlete.</p>
       <p class="guest-access-note">To learn about training or request access, contact your GRIT coach directly.</p>
     </section>
-    <section class="grit-guest-section panel potential-guest-link"><div class="eyebrow">ATHLETE GOALS</div><h2>Train to become the person who can achieve your goals.</h2><p>Explore practical starting points for speed, strength, change of direction, hitting power, and throwing.</p><a class="button" href="#potential">Build your discipline →</a></section>
   </section>`;
 }
 function familyHome() {
@@ -427,9 +436,8 @@ function familyHome() {
 }
 function aboutPage() { return guestHome(); }
 function home() {
-  if (isAthlete()) return athleteHomeMarkup(profiles[0]);
   if (!user) return guestHome();
-  if (isFamily()) return familyHome();
+  if (!isCoach()) return guestHome();
   return `<section class="performance-hero">
     <h1 class="hero-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
     <figure class="hero-quote">
@@ -458,6 +466,11 @@ function home() {
       <h2>${isCoach() ? 'Manage your roster' : 'Training and progress'}</h2><span>${isCoach() ? 'Open athlete roster' : 'Open family portal'} →</span></a>
     <a class="panel landing-card" href="#anatomy"><span class="eyebrow">GRIT ANATOMY</span><h2>Know what powers it</h2><span>Open movement guides →</span></a>
   </div>${isCoach()?'</details>':''}`;
+}
+function dashboard() {
+  if(isAthlete()) return athleteHomeMarkup(profiles[0]);
+  if(isFamily()) return familyHome();
+  return home();
 }
 function athletePreview() {
   if (!isCoach()) return guestHome();
@@ -718,23 +731,13 @@ async function loadCoachTodaySessions(quiet=false) {
   }
 }
 function bindHome() {
+  document.querySelectorAll('[data-guest-scroll]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.guestScroll)?.scrollIntoView({behavior:'smooth',block:'start'})));
   if(!user) {
-    document.querySelectorAll('[data-guest-scroll]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.guestScroll)?.scrollIntoView({behavior:'smooth',block:'start'})));
     return;
   }
   listen('home-login','click',()=>openCoachPin());
-  bindFamilyHomeScreenPrompt();
-  if(isFamily()) {
-    bindFamilyNotifications();
-    profiles.forEach(profile=>{
-      void showNextSession(profile.id,$(`family-next-${profile.id}`));
-      const image=document.querySelector(`[data-family-photo="${CSS.escape(profile.id)}"]`);
-      if(image) { image.dataset.athlete=profile.id; void profilePhoto(profile,image,image.parentElement?.querySelector('span')); }
-    });
-    return;
-  }
   if (isCoach()) { void loadCoachGritCards(); void loadCoachProgramRequests(); bindCoachNotifications(); }
-  if (isAthlete()) { void bindAthleteHome(profiles[0]); return; }
+  if (!isCoach()) return;
   const handleSessionAction = event => {
     const button=event.target.closest('[data-daily-session],[data-week-workout],[data-week-note]');
     if (!button) return;
@@ -767,6 +770,17 @@ function bindHome() {
   listen('today-sessions','click',handleSessionAction);
   listen('week-sessions','click',handleSessionAction);
   void loadCoachTodaySessions();
+}
+function bindDashboard() {
+  if(isAthlete()) { void bindAthleteHome(profiles[0]); return; }
+  if(!isFamily()) return;
+  bindFamilyHomeScreenPrompt();
+  bindFamilyNotifications();
+  profiles.forEach(profile=>{
+    void showNextSession(profile.id,$(`family-next-${profile.id}`));
+    const image=document.querySelector(`[data-family-photo="${CSS.escape(profile.id)}"]`);
+    if(image) { image.dataset.athlete=profile.id; void profilePhoto(profile,image,image.parentElement?.querySelector('span')); }
+  });
 }
 function bindAboutPage() {
   document.querySelectorAll('[data-guest-scroll]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.guestScroll)?.scrollIntoView({behavior:'smooth',block:'start'})));
@@ -3632,14 +3646,14 @@ channel?.addEventListener('message', ({ data }) => {
   if (route() !== 'display' && data?.request === 'timer') channel.postMessage({ ...timer, ...displayIdentity });
   else if (route() === 'display' && data && Object.hasOwn(data,'phase')) paintClock(data);
 });
-const views = { home, about:aboutPage, roster, program, session, library, anatomy:anatomyView, potential:potentialView, lab, portal, profile:athleteProfile, display, 'athlete-preview':athletePreview };
-const bindings = { home:bindHome, about:bindAboutPage, roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
+const views = { home, about:aboutPage, dashboard, roster, program, session, library, anatomy:anatomyView, potential:potentialView, lab, portal, profile:athleteProfile, display, 'athlete-preview':athletePreview };
+const bindings = { home:bindHome, about:bindAboutPage, dashboard:bindDashboard, roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
   anatomy:bindAnatomy, lab:bindLab, portal:bindPortal, profile:bindAthleteProfile, display:bindDisplay, 'athlete-preview':bindAthletePreview };
 function render() {
   const page = route();
   if (page!=='portal' || isCoach()) clearAthleteLoginBackdrop();
   document.body.classList.toggle('tv', page === 'display');
-  document.body.classList.toggle('landing', page === 'home');
+  document.body.classList.toggle('landing', page === 'home' || (page === 'dashboard' && !isCoach()));
   document.body.dataset.page = page;
   document.body.dataset.page = page;
   $('route-label').textContent = names[page].toUpperCase();
@@ -3654,8 +3668,8 @@ function render() {
       : page==='athlete-preview'
       ? [['Home','#athlete-preview/home'],['Profile','#athlete-preview/profile'],['Training','#athlete-preview/training'],['Progress','#athlete-preview/progress'],['GRIT Card Builder','#athlete-preview/profile/grit-card-builder'],['Anatomy','#athlete-preview/anatomy'],['Goals','#athlete-preview/potential'],['Exercise vault','#athlete-preview/library'],['About GRIT','#about']]
     : isAthlete()
-      ? [['Home','#home'],['My profile','#profile'],['Request programming','#program'],['My progress','#portal'],['GRIT Card Builder','#profile/grit-card-builder'],['Exercise library','#library'],['Anatomy','#anatomy'],['Athlete goals','#potential'],['About GRIT','#about']]
-      : user ? [['Home','#home'],['Family portal','#portal'],['Athlete profile','#profile'],['Athlete goals','#potential'],['About GRIT','#about']]
+      ? [['Home','#home'],['Athlete home','#dashboard'],['My profile','#profile'],['Request programming','#program'],['My progress','#portal'],['GRIT Card Builder','#profile/grit-card-builder'],['Exercise library','#library'],['Anatomy','#anatomy'],['Athlete goals','#potential'],['About GRIT','#about']]
+      : user ? [['Home','#home'],['Family home','#dashboard'],['Family portal','#portal'],['Athlete profile','#profile'],['Athlete goals','#potential'],['About GRIT','#about']]
         : [['Home','#home'],['About GRIT','#about'],['Athlete goals','#potential']];
   navLinks.innerHTML=linkRows.map(([label,href])=>`<a href="${href}">${label}</a>`).join('');
   $('gym-display-link').hidden=!isCoach()||athleteFacing;

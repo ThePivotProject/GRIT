@@ -798,6 +798,13 @@ body.tv::after { display:none; }
 .grit-guest-section { margin:18px 0; padding:clamp(20px,3.5vw,38px); scroll-margin-top:95px; }
 .grit-guest-section h2 { margin:7px 0 12px; }
 .grit-guest-section > p { max-width:78ch; margin:10px 0; }
+.guest-goal-start { margin:20px 0 10px; padding:clamp(20px,3.5vw,38px); border:1px solid #ffffff24; border-top:2px solid var(--orange); border-radius:16px; background:linear-gradient(120deg,#151922d9,#11151bd4 70%,#2c1d19c9); box-shadow:0 18px 44px #0004; }
+.guest-goal-start > .eyebrow { font-size:clamp(.85rem,1.2vw,1rem); letter-spacing:.2em; }
+.guest-goal-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-top:12px; }
+.guest-goal-grid a { display:flex; min-height:108px; flex-direction:column; justify-content:space-between; padding:15px 16px; border:1px solid #ffffff28; border-radius:12px; background:#ffffff08; color:#fff5eb; font:850 clamp(1.5rem,3.3vw,2.8rem)/.9 var(--athletic); letter-spacing:.02em; text-decoration:none; }
+.guest-goal-grid a:hover { transform:translateY(-2px); border-color:var(--orange); background:#ff8b5818; }
+.guest-goal-grid a span { align-self:flex-end; color:var(--orange); font:700 1.2rem/1 "DM Sans",sans-serif; }
+.grit-parent-section { border-left:3px solid var(--orange); background:linear-gradient(130deg,#181b22e8,#11151ad9 70%,#332019b8); }
 .grit-format-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:18px; }
 .grit-format-card { min-height:170px; padding:22px; border:1px solid #ffffff25; border-top:2px solid var(--orange); background:linear-gradient(145deg,#171b22ed,#101318e8); }
 .grit-format-card > span { color:var(--orange); font:800 .8rem var(--athletic); letter-spacing:.16em; }
@@ -1002,6 +1009,10 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
   .grit-guest-hero { min-height:0; }
   .grit-format-grid { grid-template-columns:minmax(0,1fr); }
   .grit-format-card { min-height:0; padding:18px; }
+  .guest-goal-start { padding:17px 14px; }
+  .guest-goal-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .guest-goal-grid a { min-height:86px; padding:13px 12px; font-size:clamp(1.45rem,8vw,2.1rem); }
+  .guest-goal-grid a:last-child { grid-column:1/-1; }
   .athlete-home-top,.athlete-current-workout { grid-template-columns:minmax(0,1fr); }
   .family-athlete-card { grid-template-columns:76px minmax(0,1fr); gap:14px; }
   .family-athlete-card .athlete-home-profile-photo { aspect-ratio:1; }
