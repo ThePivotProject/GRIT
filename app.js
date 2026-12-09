@@ -263,7 +263,7 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
   return `${birthdayBanner(profile)}<section class="athlete-home-hero">
     ${previewMode ? `<div class="eyebrow">${isCoach()?'ATHLETE VIEW PREVIEW · COACH TOOLS HIDDEN':'ATHLETE HOME PREVIEW · SAMPLE VIEW'}</div>` : '<div class="eyebrow">YOUR GRIT HOME</div>'}
     ${selector}<h1 class="hero-brand-lockup athlete-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
-    <div class="athlete-daily-mantra">Expect nothing, appreciate everything.</div><h2 class="athlete-home-name">Train to become the person who can achieve your goals.</h2>
+    <div class="athlete-daily-mantra">Expect nothing, appreciate everything.</div>
     <blockquote>“To give anything less than your best is to sacrifice the gift.”<cite>Steve Prefontaine</cite></blockquote>
   </section>
   <section class="athlete-home-top">
