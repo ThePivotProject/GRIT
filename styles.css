@@ -2006,3 +2006,21 @@ dialog .coach-password-form button { min-height:48px; }
 .profile-training-shortcut strong { display:block; margin-top:4px; font-size:1.1rem; }
 .profile-training-shortcut .button { flex:0 0 auto; }
 @media (max-width:600px) { .profile-training-shortcut { align-items:stretch; flex-direction:column; } .profile-training-shortcut .button { width:100%; justify-content:center; } .athlete-daily-mantra { margin-top:18px; } }
+
+/* Keep the athlete profile photo and identity side by side on phones. */
+@media(max-width:700px) {
+  .athlete-profile-view-hero { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:stretch; gap:10px; padding:10px; }
+  .athlete-profile-large-photo { min-height:0; aspect-ratio:3/4; max-height:none; }
+  .athlete-profile-identity { padding:3px 2px; }
+  .athlete-profile-identity h1 { margin:7px 0; font-size:clamp(1.6rem,7vw,2.5rem); line-height:.95; }
+  .athlete-profile-sport { margin:3px 0 8px; font-size:.85rem; }
+  .athlete-profile-identity .profile-motto-label { margin-top:5px; font-size:.64rem; }
+  .athlete-profile-identity blockquote { margin:3px 0 7px; font-size:clamp(.95rem,4vw,1.2rem); line-height:1.05; }
+  .athlete-photo-control button { justify-self:start; min-height:30px; padding:4px 9px; font-size:.75rem; }
+  .profile-grit-score-wrap { padding-top:7px; }
+  .profile-grit-score-wrap>.eyebrow { font-size:.64rem; }
+  .profile-grit-score .grit-score-number { font-size:2.1rem; }
+  .athlete-best-grid,.profile-fun-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .athlete-profile-section { padding:13px; }
+  .athlete-profile-section button { width:auto; min-height:40px; }
+}
