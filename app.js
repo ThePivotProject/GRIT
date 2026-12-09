@@ -168,7 +168,7 @@ const isAthlete = () => user?.app_metadata?.role === 'athlete';
 const isFamily = () => Boolean(user && !isCoach() && !isAthlete());
 const isStandaloneApp = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
 function familyHomeScreenPrompt() {
-  if (!isFamily() || isStandaloneApp() || safeStorage('localStorage','getItem',homeScreenPromptDismissedKey) === 'yes') return '';
+  if (!user || isCoach() || isStandaloneApp() || safeStorage('localStorage','getItem',homeScreenPromptDismissedKey) === 'yes') return '';
   const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   return `<section class="panel family-install-card" id="family-install-card" aria-labelledby="family-install-title">
@@ -267,6 +267,7 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
     ${selector}<h1 class="hero-brand-lockup athlete-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
     <blockquote class="hero-motto">“To give anything less than your best is to sacrifice the gift.”<cite>Steve Prefontaine</cite></blockquote>
   </section>
+  ${!previewMode?familyHomeScreenPrompt():''}
   <section class="athlete-home-top">
     ${!previewMode ? `<article class="athlete-home-card athlete-update-card" id="athlete-home-updates"><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></article>` : ''}
     <article class="athlete-home-card athlete-next" id="athlete-home-next"><div class="eyebrow">NEXT GRIT SESSION</div><p>${previewMode?'Your upcoming session appears here after sign-in.':'Checking your schedule…'}</p></article>
@@ -619,6 +620,7 @@ async function bindAthleteProfile(readOnlyPreview=false) {
 async function bindAthleteHome(profile, previewMode = false) {
   const id=profile?.id;
   if (!id) return;
+  if(!previewMode) bindFamilyHomeScreenPrompt();
   if(!previewMode && (isAthlete()||isFamily())) void applyAthleteLoginBackdrop(profile);
   const image=$('athlete-home-photo');
   if (image) { image.dataset.athlete=id; void profilePhoto(profile,image,$('athlete-home-photo-placeholder')); }
