@@ -1078,6 +1078,7 @@ function athleteTraining(readOnlyPreview=false) {
       <div class="athlete-homework-heading"><h2 id="athlete-homework-title">Homework</h2><span id="athlete-homework-status" class="homework-status">Loading…</span></div>
       <div id="athlete-homework-content" class="athlete-homework-content"><p>Loading your assigned work…</p></div>
     </section>
+    <section id="athlete-session-self-score" class="panel athlete-session-self-score" aria-live="polite">${readOnlyPreview?'After a session, athletes can rate themselves and compare with their coach’s score.':'Loading your latest session score…'}</section>
     <section class="training-paradox" aria-labelledby="training-paradox-title"><div class="eyebrow">A GRIT PRINCIPLE</div>
       <h2 id="training-paradox-title">The Paradox of Talent</h2>
       <p class="training-paradox-brief">The paradox of talent is understanding that in many larger areas, you don’t find better or more talented athletes; you find ten times as many. They may be a little less polished than you, but they’re ten times as hungry. They see one another and compete every day, and that drives them. Talent isn’t the point. It’s about hunger. GRIT seeks to recreate and instill that hunger in you—not only in sports, but in life, for your family, your community, and yourself, so you can reach your highest potential and then go beyond. <strong>Be bold. Be you. Be hungry.</strong></p>
@@ -1124,6 +1125,51 @@ async function loadAthleteHomework(athleteId,targetId='athlete-homework-content'
     if(target.isConnected&&target.dataset.athlete===athleteId){target.innerHTML=`<p>Homework could not be loaded. ${escape(explain(error))}</p>`;if(status)status.textContent='Unavailable';}
   }
 }
+async function loadAthleteSessionSelfScore(athleteId,target) {
+  if(!target||!athleteId||!isAthlete())return;
+  target.dataset.athlete=athleteId;
+  if(!target.dataset.selfScoreBound){
+    target.addEventListener('submit',async event=>{
+      const form=event.target;
+      if(!form.matches('#athlete-session-self-score-form'))return;
+      event.preventDefault();
+      const id=target.dataset.athlete,account=user?.id,button=form.querySelector('button[type="submit"]');
+      const value=Number(form.elements.self_score.value);
+      if(!Number.isInteger(value)||value<0||value>70||value%5!==0){announce('Choose a whole score from 0 to 70 in five-point steps.');return;}
+      if(!isAthlete()||!profiles.some(profile=>profile.id===id)){announce('Open your own athlete training page to save this reflection.');return;}
+      if(button)button.disabled=true;
+      try{
+        await get(db.from('grit_session_self_scores').upsert({session_id:form.dataset.sessionId,athlete_id:id,self_score:value},{onConflict:'session_id'}).select('session_id').single());
+        if(account!==user?.id||!target.isConnected||target.dataset.athlete!==id)return;
+        await loadAthleteSessionSelfScore(id,target);
+      }catch(error){if(target.isConnected&&target.dataset.athlete===id){const status=$('athlete-self-score-status');if(status)status.textContent='Your score could not be saved. '+explain(error);}}
+      finally{if(button?.isConnected)button.disabled=false;}
+    });
+    target.dataset.selfScoreBound='true';
+  }
+  target.innerHTML='<p>Loading your latest session score…</p>';
+  try{
+    const rows=await get(db.from('grit_session_logs').select('id,logged_at,score_total').eq('athlete_id',athleteId).order('logged_at',{ascending:false}).limit(1));
+    if(!target.isConnected||target.dataset.athlete!==athleteId)return;
+    const latest=rows?.[0];
+    if(!latest){target.innerHTML='<div class="eyebrow">SESSION SELF-SCORE</div><h2>Rate your session</h2><p>Your coach will save the session score first. Then you can make your own estimate and compare.</p>';return;}
+    const rating=await get(db.from('grit_session_self_scores').select('self_score,submitted_at').eq('session_id',latest.id).eq('athlete_id',athleteId).maybeSingle());
+    if(!target.isConnected||target.dataset.athlete!==athleteId)return;
+    const coachScore=Number(latest.score_total);
+    if(rating){
+      const ownScore=Number(rating.self_score),gap=ownScore-coachScore;
+      const compare=gap===0?'Your score matched your coach’s score.':`Your score was ${Math.abs(gap)} point${Math.abs(gap)===1?'':'s'} ${gap>0?'higher':'lower'} than your coach’s.`;
+      target.innerHTML=`<div class="eyebrow">SESSION SELF-SCORE · ${escape(fmt(latest.logged_at))}</div><h2>Your view and your coach’s view</h2><div class="self-score-comparison"><div><span class="eyebrow">YOU</span><strong>${ownScore}<small> / 70</small></strong></div><div class="self-score-divider" aria-hidden="true">↔</div><div><span class="eyebrow">COACH</span><strong>${coachScore}<small> / 70</small></strong></div></div><p class="field-help">${escape(compare)} Use the difference to talk about what you noticed.</p><button type="button" class="secondary" data-self-score-edit>Update my score</button>`;
+      target.querySelector('[data-self-score-edit]')?.addEventListener('click',()=>renderScoreForm(target,latest.id,ownScore));
+      return;
+    }
+    renderScoreForm(target,latest.id,null,latest.logged_at);
+  }catch(error){if(target.isConnected&&target.dataset.athlete===athleteId)target.innerHTML=`<p>Your session score could not be loaded. ${escape(explain(error))}</p>`;}
+}
+function renderScoreForm(target,sessionId,currentScore=null,loggedAt=''){
+  target.innerHTML=`<div class="eyebrow">SESSION SELF-SCORE${loggedAt?' · '+escape(fmt(loggedAt)):''}</div><h2>What score do you think you earned?</h2><p>Give yourself an honest score out of 70 before comparing. Think about your purpose, focus, effort and response when the work got hard.</p><form id="athlete-session-self-score-form" data-session-id="${escape(sessionId)}"><label>My score (0–70)<input name="self_score" type="number" min="0" max="70" step="5" required value="${currentScore??''}" placeholder="Enter a score"></label><button type="submit">Compare my score</button><p id="athlete-self-score-status" class="field-help" role="status">Your rating is private to you and your coach.</p></form>`;
+}
+
 async function loadCoachAthleteDrafts(target, athleteId) {
   if (!target || !athleteId || !isCoach() || !coached().some(item=>item.id===athleteId)) return;
   target.dataset.athlete=athleteId;
@@ -1649,7 +1695,7 @@ function readSchedule(id) {
 const scoreColumns = 'id,logged_at,scale_max,scale_start,scale_step,effort,attitude,resilience,deductions,focus_movement,focus_progress';
 const totalOf = record => dimensionNames.reduce((total, name) => total + record[name], 0);
 const isSessionGoalScore = record => Number(record.scale_max) === 70 && Number(record.scale_start) === 20 && Number(record.scale_step) === 5;
-function scoreHistory(records, notes = []) {
+function scoreHistory(records, notes = [], selfScores = []) {
   const rows = records.map((item, index) => {
     const previous = records[index + 1];
     const modern = isSessionGoalScore(item);
@@ -1658,13 +1704,14 @@ function scoreHistory(records, notes = []) {
     const delta = previous && isSessionGoalScore(previous) === modern ? itemTotal - previousTotal : null;
     const change = delta == null ? '' : ' · ' + (delta > 0 ? '+' : '') + delta + ' vs prior session';
     const note = notes.find(note => note.session_id === item.id)?.body;
+    const selfScore=selfScores.find(entry=>entry.session_id===item.id)?.self_score;
     const breakdown = modern
       ? `Showed up 20 · Engaged and completed ${item.effort}/30 · Best effort ${item.attitude}/10 · Resilience ${item.resilience}/10 · Points off ${Number(item.deductions||0)}`
       : dimensionNames.map(name => dimensionLabels[name] + ' ' + item[name]).join(' · ');
     const focus = item.focus_movement ? ` · ${escape(item.focus_movement)} progress ${item.focus_progress??'—'}/5` : '';
     const totalLabel = modern ? `${itemTotal} points · ${itemTotal >= 50 ? '50-point goal reached' : '50-point goal'} · ${itemTotal}/70 possible` : `${totalOf(item)} / ${item.scale_max * 3}`;
     return `<li><strong>${totalLabel} · ${fmt(item.logged_at)}</strong>
-    <small>${breakdown}${focus}</small>
+    <small>${breakdown}${focus}</small>${selfScore!=null?`<small>Athlete self-score ${selfScore}/70 · ${Number(selfScore)===itemTotal?'matched coach score':`${Number(selfScore)>itemTotal?'+':''}${Number(selfScore)-itemTotal} vs coach score`}</small>`:''}
     ${change ? `<small>${escape(change.slice(3))}</small>` : ''}${note ? compactNoteMarkup(note,'Read session note') : ''}</li>`;
   });
   return rows.length ? `<ul class="list">${rows.join('')}</ul>` : '<p>No scores recorded.</p>';
@@ -1698,7 +1745,7 @@ function refreshVisibleSessions() {
     return;
   }
   if(page==='profile') { void showNextSession(selected,$('athlete-profile-next'),true); void loadAthleteUpdates(selected,$('athlete-profile-updates')); return; }
-  if(page==='program'&&isAthlete()) { void loadAthleteHomework(profiles[0]?.id); return; }
+  if(page==='program'&&isAthlete()) { void loadAthleteHomework(profiles[0]?.id); void loadAthleteSessionSelfScore(profiles[0]?.id,$('athlete-session-self-score')); return; }
   if(page==='portal') {
     void showNextSession($('portal-athlete')?.value||profiles[0]?.id,$('portal-next'),true);
     void loadAthleteHomework($('portal-athlete')?.value||profiles[0]?.id,'portal-homework-content','portal-homework-status');
@@ -1818,8 +1865,9 @@ async function showAthlete(id, mode) {
   const other = mode === 'session'
     ? db.from('grit_coach_notes').select('session_id,body').eq('athlete_id', id).not('session_id','is',null).order('created_at',{ascending:false}).limit(25)
     : db.from('grit_metrics').select('test,value,unit,measured_at').eq('athlete_id', id).order('measured_at', { ascending:false }).limit(30);
+  const selfScoreRequest=mode==='session'?get(db.from('grit_session_self_scores').select('session_id,self_score').eq('athlete_id',id).order('submitted_at',{ascending:false}).limit(50)):Promise.resolve([]);
   try {
-    const [plans, records, extras] = await Promise.all([readSchedule(id), get(scoring), get(other)]);
+    const [plans, records, extras, selfScores] = await Promise.all([readSchedule(id), get(scoring), get(other), selfScoreRequest]);
     if (!target.isConnected || $(mode === 'session' ? 'score-athlete' : 'portal-athlete')?.value !== id) return;
     target.innerHTML = plans.length ? planRows(plans,mode === 'session') : '<p>No sessions assigned.</p>';
     if (mode === 'session') {
@@ -1827,7 +1875,7 @@ async function showAthlete(id, mode) {
       void syncDisplayIdentity(id,plans);
       for (const button of target.querySelectorAll('[data-open-assigned]')) button.addEventListener('click', () =>
         showWorkoutFullscreen(id,plans[Number(button.dataset.openAssigned)]));
-      side.innerHTML = scoreHistory(records, extras);
+      side.innerHTML = scoreHistory(records, extras, selfScores);
       return;
     }
     progress.innerHTML = scoreHistory(records);
@@ -2476,7 +2524,7 @@ function bindProgram() {
   if (!isCoach()) {
     bindGritRun('athlete');
     bindTrainingRequests();
-    if (isAthlete()) void loadAthleteHomework(profiles[0]?.id);
+    if (isAthlete()) { void loadAthleteHomework(profiles[0]?.id); void loadAthleteSessionSelfScore(profiles[0]?.id,$('athlete-session-self-score')); }
     return;
   }
   bindGritRun('studio');
@@ -3004,7 +3052,7 @@ function paintClock(state) {
   }
   const promptState=$('display-prompt-state');
   const prompts=$('display-prompts');
-  const stateLabels={opening:'SET AN INTENTION · WHY ARE YOU HERE?',training:'LIVE SESSION · EARN IT',idle:'READY FOR GRIT'};
+  const stateLabels={opening:'SET AN INTENTION · WHY ARE YOU HERE?',training:'LIVE SESSION · EARN IT',wrapup:'RATE YOURSELF · THEN COMPARE',idle:'READY FOR GRIT'};
   if(promptState)promptState.textContent=stateLabels[state.session_prompt_state]||stateLabels.idle;
   if(prompts&&Array.isArray(state.session_prompts))prompts.innerHTML=state.session_prompts.map(item=>`<li>${escape(item)}</li>`).join('')||'<li>Work the plan. Better than yesterday.</li>';
   const scoreValues = dimensionNames.map(name=>Number(state['score_'+name]));
@@ -3126,8 +3174,8 @@ function bindSessionFlow() {
   });
   listen('session-finish','click',()=>{
     sessionStopwatch.elapsedMs=stopwatchElapsedMs();sessionStopwatch.startedAt=null;paintSessionStopwatch();
-    setSessionDisplayPrompts('training',[]);
-    announce('Session ended. Save the Grit score to update the leaderboard.');
+    setSessionDisplayPrompts('wrapup',['Athlete: rate your session on your GRIT training page, then compare your score with your coach’s.']);
+    announce('Session ended. The athlete can rate their own session score and compare it with yours.');
   });
 }
 function bindSession() {
