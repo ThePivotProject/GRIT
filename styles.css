@@ -2019,6 +2019,15 @@ dialog .coach-password-form button { min-height:48px; }
 .homework-outline strong { overflow-wrap:anywhere; }
 .homework-outline p { margin:6px 0 0; color:#e7dcd4; }
 .homework-outline small { display:block; margin-top:5px; color:var(--muted); }
+.coach-homework-manager { margin:18px 0; padding:clamp(16px,2vw,24px); border:1px solid #ffffff20; border-top:2px solid var(--orange); border-radius:22px; background:linear-gradient(135deg,#171c24e8,#10141bed); }
+.coach-homework-manager h3 { margin:5px 0 4px; font:800 1.45rem/1.05 var(--athletic); }
+.coach-homework-manager>p { margin:0 0 14px; }
+.coach-homework-manager form { display:grid; gap:12px; }
+.coach-homework-option { min-width:0; margin:0; padding:12px; border:1px solid #ffffff20; border-radius:16px; background:#ffffff06; }
+.coach-homework-option legend { padding:0 6px; color:#ffc09b; font-weight:800; }
+.coach-homework-dose { display:grid; grid-template-columns:minmax(80px,.4fr) minmax(0,1.6fr); gap:10px; }
+.coach-homework-manager .actions { align-items:center; }
+@media(max-width:600px) { .coach-homework-dose { grid-template-columns:minmax(72px,.5fr) minmax(0,1.5fr); } }
 .training-paradox-brief { margin:0; color:#e7dfd9; font-weight:700; }
 .training-paradox-detail { margin-top:10px; padding:0; border:0; }
 .training-paradox-detail>summary { width:max-content; max-width:100%; padding:7px 0; color:#ffc09b; font-size:.88rem; }

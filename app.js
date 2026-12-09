@@ -924,6 +924,14 @@ function roster() {
       <blockquote id="profile-motto">${escape(current?.grit_motto||'Add a personal GRIT motto.')}</blockquote></div>
   </div><div id="roster-next" class="next-session" hidden></div>
     <section class="assigned-workouts"><div class="eyebrow">ATHLETE TRAINING</div><h3>Assigned workouts</h3><div id="roster-assigned-plans" role="status">Choose an athlete to load saved workouts.</div></section>
+    <section class="coach-homework-manager" aria-labelledby="coach-homework-title"><div class="eyebrow">ATHLETE HOMEWORK</div><h3 id="coach-homework-title">Assign or update homework</h3><p class="field-help">Choose one movement and set three effort levels, or remove the assignment. Changes save quietly without sending a push notification.</p>
+      <form id="coach-homework-form" data-athlete="${escape(current?.id||'')}">
+        <label>Due date<input type="date" name="due_on" value="${today(7)}" required></label>
+        <label>Movement<input name="movement" maxlength="140" placeholder="Movement name" required></label>
+        ${['Have fun','Get better','Be gritty'].map((label,index)=>`<fieldset class="coach-homework-option"><legend>${label}</legend><div class="coach-homework-dose"><label>Sets<input name="sets_${index+1}" type="number" min="1" max="20" value="${index+1}" required></label><label>Reps, time, or distance<input name="reps_${index+1}" maxlength="140" placeholder="8 reps or 20 seconds" required></label></div></fieldset>`).join('')}
+        <div class="actions"><button type="submit" id="save-coach-homework">Save homework</button><button type="button" class="secondary homework-remove-button" id="remove-coach-homework">Remove homework</button><span id="coach-homework-status" role="status" class="field-help"></span></div>
+      </form>
+    </section>
     <section class="coach-athlete-drafts"><div class="eyebrow">ATHLETE-BUILT DRAFTS · COACH VIEW</div><p class="field-help">Personal drafts stay separate from assigned training. Review them here before choosing whether to use anything.</p><div id="coach-athlete-drafts">Choose an athlete to load personal drafts.</div></section>
     <details class="profile-disclosure"><summary>Edit profile and development focus</summary><form id="profile-form"><input type="hidden" name="id" value="${escape(current?.id||'')}">
       <div class="program-fields"><label>Display name<input maxlength="100" name="name" required value="${escape(current?.display_name||'')}"></label>
@@ -1782,6 +1790,32 @@ async function showRosterPlans(id) {
     if (target.isConnected&&target.dataset.athlete===id) target.textContent='Saved workouts could not be loaded. '+explain(error);
   }
 }
+async function loadCoachHomework(id) {
+  const form=$('coach-homework-form'),status=$('coach-homework-status');
+  if(!form)return;
+  form.dataset.athlete=id||''; delete form.dataset.assignment;
+  form.reset(); form.elements.due_on.value=today(7);
+  if(status)status.textContent=id?'Loading current homework…':'Choose an athlete.';
+  if(!id)return;
+  try {
+    const rows=await get(db.from('grit_homework_assignments').select('id,due_on,options')
+      .eq('athlete_id',id).order('assigned_at',{ascending:false}).limit(1));
+    if(!form.isConnected||form.dataset.athlete!==id)return;
+    const row=rows[0];
+    if(row){
+      form.dataset.assignment=row.id; form.elements.due_on.value=row.due_on||today(7);
+      const options=Array.isArray(row.options)?row.options:[];
+        const first=options[0];
+        form.elements.movement.value=typeof first==='string'?first:(first?.movement||first?.exercise||first?.label||'');
+      options.slice(0,3).forEach((option,index)=>{
+        const item=typeof option==='string'?{movement:option,reps:''}:option||{};
+        form.elements[`sets_${index+1}`].value=item.sets||index+1;
+        form.elements[`reps_${index+1}`].value=item.reps||'';
+      });
+      if(status)status.textContent=`Editing current assignment · due ${row.due_on||'date not set'}`;
+    } else if(status)status.textContent='No homework assigned. Add an assignment here.';
+  } catch(error){if(form.isConnected&&form.dataset.athlete===id&&status)status.textContent='Homework could not be loaded. '+explain(error);}
+}
 function showSessionIdentity(id, plans = []) {
   const card = $('session-athlete-card');
   const flow=$('session-flow');
@@ -2373,6 +2407,41 @@ function bindRoster() {
   listen('roster-login','click', () => openCoachPin());
   if (!isCoach()) return;
   bindRosterRecords();
+  $('coach-homework-form')?.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=$('save-coach-homework'),status=$('coach-homework-status'),athleteId=form.dataset.athlete;
+    if(!isCoach()||!athleteId||!coached().some(item=>item.id===athleteId))return announce('Choose an athlete from your roster before assigning homework.');
+    const movement=form.elements.movement.value.trim();
+    const options=['Have fun','Get better','Be gritty'].map((label,index)=>({label,movement,sets:Number(form.elements[`sets_${index+1}`].value),reps:form.elements[`reps_${index+1}`].value.trim()}));
+    if(!movement||options.some(item=>!item.reps||!Number.isInteger(item.sets)||item.sets<1||item.sets>20))return announce('Complete the movement and all three effort prescriptions.');
+    button.disabled=true;if(status)status.textContent='Saving…';
+    try{
+      const values={due_on:form.elements.due_on.value,options,assigned_at:new Date().toISOString(),selected_option:null,study_exercise:null,study_response:null,favorite_movement:null,athlete_ideas:null,submitted_at:null,homework_agreed:false,homework_agreed_at:null,homework_photo_path:null};
+      if(form.dataset.assignment){
+        await get(db.from('grit_homework_assignments').update(values).eq('id',form.dataset.assignment).eq('athlete_id',athleteId).select('id').single());
+      } else {
+        const row=await get(db.from('grit_homework_assignments').insert({athlete_id:athleteId,...values}).select('id').single());
+        form.dataset.assignment=row.id;
+      }
+      if(status)status.textContent='Homework saved for '+(coached().find(item=>item.id===athleteId)?.display_name||'this athlete')+'.';
+      announce('Athlete homework saved.');
+    }catch(error){if(status)status.textContent=explain(error);announce(explain(error));}
+    finally{if(button.isConnected)button.disabled=false;}
+  });
+  listen('remove-coach-homework','click',async event=>{
+    const button=event.currentTarget,form=$('coach-homework-form'),athleteId=form?.dataset.athlete;
+    if(!isCoach()||!athleteId||!coached().some(item=>item.id===athleteId))return announce('Choose an athlete from your roster before removing homework.');
+    const athlete=coached().find(item=>item.id===athleteId);
+    if(!window.confirm(`Remove all assigned homework for ${athlete.display_name}? This clears older assignments too.`))return;
+    button.disabled=true;
+    try{
+      await get(db.from('grit_homework_assignments').delete().eq('athlete_id',athleteId));
+      delete form.dataset.assignment;form.reset();form.elements.due_on.value=today(7);
+      if($('coach-homework-status'))$('coach-homework-status').textContent='No homework assigned.';
+      announce('Homework removed for '+athlete.display_name+'.');
+    }catch(error){announce(explain(error));}
+    finally{if(button.isConnected)button.disabled=false;}
+  });
   listen('roster-assigned-plans','click',async event=>{
     const movementButton=event.target.closest('[data-remove-assigned-movement]');
     if(movementButton){
@@ -2458,6 +2527,7 @@ function bindRoster() {
     if(pastedNotesForm){pastedNotesForm.dataset.athlete=item?.id||'';pastedNotesForm.hidden=!item;pastedNotesForm.reset();pastedNotesForm.elements.note_date.value=today();$('coach-google-notes-status').textContent='';}
     loadRosterRecords(item?.id || '');
     void showRosterPlans(item?.id || '');
+    void loadCoachHomework(item?.id || '');
     void showNextSession(item?.id || '',$('roster-next'));
   };
   listen('roster-athlete','change',event => editRosterProfile(event.target.value === '__new' ? '' : event.target.value));
