@@ -270,6 +270,8 @@ summary { cursor: pointer; font-weight: 760; }
 .session-homework-assignment { margin:10px 0; padding:13px 0; border-top:1px solid var(--line); }
 .session-homework-assignment h3 { margin:4px 0; font:750 1.5rem/1 var(--athletic); }
 .session-homework-assignment>p { margin:3px 0 10px; font-size:.9rem; }
+.homework-remove-button,.remove-assigned-workout { margin-top:12px; border-color:#ff8a4b66; color:#ffc19d; }
+.remove-assigned-movement { margin-top:8px; border-color:#ffffff30; color:#d6c7be; font-size:.82rem; }
 .homework-tier-display { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .homework-tier-display>div.is-chosen { border:1px solid var(--orange); background:#ff8b5820; }
 .homework-choice-note { margin:10px 0; padding:9px 11px; border-left:2px solid var(--orange); background:#ffffff08; }
@@ -753,9 +755,7 @@ body.tv::after { display:none; }
 .athlete-home-profile-copy p { color:#d7d2d1; }
 .athlete-home-profile-copy blockquote { margin:9px 0; color:#f5c5a6; font:italic 400 1.15rem/1.1 var(--serif); }
 .athlete-home-profile-copy a,.athlete-home-card > .row a { color:#ffc09b; font-weight:750; text-underline-offset:4px; }
-.athlete-homework-card,.athlete-training-card { margin-top:16px; }
-.athlete-homework-card { border-left:3px solid #f4a078; }
-.athlete-homework-card > p { margin:8px 0 0; font-size:1.1rem; }
+.athlete-training-card { margin-top:16px; }
 .athlete-current-workout { display:grid; grid-template-columns:minmax(160px,.65fr) minmax(0,1.35fr); align-items:start; gap:20px; margin-top:12px; }
 .athlete-current-workout > div:first-child p { color:var(--muted); }
 .athlete-current-workout .list { margin:0; }
