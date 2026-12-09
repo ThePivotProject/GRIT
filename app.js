@@ -511,7 +511,8 @@ function athleteProfile(readOnlyPreview=false) {
   if (!profile) return heading('Athlete profile','No linked athlete profile is available for this account.') + '<section class="panel">Return to the Family Portal to check linked profiles.</section>';
   const editable=!readOnlyPreview&&(isCoach()||isAthlete());
   const profilePicker=isFamily()&&profiles.length>1?`<label class="profile-athlete-picker">Athlete<select id="profile-athlete-select">${profiles.map(item=>`<option value="${escape(item.id)}" ${item.id===profile.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>`:'';
-  const trainingHref=readOnlyPreview?'#athlete-preview/training':'#program';
+  const trainingHref=readOnlyPreview?'#athlete-preview/training':isCoach()?'#program':isFamily()?'#portal':'#program';
+  const homeworkHref=readOnlyPreview||isCoach()?'#athlete-preview/training/homework':isFamily()?'#portal/homework':'#program/homework';
   const bestCards=PERSONAL_BESTS.map(([key,label,unit])=>`<label class="personal-best-card"><span>${label}</span><span class="personal-best-entry"><input name="value_${key}" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="${label} value" ${editable?'':'disabled'}><b>${unit}</b></span><span class="personal-best-date-label">Date achieved</span><input name="date_${key}" type="date" aria-label="${label} date achieved" ${editable?'':'disabled'}></label>`).join('');
   const gritFocus=profile.development_focus||profile.goals||'';
   const gritStrength=profile.strengths||'';
@@ -552,7 +553,8 @@ function athleteProfile(readOnlyPreview=false) {
     </section>
     ${!readOnlyPreview ? `<section id="athlete-profile-updates" class="panel athlete-update-card"><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></section>` : ''}
     ${isAthlete()||readOnlyPreview?`<section id="grit-card-builder" class="panel profile-grit-card-builder"><div class="eyebrow">GRIT CARD BUILDER</div><h2>Build someone up.</h2><p>Write a specific encouragement for another GRIT athlete. Your coach reviews it before it is shared.</p>${readOnlyPreview?'<p class="field-help">Athletes can choose a teammate and send one card a week from this section.</p>':'<div id="profile-grit-card-content">Loading the GRIT Card Builder…</div>'}</section>`:''}
-    <section class="panel profile-training-shortcut"><div><div class="eyebrow">MY WEEK IN GRIT</div><strong>Ready for your next step?</strong></div><a class="button" href="#program">Take me to training <span aria-hidden="true">→</span></a></section>
+    <section class="panel profile-training-shortcut"><div><div class="eyebrow">MY WEEK IN GRIT</div><strong>Pick up where you left off.</strong></div>
+      <div class="profile-training-actions"><a class="button secondary" href="${homeworkHref}">Homework <span aria-hidden="true">→</span></a><a class="button" href="${trainingHref}">Training <span aria-hidden="true">→</span></a></div></section>
     <details class="panel athlete-grit-focus profile-grit-focus-lower"><summary><span class="eyebrow">YOUR GRIT FOCUS</span><strong>Your next step, built through consistent effort.</strong></summary>
       <p class="athlete-grit-focus-intro">${gritFocus?`<strong>Developing:</strong> ${escape(gritFocus)}.`:'Your coach will add the focus you are building next.'} ${gritStrength?`<strong>Strength to build on:</strong> ${escape(gritStrength)}.`:''}</p>
       <p>Practice this focus in session and carry your assigned work into the week. <a href="${trainingHref}">Open my training →</a></p>
@@ -694,6 +696,7 @@ function bindAthletePreview() {
   if(!profile)return;
   if(section==='home') void bindAthleteHome(profile,true);
   if(section==='profile') void bindAthleteProfile(true);
+  if(section==='training') void loadAthleteHomework(profile.id);
   if(section==='anatomy') bindAnatomy(true);
   if(section==='library') bindLibrary(true);
   if(section==='progress') void bindAthleteProgressPreview(profile);
@@ -1114,10 +1117,17 @@ function gritGrowthArc() {
 }
 function athleteTraining(readOnlyPreview=false) {
   const goalHref = goal => `${readOnlyPreview?'#athlete-preview/potential/':'#potential/'}${goal}`;
-  return `<section class="training-paradox" aria-labelledby="training-paradox-title"><div class="eyebrow">A GRIT PRINCIPLE</div>
+  return `<section id="homework" class="athlete-homework-panel" aria-labelledby="athlete-homework-title"><div class="eyebrow">YOUR NEXT STEP</div>
+      <div class="athlete-homework-heading"><h2 id="athlete-homework-title">Homework</h2><span id="athlete-homework-status" class="homework-status">Loading…</span></div>
+      <div id="athlete-homework-content" class="athlete-homework-content"><p>Loading your assigned work…</p></div>
+    </section>
+    <section class="training-paradox" aria-labelledby="training-paradox-title"><div class="eyebrow">A GRIT PRINCIPLE</div>
       <h2 id="training-paradox-title">The Paradox of Talent</h2>
-      <p>The paradox is that larger cities don’t have better athletes per capita. They have a hundred athletes like you—maybe a little less polished, but ten times hungrier because they’re constantly exposed to and competing with one another. It’s not about your talent. It’s about how hungry you are.</p>
-      <p class="training-paradox-local">And just so we’re on the same page: Midland is quite small.</p>
+      <p class="training-paradox-brief">Hunger and consistent effort set you apart.</p>
+      <details class="training-paradox-detail"><summary>Read the full principle</summary>
+        <p>The paradox is that larger cities don’t have better athletes per capita. They have a hundred athletes like you—maybe a little less polished, but ten times hungrier because they’re constantly exposed to and competing with one another. It’s not about your talent. It’s about how hungry you are.</p>
+        <p class="training-paradox-local">And just so we’re on the same page: Midland is quite small.</p>
+      </details>
     </section>
     <section class="training-framework training-framework-hero" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
       <h2>A framework for reaching your highest potential.</h2>
@@ -1127,6 +1137,39 @@ function athleteTraining(readOnlyPreview=false) {
       <div class="training-goal-prompts">${athleteGoalPrompts.map(([goal,label])=>`<a href="${goalHref(goal)}">${label}<span aria-hidden="true">→</span></a>`).join('')}</div>
     </section>
     ${gritRunPanel(readOnlyPreview?'preview':'athlete',readOnlyPreview)}${coreGauntletMarkup()}${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
+}
+function homeworkOptionMarkup(option,index,selectedOption) {
+  const item=typeof option==='string'?{label:option}:option&&typeof option==='object'?option:{};
+  const label=String(item.label||item.title||item.name||`Outline ${index+1}`);
+  const movement=String(item.movement||item.exercise||'');
+  const prescription=[item.sets?`${item.sets} sets`:null,item.reps?`${item.reps} reps`:null].filter(Boolean).join(' · ');
+  return `<li class="homework-outline${selectedOption===index+1?' is-selected':''}"><div><strong>${escape(label)}</strong>${selectedOption===index+1?'<span class="homework-picked">Your pick</span>':''}</div>
+    ${movement?`<p>${escape(movement)}</p>`:''}${prescription?`<small>${escape(prescription)}</small>`:''}</li>`;
+}
+async function loadAthleteHomework(athleteId,targetId='athlete-homework-content',statusId='athlete-homework-status') {
+  const target=$(targetId),status=$(statusId);
+  if(!target||!athleteId)return;
+  target.dataset.athlete=athleteId;
+  if(status)status.textContent='Loading…';
+  target.innerHTML='<p>Loading your assigned work…</p>';
+  try {
+    const rows=await get(db.from('grit_homework_assignments')
+      .select('id,due_on,options,assigned_at,selected_option,homework_agreed')
+      .eq('athlete_id',athleteId).order('assigned_at',{ascending:false}).limit(1));
+    if(!target.isConnected||target.dataset.athlete!==athleteId)return;
+    const row=rows[0];
+    if(!row){target.innerHTML='<p>No homework assigned right now.</p>';if(status)status.textContent='';return;}
+    const options=Array.isArray(row.options)?row.options:[];
+    const due=row.due_on?new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(`${row.due_on}T12:00:00Z`)):'This week';
+    const selected=Number(row.selected_option)||0;
+    const chosen=selected&&options[selected-1];
+    const chosenLabel=chosen?(typeof chosen==='string'?chosen:chosen.label||chosen.title||chosen.name||`Outline ${selected}`):'';
+    if(status)status.textContent=row.homework_agreed?'Agreed in session':`Due ${due}`;
+    target.innerHTML=`${chosenLabel?`<p class="homework-current-pick">${escape(String(chosenLabel))}</p>`:'<p class="homework-current-pick">Your coach’s assignment for this week.</p>'}
+      ${options.length?`<details class="homework-outline-disclosure"><summary>${selected?'View assignment':'View homework'} · ${options.length} ${options.length===1?'movement':'outlines'}</summary><ul class="homework-outline-list">${options.map((option,index)=>homeworkOptionMarkup(option,index,selected)).join('')}</ul></details>`:''}`;
+  } catch(error) {
+    if(target.isConnected&&target.dataset.athlete===athleteId){target.innerHTML=`<p>Homework could not be loaded. ${escape(explain(error))}</p>`;if(status)status.textContent='Unavailable';}
+  }
 }
 async function loadCoachAthleteDrafts(target, athleteId) {
   if (!target || !athleteId || !isCoach() || !coached().some(item=>item.id===athleteId)) return;
@@ -1560,6 +1603,9 @@ function portal() {
     `<p>${user ? 'There are no athlete profiles linked to this account.' : 'Open the private access link from your coach to set or enter your PIN.'}</p>`}
     ${!user||accessRoute?'<div id="family-pin-access"></div>':''}</section>
 
+    <section id="portal-homework" class="panel athlete-homework-panel" aria-labelledby="portal-homework-title"><div class="eyebrow">YOUR NEXT STEP</div>
+      <div class="athlete-homework-heading"><h2 id="portal-homework-title">Homework</h2><span id="portal-homework-status" class="homework-status">Choose an athlete</span></div>
+      <div id="portal-homework-content" class="athlete-homework-content"><p>Choose an athlete to view assigned homework.</p></div></section>
     <section id="portal-next" class="panel next-session" hidden></section>
     <section class="panel athlete-progress-notes"><div class="eyebrow">GRIT NOTES</div><h2>Progress notes from your coach</h2><div id="portal-athlete-progress-notes">Loading your notes…</div></section>
     ${isFamily()?`<section id="portal-grit-cards" class="panel family-grit-cards"><div class="eyebrow">GRIT CARDS</div><h2>Encouragement for your athlete</h2><div id="portal-grit-card-list">Loading shared cards…</div></section>`:''}
@@ -1713,8 +1759,10 @@ function refreshVisibleSessions() {
     return;
   }
   if(page==='profile') { void showNextSession(selected,$('athlete-profile-next'),true); void loadAthleteUpdates(selected,$('athlete-profile-updates')); return; }
+  if(page==='program'&&isAthlete()) { void loadAthleteHomework(profiles[0]?.id); return; }
   if(page==='portal') {
     void showNextSession($('portal-athlete')?.value||profiles[0]?.id,$('portal-next'),true);
+    void loadAthleteHomework($('portal-athlete')?.value||profiles[0]?.id,'portal-homework-content','portal-homework-status');
     return;
   }
   if(page==='roster') {
@@ -1729,6 +1777,7 @@ function refreshVisibleSessions() {
       : section==='progress' ? $('athlete-preview-next')
       : section==='home' ? $('athlete-home-next') : null;
     if(target) void showNextSession(selected,target,true);
+    if(section==='training')void loadAthleteHomework(selected);
   }
 }
 async function showRosterPlans(id) {
@@ -2505,6 +2554,7 @@ function bindProgram() {
   if (!isCoach()) {
     bindGritRun('athlete');
     bindTrainingRequests();
+    if (isAthlete()) void loadAthleteHomework(profiles[0]?.id);
     return;
   }
   bindGritRun('studio');
@@ -3616,6 +3666,7 @@ function bindPortal() {
     void applyAthleteLoginBackdrop(profile);
     showAthlete(selected, 'portal');
     void loadPortalRecords(selected);
+    void loadAthleteHomework(selected,'portal-homework-content','portal-homework-status');
   };
   listen('portal-athlete','change', show);
   show();
@@ -3723,7 +3774,7 @@ function render() {
   $('view').innerHTML = views[page]();
   bindings[page]?.();
   const routeAnchor=location.hash.split('/').at(-1);
-  if(routeAnchor?.startsWith('grit-card')) requestAnimationFrame(()=>document.getElementById(routeAnchor)?.scrollIntoView({behavior:'smooth',block:'start'}));
+  if(routeAnchor?.startsWith('grit-card')||routeAnchor==='homework') requestAnimationFrame(()=>document.getElementById(routeAnchor)?.scrollIntoView({behavior:'smooth',block:'start'}));
   if (!user && authReady && coachLinkToken()) void openCoachPin();
 }
 

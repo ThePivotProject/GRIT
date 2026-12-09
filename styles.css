@@ -613,13 +613,6 @@ body.landing #view:has(.coach-today) > .performance-hero { order:-1; }
 .voice-score-control small { margin-top: 3px; color: var(--muted); }
 .voice-score-control button[aria-pressed="true"] { background: #e85b31; color: #fff5ed; }
 
-/* Squared edges across the working interface and landing page. */
-button, .button, input, select, textarea, dialog, .page-title, .feature-heading,
-.panel, .landing-card, .performance-hero, .masthead nav a, .top strong, #notice:not(:empty),
-.muscle-browser h2, .muscle-cards button, .brief-panel, .exercise-edit, .program-settings, .workout-card,
-.choice-list button, .choice-check span, .build-questions fieldset, .tv .hero, video {
-  border-radius: 0;
-}
 .share-logo { font-weight: 900; letter-spacing: -.07em; font-size: 1.22em; }
 .share-logo span { color: var(--orange); }
 #progress-link-form { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 15px; }
@@ -2006,6 +1999,49 @@ dialog .coach-password-form button { min-height:48px; }
 .profile-training-shortcut strong { display:block; margin-top:4px; font-size:1.1rem; }
 .profile-training-shortcut .button { flex:0 0 auto; }
 @media (max-width:600px) { .profile-training-shortcut { align-items:stretch; flex-direction:column; } .profile-training-shortcut .button { width:100%; justify-content:center; } .athlete-daily-mantra { margin-top:18px; } }
+
+/* Compact homework and matching coach session cards. */
+.athlete-homework-panel { margin:0 0 16px; padding:clamp(17px,2.6vw,26px); border:1px solid #ffffff24; border-top:2px solid var(--orange); border-radius:26px; background:linear-gradient(130deg,#211d1bed,#121821ed); box-shadow:0 18px 48px #05060a38; }
+.athlete-homework-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:5px 0 8px; }
+.athlete-homework-heading h2 { margin:0; font:850 clamp(1.65rem,3vw,2.25rem)/1 var(--athletic); }
+.homework-status,.homework-picked { display:inline-flex; align-items:center; width:max-content; max-width:100%; padding:5px 10px; border:1px solid #ff9a6c45; border-radius:999px; color:#ffc09b; background:#ff8b5815; font-size:.75rem; font-weight:800; }
+.athlete-homework-content > p { margin:0; }
+.homework-current-pick { color:var(--ink); font-weight:700; }
+.homework-outline-disclosure { margin-top:10px; padding:0; border:1px solid #ffffff1c; border-radius:16px; background:#ffffff06; }
+.homework-outline-disclosure>summary { padding:10px 13px; color:#ffc09b; list-style:none; }
+.homework-outline-disclosure>summary::-webkit-details-marker { display:none; }
+.homework-outline-disclosure>summary::after { content:'+'; float:right; color:var(--orange); font-size:1.15rem; }
+.homework-outline-disclosure[open]>summary::after { content:'−'; }
+.homework-outline-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:8px; margin:0; padding:0 10px 10px; list-style:none; }
+.homework-outline { min-width:0; padding:12px; border:1px solid #ffffff18; border-radius:15px; background:linear-gradient(145deg,#ffffff0b,#090c1266); }
+.homework-outline.is-selected { border-color:#ff9a6c88; background:linear-gradient(145deg,#ff8b5822,#090c1266); }
+.homework-outline>div { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.homework-outline strong { overflow-wrap:anywhere; }
+.homework-outline p { margin:6px 0 0; color:#e7dcd4; }
+.homework-outline small { display:block; margin-top:5px; color:var(--muted); }
+.training-paradox-brief { margin:0; color:#e7dfd9; font-weight:700; }
+.training-paradox-detail { margin-top:10px; padding:0; border:0; }
+.training-paradox-detail>summary { width:max-content; max-width:100%; padding:7px 0; color:#ffc09b; font-size:.88rem; }
+.training-paradox-detail p { margin:7px 0 0; }
+.profile-training-actions { display:flex; gap:8px; }
+.profile-training-actions .button { min-width:132px; }
+.today-session-list { display:grid; gap:9px; }
+.today-session-list>li.today-session,.week-day .list>li.today-session { display:grid; grid-template-columns:90px minmax(0,1fr) auto; align-items:center; gap:10px; margin:0; padding:13px; border:1px solid #ffffff1c; border-radius:18px; background:linear-gradient(140deg,#ffffff0b,#10141be8); box-shadow:inset 0 1px #ffffff08; }
+.today-session time { display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:5px 9px; border:1px solid #ff9a6c36; border-radius:11px; background:#ff8b5812; }
+.today-session strong { font-weight:850; }
+.today-session .session-actions { grid-column:1/-1; justify-content:flex-start; padding-top:3px; }
+.today-session .session-actions button { min-height:36px; border-radius:12px; }
+.week-session-days { gap:10px; }
+.week-day { padding:13px; border:1px solid #ffffff1a; border-radius:19px; background:linear-gradient(145deg,#ffffff08,#11151ce8); }
+.week-day h3 { margin-bottom:10px; }
+.week-day .list { display:grid; gap:8px; }
+@media(max-width:700px) {
+  .today-session-list>li.today-session,.week-day .list>li.today-session { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .today-session time { justify-self:start; }
+  .today-session .session-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .profile-training-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .profile-training-actions .button { min-width:0; width:100%; }
+}
 
 /* Keep the athlete profile photo and identity side by side on phones. */
 @media(max-width:700px) {
