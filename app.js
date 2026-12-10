@@ -4345,8 +4345,10 @@ listen('dictation-use','click', () => {
   $('workout-brief').value = text;
   $('generate-brief').click();
 });
+history.scrollRestoration = 'manual';
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=78').then(() => {
+window.scrollTo(0,0);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=79').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
