@@ -81,16 +81,7 @@ const athleteGoalPrompts = [
   ['speed','I want to get faster'],['strength','I want to get stronger'],['quickness','I want to be quicker'],
   ['hitting','I want to hit harder'],['throw-speed','I want to throw faster'],['throw-consistency','I want to throw more consistently'],
 ];
-const birthdayAthleteId = 'ff744571-cd17-4a52-8ee4-c20a18578769';
 const madDawgAthleteId = 'c67c87e6-a2fa-4a29-bb86-ad67d260e7b6';
-function birthdayBanner(profile) {
-  if (profile?.id !== birthdayAthleteId) return '';
-  return `<section class="birthday-banner" aria-label="Birthday celebration for Dawsyn">
-    <div class="birthday-confetti" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span><span>✧</span></div>
-    <div class="birthday-balloons" aria-hidden="true"><span>🎈</span><span>🎈</span><span>🎈</span></div>
-    <div class="birthday-message"><span class="eyebrow">TODAY WE CELEBRATE YOU</span><h2>Happy Birthday, D!</h2><p>Wishing you a day full of joy, big smiles, and great things ahead.</p></div>
-  </section>`;
-}
 const route = () => {
   const name = location.hash.slice(1).split('/')[0];
   if (!Object.hasOwn(names,name)) return isAthlete() ? (profiles.length ? 'home' : 'portal') : 'home';
@@ -263,7 +254,7 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
   const selfBuildLink = routeFor('training');
   const selector = previewMode && isCoach() && includeSelector ? `<label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>
     `<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>` : '';
-  return `${birthdayBanner(profile)}<section class="athlete-home-hero">
+  return `<section class="athlete-home-hero">
     ${previewMode ? `<div class="eyebrow">${isCoach()?'ATHLETE VIEW PREVIEW · COACH TOOLS HIDDEN':'ATHLETE HOME PREVIEW · SAMPLE VIEW'}</div>` : '<div class="eyebrow">YOUR GRIT HOME</div>'}
     ${selector}<h1 class="hero-brand-lockup athlete-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
     <blockquote class="hero-motto">“To give anything less than your best is to sacrifice the gift.”<cite>Steve Prefontaine</cite></blockquote>
@@ -501,7 +492,6 @@ function athleteProfile(readOnlyPreview=false) {
   const photoSection=(isAthlete()||readOnlyPreview)?`<form id="athlete-profile-photo-form" class="athlete-photo-control"><input id="athlete-profile-photo-input" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" ${readOnlyPreview?'disabled hidden':'hidden'}><button type="button" id="athlete-profile-photo-pick" ${readOnlyPreview?'disabled':''}>Upload photo</button><span id="athlete-profile-photo-status" class="sr-only" role="status">${readOnlyPreview?'Athletes can update their photo from their profile.':'JPG, PNG, WebP, or HEIC · Max 5 MB.'}</span></form>`:'';
   const gritScore=(isAthlete()||isFamily())&&!readOnlyPreview?`<div class="profile-grit-score-wrap"><div class="eyebrow">YOUR GRIT SCORE</div><div id="profile-grit-score" class="profile-grit-score" aria-live="polite">—</div></div>`:readOnlyPreview?`<div class="profile-grit-score-wrap profile-grit-score-private"><div class="eyebrow">YOUR GRIT SCORE</div><div class="profile-grit-score">PRIVATE</div></div>`:'';
   return `<section class="athlete-profile-page">
-    ${birthdayBanner(profile)}
     <header class="athlete-profile-hero athlete-profile-view-hero">
       <div class="athlete-profile-photo-column"><div class="athlete-profile-large-photo"><img id="athlete-profile-photo" alt="${escape(profile.display_name)}" hidden><span id="athlete-profile-photo-placeholder">GRIT</span></div>${photoSection}</div>
       <div class="athlete-profile-identity"><div class="eyebrow">ATHLETE PROFILE</div>${profilePicker}<h1>${escape(profile.display_name)}</h1>
@@ -891,7 +881,7 @@ function roster() {
       <p id="profile-identity">${escape([current?.sport,current?.position].filter(Boolean).join(' · ') || 'Sport and position')}</p>
       <blockquote id="profile-motto">${escape(current?.grit_motto||'Add a personal GRIT motto.')}</blockquote></div>
   </div><div id="roster-next" class="next-session" hidden></div>
-    <section class="assigned-workouts"><div class="eyebrow">ATHLETE TRAINING</div><h3>Assigned workouts</h3><div id="roster-assigned-plans" role="status">Choose an athlete to load saved workouts.</div></section>
+    <section class="assigned-workouts"><div class="row"><div><div class="eyebrow">ATHLETE TRAINING</div><h3>Assigned workouts and programs</h3></div><button type="button" class="secondary" id="roster-create-athlete-workout" ${current?'':'hidden'}>Create or assign workout</button></div><div id="roster-assigned-plans" role="status">Choose an athlete to load saved workouts.</div></section>
     <section class="coach-homework-manager" aria-labelledby="coach-homework-title"><div class="eyebrow">ATHLETE HOMEWORK</div><h3 id="coach-homework-title">Assign or update homework</h3><p class="field-help">This is the exact assignment you dictate for the athlete each week. It stays separate from their monthly focus. Changes save quietly without sending a push notification.</p>
       <form id="coach-homework-form" data-athlete="${escape(current?.id||'')}">
         <label>Due date<input type="date" name="due_on" value="${today(7)}" required></label>
@@ -1581,7 +1571,6 @@ function lab() {
 function portal() {
   const accessRoute = /^#portal\/(?:access|athlete)\/[a-f0-9]{64}$/.test(location.hash);
   return heading(isAthlete() ? 'Your GRIT progress' : 'Family portal', isAthlete() ? 'Your training, measurements and shared progress notes.' : 'View training and progress for profiles linked to your account.') + `
-    ${birthdayBanner(profiles.find(profile=>profile.id===birthdayAthleteId))}
     ${familyHomeScreenPrompt()}
     ${familyNotificationsMarkup()}
     <section class="panel">${profiles.length ? `<label>Athlete<select id="portal-athlete">${athletes(profiles)}</select></label>` :
@@ -2525,6 +2514,7 @@ function bindRoster() {
     $('roster-open-session').hidden = !item;
     $('roster-open-profile').hidden = !item;
     $('roster-create-workout').hidden = !item;
+    $('roster-create-athlete-workout').hidden = !item;
     void loadCoachAthleteDrafts($('coach-athlete-drafts'),item?.id||'');
     void showPrivateNotes(item?.id || '');
     const importedNotes = $('coach-imported-progress-notes');
@@ -2538,7 +2528,7 @@ function bindRoster() {
     void showNextSession(item?.id || '',$('roster-next'));
   };
   listen('roster-athlete','change',event => editRosterProfile(event.target.value === '__new' ? '' : event.target.value));
-  listen('roster-create-workout','click',event => {
+  ['roster-create-workout','roster-create-athlete-workout'].forEach(buttonId=>listen(buttonId,'click',event => {
     const athlete = coached().find(profile => profile.id === selected);
     if (!athlete) { event.preventDefault(); return announce('Choose an athlete before building a workout.'); }
     event.preventDefault();
@@ -2547,7 +2537,7 @@ function bindRoster() {
     lastSavedPlan = null;
     location.hash='#program';
     startCommandVoice('workout');
-  });
+  }));
   editRosterProfile(coached().some(a=>a.id===selected) ? selected : coached()[0]?.id || '');
   listen('athlete-photo-preview','error',event => { event.currentTarget.hidden = true; $('athlete-photo-placeholder').hidden = false; });
   listen('profile-form','change',event=>{
@@ -4298,7 +4288,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=75').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=76').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
