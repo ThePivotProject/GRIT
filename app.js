@@ -1077,7 +1077,15 @@ function gritGrowthArc() {
 }
 function athleteTraining(readOnlyPreview=false) {
   const goalHref = goal => `${readOnlyPreview?'#athlete-preview/potential/':'#potential/'}${goal}`;
-  return `<section id="homework" class="athlete-homework-panel" aria-labelledby="athlete-homework-title"><div class="eyebrow">YOUR NEXT STEP</div>
+  const athlete=profiles.find(profile=>profile.id===selected)||(isAthlete()?profiles[0]:null);
+  const sportKey=athlete?.sport&&Object.hasOwn(sportAnatomy,String(athlete.sport).toLowerCase())?String(athlete.sport).toLowerCase():'';
+  const position=String(athlete?.position||'').trim();
+  const movementKey=/pitch|pitcher/i.test(position)?'pitching':/hit|batter/i.test(position)?'hitting':/catch/i.test(position)?'catching':/field/i.test(position)?'fielding':'';
+  const focus=String(athlete?.development_focus||'').trim();
+  const focusMuscle=Object.entries({hamstrings:/hamstring/i,glutes:/glute/i,quads:/quad/i,calves:/calf|calves|gastroc|soleus/i,lats:/\blats?\b|latissimus/i,core:/core|abdominal|\babs\b/i,hipflexors:/hip flexor/i,lowback:/low back|lumbar/i}).find(([,pattern])=>pattern.test(focus))?.[0]||'';
+  const anatomyHref=`${readOnlyPreview?'#athlete-preview/anatomy':'#anatomy'}${sportKey?`/${sportKey}${movementKey?`/${movementKey}`:''}${focusMuscle?`/${focusMuscle}`:''}`:''}`;
+  const focusStrip=athlete?`<section class="training-athlete-focus" aria-label="Athlete training focus"><div class="training-athlete-focus-main"><span class="eyebrow">${escape(athlete.display_name)} · CURRENT GRIT FOCUS</span><h2>${escape(focus||'Your next step')}</h2></div><div class="training-athlete-focus-links">${sportKey?`<a href="${anatomyHref}">${escape(sportAnatomy[sportKey].title)}${position?` · ${escape(position)}`:''}<span aria-hidden="true">↗</span></a>`:`<span>${escape([athlete.sport,position].filter(Boolean).join(' · ')||'Sport and position not set')}</span>`}${focusMuscle?`<a href="${anatomyHref}">${escape(focusMuscle==='lowback'?'Low back':focusMuscle==='hipflexors'?'Hip flexors':focusMuscle[0].toUpperCase()+focusMuscle.slice(1))} <span aria-hidden="true">↗</span></a>`:`<a href="${anatomyHref}">Explore sport anatomy <span aria-hidden="true">↗</span></a>`}</div></section>`:'';
+  return `${focusStrip}<section id="homework" class="athlete-homework-panel" aria-labelledby="athlete-homework-title"><div class="eyebrow">YOUR NEXT STEP</div>
       <div class="athlete-homework-heading"><h2 id="athlete-homework-title">Homework</h2><span id="athlete-homework-status" class="homework-status">Loading…</span></div>
       <div id="athlete-homework-content" class="athlete-homework-content"><p>Loading your assigned work…</p></div>
     </section>
@@ -1096,13 +1104,13 @@ function athleteTraining(readOnlyPreview=false) {
     </section>
     ${gritRunPanel(readOnlyPreview?'preview':'athlete',readOnlyPreview)}${coreGauntletMarkup()}${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
 }
-function homeworkOptionMarkup(option,index,selectedOption) {
+function homeworkOptionMarkup(option,index,selectedOption,sharedMovement='') {
   const item=typeof option==='string'?{label:option}:option&&typeof option==='object'?option:{};
   const label=String(item.label||item.title||item.name||`Outline ${index+1}`);
   const movement=String(item.movement||item.exercise||'');
-  const prescription=[item.sets?`${item.sets} sets`:null,item.reps?`${item.reps} reps`:null].filter(Boolean).join(' · ');
+  const prescription=[item.sets?`${item.sets} sets`:null,item.reps?String(item.reps):null].filter(Boolean).join(' × ');
   return `<li class="homework-outline${selectedOption===index+1?' is-selected':''}"><div><strong>${escape(label)}</strong>${selectedOption===index+1?'<span class="homework-picked">Your pick</span>':''}</div>
-    ${movement?`<p>${escape(movement)}</p>`:''}${prescription?`<small>${escape(prescription)}</small>`:''}</li>`;
+    ${movement&&movement!==sharedMovement?`<p>${escape(movement)}</p>`:''}${prescription?`<small>${escape(prescription)}</small>`:''}</li>`;
 }
 async function loadAthleteHomework(athleteId,targetId='athlete-homework-content',statusId='athlete-homework-status') {
   const target=$(targetId),status=$(statusId);
@@ -1120,11 +1128,11 @@ async function loadAthleteHomework(athleteId,targetId='athlete-homework-content'
     const options=Array.isArray(row.options)?row.options:[];
     const due=row.due_on?new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(`${row.due_on}T12:00:00Z`)):'This week';
     const selected=Number(row.selected_option)||0;
-    const chosen=selected&&options[selected-1];
-    const chosenLabel=chosen?(typeof chosen==='string'?chosen:chosen.label||chosen.title||chosen.name||`Outline ${selected}`):'';
+    const movements=[...new Set(options.map(option=>typeof option==='object'&&option?String(option.movement||option.exercise||'').trim():'').filter(Boolean))];
+    const sharedMovement=movements.length===1?movements[0]:'';
+    const movementLine=sharedMovement?`<p class="homework-movement"><span>WORKOUT</span><strong>${escape(sharedMovement)}</strong></p>`:movements.length?`<p class="homework-movement"><span>WORKOUT</span><strong>${movements.map(escape).join(' · ')}</strong></p>`:'';
     if(status)status.textContent=row.homework_agreed?'Agreed in session':`Due ${due}`;
-    target.innerHTML=`${chosenLabel?`<p class="homework-current-pick">${escape(String(chosenLabel))}</p>`:'<p class="homework-current-pick">Your coach’s assignment for this week.</p>'}
-      ${options.length?`<details class="homework-outline-disclosure"><summary>${selected?'View assignment':'View homework'} · ${options.length} ${options.length===1?'movement':'outlines'}</summary><ul class="homework-outline-list">${options.map((option,index)=>homeworkOptionMarkup(option,index,selected)).join('')}</ul></details>`:''}`;
+    target.innerHTML=`${options.length?`<div class="homework-outline-content">${movementLine||'<p class="homework-movement"><strong>Your coach’s assignment for this week.</strong></p>'}<ul class="homework-outline-list">${options.map((option,index)=>homeworkOptionMarkup(option,index,selected,sharedMovement)).join('')}</ul></div>`:''}`;
   } catch(error) {
     if(target.isConnected&&target.dataset.athlete===athleteId){target.innerHTML=`<p>Homework could not be loaded. ${escape(explain(error))}</p>`;if(status)status.textContent='Unavailable';}
   }
