@@ -1069,7 +1069,7 @@ function athleteTraining(readOnlyPreview=false) {
   const focusMuscle=Object.entries({hamstrings:/hamstring/i,glutes:/glute/i,quads:/quad/i,calves:/calf|calves|gastroc|soleus/i,lats:/\blats?\b|latissimus/i,core:/core|abdominal|\babs\b/i,hipflexors:/hip flexor/i,lowback:/low back|lumbar/i}).find(([,pattern])=>pattern.test(focus))?.[0]||'';
   const anatomyHref=`${readOnlyPreview?'#athlete-preview/anatomy':'#anatomy'}${sportKey?`/${sportKey}${movementKey?`/${movementKey}`:''}${focusMuscle?`/${focusMuscle}`:''}`:''}`;
   const focusStrip=athlete?`<section class="training-athlete-focus" aria-label="Athlete training focus"><div class="training-athlete-focus-main"><span class="eyebrow">${escape(athlete.display_name)} · CURRENT GRIT FOCUS</span><h2>${escape(focus||'Your next step')}</h2></div><div class="training-athlete-focus-links">${sportKey?`<a href="${anatomyHref}">${escape(sportAnatomy[sportKey].title)}${position?` · ${escape(position)}`:''}<span aria-hidden="true">↗</span></a>`:`<span>${escape([athlete.sport,position].filter(Boolean).join(' · ')||'Sport and position not set')}</span>`}${focusMuscle?`<a href="${anatomyHref}">${escape(focusMuscle==='lowback'?'Low back':focusMuscle==='hipflexors'?'Hip flexors':focusMuscle[0].toUpperCase()+focusMuscle.slice(1))} <span aria-hidden="true">↗</span></a>`:`<a href="${anatomyHref}">Explore sport anatomy <span aria-hidden="true">↗</span></a>`}</div></section>`:'';
-  return `${trainingFrameworkBanner()}${focusStrip}<section id="homework" class="athlete-homework-panel" aria-labelledby="athlete-homework-title"><div class="eyebrow">YOUR NEXT STEP</div>
+  return `${trainingFrameworkBanner()}<div class="training-brand-art-gap" aria-hidden="true"></div>${focusStrip}<section id="homework" class="athlete-homework-panel" aria-labelledby="athlete-homework-title"><div class="eyebrow">YOUR NEXT STEP</div>
       <div class="athlete-homework-heading"><h2 id="athlete-homework-title">Homework</h2><span id="athlete-homework-status" class="homework-status">Loading…</span></div>
       <div id="athlete-homework-content" class="athlete-homework-content"><p>Loading your assigned work…</p></div>
     </section>
@@ -4280,7 +4280,7 @@ listen('dictation-use','click', () => {
   $('generate-brief').click();
 });
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=67').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=68').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
