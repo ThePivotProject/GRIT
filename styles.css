@@ -1904,6 +1904,9 @@ body[data-page="roster"] .masthead nav a { border-radius:9px; }
 .training-paradox h2 { max-width:none; margin:0; font:850 clamp(1.7rem,3.2vw,2.65rem)/1 var(--athletic); }
 .training-paradox-heading>span { color:#ff9b67; font:800 clamp(1.05rem,2vw,1.45rem)/1.1 var(--athletic); text-align:right; }
 .training-paradox .training-paradox-local { margin-top:12px; color:#ffc09b; font-size:.93rem; font-weight:700; }
+.training-framework-principle { max-width:74ch; margin:12px 0 0; color:#ece4df; font-size:clamp(.98rem,1.5vw,1.08rem); line-height:1.6; }
+.session-score-principle { margin:10px 0; color:#e9ddd5; font-size:.9rem; line-height:1.5; }
+.tv-score-principle { margin:8px 0 0; color:#e9ddd5; font-size:clamp(.8rem,1.1vw,1rem); }
 .training-framework-hero { margin-top:14px; }
 .training-framework-hero h2 { max-width:28ch; }
 

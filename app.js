@@ -1088,6 +1088,7 @@ function athleteTraining(readOnlyPreview=false) {
     </section>
     <section class="training-framework training-framework-hero" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
       <h2>A framework for reaching your highest potential.</h2>
+      <p class="training-framework-principle">GRIT is the discipline to keep moving when motivation fades: stay hungry, curious, and purposeful while respecting the process. What you practice in sport carries into how you show up for life, your family, your community, and yourself.</p>
     </section>
     ${gritGrowthArc()}
     <section class="training-goal-quicklinks" aria-labelledby="training-goals-heading"><div><div class="eyebrow">START WITH A GOAL</div><h2 id="training-goals-heading">What do you want to work on?</h2><p>Choose a goal to see a few research-informed exercise ideas and what they train.</p></div>
@@ -1290,7 +1291,7 @@ function program() {
   if (!isCoach()) return athleteTraining();
   return `<section class="training-framework training-framework-hero" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
     <h2>A framework for reaching your highest potential.</h2>
-    <p>Build discipline through consistent effort. Pursue your highest level in your sport. Be a respectful, encouraging presence in your family and community.</p>
+    <p class="training-framework-principle">GRIT is the discipline to keep moving when motivation fades: stay hungry, curious, and purposeful while respecting the process. What you practice in sport carries into how you show up for life, your family, your community, and yourself.</p>
   </section>
   <section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('GRIT Training', 'One athlete. One focus. One clear session plan.')}</section>
@@ -1487,6 +1488,7 @@ function session() {
     <form id="score-form"><label>Athlete<select id="score-athlete" name="athlete" required>${athletes()}</select></label>
     <section class="session-score-card" aria-label="Session scoring">
       <div class="session-score-heading"><div><div class="eyebrow">50-POINT SESSION GOAL</div><h3>Show up. Stay with it. Try again.</h3></div><output id="grit-total" aria-live="polite">Select an athlete</output></div>
+      <p class="session-score-principle">One standard for everyone: show up, stay with the assigned work, give your best for today, and reset after difficulty. Scores reflect choices and response, not athletic ability.</p>
       <div class="goal-meter"><span class="goal-marker" aria-hidden="true"></span><meter id="session-score-meter" min="0" max="70" value="0" aria-label="Current session score, 50 point target"></meter></div>
       <p class="score-showed-up"><span>Showing up</span><strong id="score-attendance">+20 points when selected</strong></p>
       <div id="grit-scores" class="session-point-awards"></div>
@@ -1620,6 +1622,7 @@ function display() {
       <section class="tv-scores"><div class="eyebrow">GRIT IN ACTION</div><div class="tv-total"><span>SESSION SCORE · 50 POINT TARGET</span><strong id="display-score-total">—</strong></div>
         <div class="goal-meter tv-goal-meter"><span class="goal-marker" aria-hidden="true"></span><meter id="display-score-meter" class="tv-score-meter" min="0" max="70" value="0" aria-label="Session points toward 50-point goal"></meter></div>
         <div class="tv-score-breakdown"><p><span>Showed up</span><b id="display-value-attendance">—</b></p><p><span>On task + completed movement</span><b id="display-value-effort">0 / 30</b></p><p><span>Best effort</span><b id="display-value-attitude">0 / 10</b></p><p><span>Resilience · tried again after failure</span><b id="display-value-resilience">0 / 10</b></p></div>
+        <p class="tv-score-principle">Every athlete earns credit for effort, focus, and the response to challenge.</p>
         <aside class="tv-next"><div class="eyebrow">UP NEXT</div><p id="display-next">Next session will appear here</p></aside></section>
     </div>
     <section class="tv-prompt-card" aria-live="polite"><div class="eyebrow" id="display-prompt-state">READY FOR GRIT</div><ol id="display-prompts"><li>Opening questions will appear when the coach selects an athlete.</li></ol></section>
