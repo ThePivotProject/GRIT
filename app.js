@@ -276,7 +276,6 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
       <p>${escape([profile?.sport,profile?.position].filter(Boolean).join(' · ')||'Your sport and position')}</p>
       ${profile?.grit_motto ? `<blockquote>${escape(profile.grit_motto)}</blockquote>` : ''}<a href="${routeFor('profile')}">View athlete profile →</a></div></article>
   </section>
-  ${previewMode ? `<section class="athlete-home-card grit-card-home" id="grit-card-home"><div class="eyebrow">GRIT CARD BUILDER</div><h2>Build someone up.</h2><p class="grit-card-intro">Choose a teammate, write a specific encouragement, and send it to your coach for review. You can ask to share an approved card with their linked family too.</p><p class="field-help">Each athlete can send one card a week. Your coach approves every card before it reaches the athlete or family.</p><a class="button secondary" href="#athlete-preview/home/grit-card-home">Open GRIT Card Builder ↓</a></section>` : `<section class="athlete-home-card grit-card-home" id="grit-card-home"><div class="eyebrow">GRIT CARD BUILDER</div><h2>Build someone up.</h2><p class="grit-card-intro">Choose a teammate, write a specific encouragement, and send it to your coach for review. You can ask to share an approved card with their linked family too.</p><div id="grit-card-content">Loading this week’s card…</div></section>`}
   <section class="athlete-home-card athlete-progress-notes" id="athlete-home-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2>
     <div id="athlete-home-progress-list">${previewMode?'Your dated coaching notes will appear here.':'Loading your notes…'}</div></section>
   <section class="athlete-home-card grit-level-card"><div class="eyebrow">GRIT SCORE · LAST 7 DAYS</div><h2>Show up hungry. Build discipline.</h2>
@@ -438,9 +437,6 @@ function home() {
       <div id="week-sessions" class="week-session-days coach-disclosure-body" aria-live="polite"><p>Loading this week’s sessions…</p></div>
     </details>
     <details class="coach-home-disclosure coach-program-requests"><summary><span><span class="eyebrow">COACH WORKFLOW</span><strong>Training requests</strong></span><span class="disclosure-hint">Review</span></summary><div id="coach-program-request-list" class="coach-disclosure-body">Loading requests…</div></details>
-    <details class="coach-home-disclosure coach-grit-card-review"><summary><span><span class="eyebrow">COMMUNITY</span><strong>GRIT Cards to review</strong></span><span class="disclosure-hint">Review</span></summary>
-      <div class="coach-disclosure-body"><p>Athletes write one card from Athlete Home each week. Submitted messages stay private until you approve them for the selected teammate.</p>
-        <div id="coach-grit-card-list">Loading submitted cards…</div></div></details>
     <details class="coach-home-disclosure coach-tool-links"><summary><span><span class="eyebrow">QUICK ACCESS</span><strong>Coach tools</strong></span><span class="disclosure-hint">Roster · training · anatomy</span></summary><div class="landing-links coach-disclosure-body">` : '<div class="landing-links">'}
     <a class="panel landing-card" href="#program"><span class="eyebrow">GRIT TRAINING</span><h2>Your week in GRIT</h2><span>Open your training plan →</span></a>
     <a class="panel landing-card" href="${isCoach() ? '#roster' : '#portal'}"><span class="eyebrow">ATHLETE PROFILES</span>
@@ -533,7 +529,6 @@ function athleteProfile(readOnlyPreview=false) {
       </article>
     </section>
     ${!readOnlyPreview ? `<section id="athlete-profile-updates" class="panel athlete-update-card"><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></section>` : ''}
-    ${isAthlete()||readOnlyPreview?`<section id="grit-card-builder" class="panel profile-grit-card-builder"><div class="eyebrow">GRIT CARD BUILDER</div><h2>Build someone up.</h2><p>Write a specific encouragement for another GRIT athlete. Your coach reviews it before it is shared.</p>${readOnlyPreview?'<p class="field-help">Athletes can choose a teammate and send one card a week from this section.</p>':'<div id="profile-grit-card-content">Loading the GRIT Card Builder…</div>'}</section>`:''}
     <section class="panel profile-training-shortcut"><div><div class="eyebrow">MY WEEK IN GRIT</div><strong>Pick up where you left off.</strong></div>
       <div class="profile-training-actions"><a class="button secondary" href="${homeworkHref}">Homework <span aria-hidden="true">→</span></a><a class="button" href="${trainingHref}">Training <span aria-hidden="true">→</span></a></div></section>
     <details class="panel athlete-grit-focus profile-grit-focus-lower"><summary><span class="eyebrow">YOUR GRIT FOCUS</span><strong>Your next step, built through consistent effort.</strong></summary>
@@ -554,7 +549,6 @@ async function bindAthleteProfile(readOnlyPreview=false) {
   if(!readOnlyPreview && (isAthlete()||isFamily())) void applyAthleteLoginBackdrop(profile);
   void showNextSession(profile.id,$('athlete-profile-next'));
   if((isAthlete()||isFamily())&&!readOnlyPreview)void loadGritLeaderboard(profile.id,$('profile-grit-leaderboard'),$('profile-grit-score'));
-  if(isAthlete()&&!readOnlyPreview) void loadGritCard(profile.id,$('profile-grit-card-content'),true);
   if(!readOnlyPreview) void loadAthleteUpdates(profile.id,$('athlete-profile-updates'));
   const image=$('athlete-profile-photo');
   if(image){image.dataset.athlete=profile.id;void profilePhoto(profile,image,$('athlete-profile-photo-placeholder'));}
@@ -631,7 +625,6 @@ async function bindAthleteHome(profile, previewMode = false) {
     void loadGritLeaderboard(id,$('grit-level-summary'));
   }
   if (!previewMode && isAthlete()) {
-    void loadGritCard(id,$('grit-card-content'),true);
   }
   const training=$('athlete-home-training');
   if (!training) return;
@@ -736,7 +729,7 @@ function bindHome() {
     return;
   }
   listen('home-login','click',()=>openCoachPin());
-  if (isCoach()) { void loadCoachGritCards(); void loadCoachProgramRequests(); bindCoachNotifications(); }
+  if (isCoach()) { void loadCoachProgramRequests(); bindCoachNotifications(); }
   if (!isCoach()) return;
   const handleSessionAction = event => {
     const button=event.target.closest('[data-daily-session],[data-week-workout],[data-week-note]');
@@ -1089,9 +1082,9 @@ function athleteTraining(readOnlyPreview=false) {
       <div id="athlete-homework-content" class="athlete-homework-content"><p>Loading your assigned work…</p></div>
     </section>
     <section id="athlete-session-self-score" class="panel athlete-session-self-score" aria-live="polite">${readOnlyPreview?'After a session, athletes can rate themselves and compare with their coach’s score.':'Loading your latest session score…'}</section>
-    <section class="training-paradox" aria-labelledby="training-paradox-title"><div class="eyebrow">A GRIT PRINCIPLE</div>
-      <h2 id="training-paradox-title">The Paradox of Talent</h2>
-      <p class="training-paradox-brief">The paradox of talent is understanding that in many larger areas, you don’t find better or more talented athletes; you find ten times as many. They may be a little less polished than you, but they’re ten times as hungry. They see one another and compete every day, and that drives them. Talent isn’t the point. It’s about hunger. GRIT seeks to recreate and instill that hunger in you—not only in sports, but in life, for your family, your community, and yourself, so you can reach your highest potential and then go beyond. <strong>Be bold. Be you. Be hungry.</strong></p>
+    <section class="training-paradox" aria-labelledby="training-paradox-title">
+      <header class="training-paradox-heading"><h2 id="training-paradox-title">The Paradox of Talent</h2><span>How hungry are you?</span></header>
+      <details class="training-paradox-detail"><summary>Explore the principle</summary><p>The paradox of talent is understanding that in many larger areas, you don’t find better or more talented athletes; you find ten times as many. They may be a little less polished than you, but they’re ten times as hungry. They see one another and compete every day, and that drives them. Talent isn’t the point. It’s about hunger. GRIT seeks to recreate and instill that hunger in you—not only in sports, but in life, for your family, your community, and yourself, so you can reach your highest potential and then go beyond. <strong>Be bold. Be you. Be hungry.</strong></p></details>
     </section>
     <section class="training-framework training-framework-hero" aria-label="The GRIT training framework"><div class="eyebrow">THE GRIT FRAMEWORK</div>
       <h2>A framework for reaching your highest potential.</h2>
@@ -1602,7 +1595,6 @@ function portal() {
       <div id="portal-homework-content" class="athlete-homework-content"><p>Choose an athlete to view assigned homework.</p></div></section>
     <section id="portal-next" class="panel next-session" hidden></section>
     <section class="panel athlete-progress-notes"><div class="eyebrow">GRIT NOTES</div><h2>Progress notes from your coach</h2><div id="portal-athlete-progress-notes">Loading your notes…</div></section>
-    ${isFamily()?`<section id="portal-grit-cards" class="panel family-grit-cards"><div class="eyebrow">GRIT CARDS</div><h2>Encouragement for your athlete</h2><div id="portal-grit-card-list">Loading shared cards…</div></section>`:''}
     <div class="grid"><section class="panel"><h2>Assigned training</h2><div id="portal-plans"></div></section>
     <section class="panel"><h2>Performance measurements</h2><div id="portal-metrics"></div></section>
     <section class="panel"><h2>GRIT progress</h2><div id="portal-scores"></div></section>
@@ -1890,7 +1882,6 @@ async function showAthlete(id, mode) {
   void showNextSession(id,$(mode + '-next'));
   if (mode === 'portal') void showImportedProgressNotes(id,$('portal-athlete-progress-notes'));
   if (mode === 'portal') {
-    if (isFamily()) void loadFamilyGritCards(id,$('portal-grit-card-list'));
   }
   const placeholder = id ? 'Loading…' : 'Choose an athlete.';
   target.textContent = side.textContent = placeholder;
@@ -3757,9 +3748,9 @@ function render() {
   const linkRows=isCoach()&&!athleteFacing
     ? [['Home','#home'],['Athlete roster','#roster'],['Athlete view','#athlete-preview/home'],['Coach workout studio','#program'],['Open session floor','#session'],['Exercise library','#library'],['Anatomy','#anatomy'],['Athlete goals','#potential'],['Performance Metrics · Coming Soon','#lab'],['Family portal','#portal'],['About GRIT','#about']]
       : page==='athlete-preview'
-      ? [['Home','#athlete-preview/home'],['Profile','#athlete-preview/profile'],['Training','#athlete-preview/training'],['Progress','#athlete-preview/progress'],['GRIT Card Builder','#athlete-preview/profile/grit-card-builder'],['Anatomy','#athlete-preview/anatomy'],['Goals','#athlete-preview/potential'],['Exercise vault','#athlete-preview/library'],['About GRIT','#about']]
+      ? [['Home','#athlete-preview/home'],['Profile','#athlete-preview/profile'],['Training','#athlete-preview/training'],['Progress','#athlete-preview/progress'],['Anatomy','#athlete-preview/anatomy'],['Goals','#athlete-preview/potential'],['Exercise vault','#athlete-preview/library'],['About GRIT','#about']]
     : isAthlete()
-      ? [['Home','#home'],['Athlete home','#dashboard'],['My profile','#profile'],['Request programming','#program'],['My progress','#portal'],['GRIT Card Builder','#profile/grit-card-builder'],['Exercise library','#library'],['Anatomy','#anatomy'],['Athlete goals','#potential'],['About GRIT','#about']]
+      ? [['Home','#home'],['Athlete home','#dashboard'],['My profile','#profile'],['Request programming','#program'],['My progress','#portal'],['Exercise library','#library'],['Anatomy','#anatomy'],['Athlete goals','#potential'],['About GRIT','#about']]
       : user ? [['Home','#home'],['Family home','#dashboard'],['Family portal','#portal'],['Athlete profile','#profile'],['Athlete goals','#potential'],['About GRIT','#about']]
         : [['Home','#home'],['About GRIT','#about'],['Athlete goals','#potential']];
   navLinks.innerHTML=linkRows.map(([label,href])=>`<a href="${href}">${label}</a>`).join('');
@@ -3786,7 +3777,7 @@ function render() {
   $('view').innerHTML = views[page]();
   bindings[page]?.();
   const routeAnchor=location.hash.split('/').at(-1);
-  if(routeAnchor?.startsWith('grit-card')||routeAnchor==='homework') requestAnimationFrame(()=>document.getElementById(routeAnchor)?.scrollIntoView({behavior:'smooth',block:'start'}));
+  if(routeAnchor==='homework') requestAnimationFrame(()=>document.getElementById(routeAnchor)?.scrollIntoView({behavior:'smooth',block:'start'}));
   if (!user && authReady && coachLinkToken()) void openCoachPin();
 }
 

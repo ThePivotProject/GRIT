@@ -1899,9 +1899,10 @@ body[data-page="roster"] .masthead nav a { border-radius:9px; }
 
 .training-framework-definition-title { margin:18px 0 2px; color:#ff8a50; font:800 clamp(1.05rem,1.8vw,1.35rem)/1.15 var(--athletic); letter-spacing:.025em; }
 .training-framework-hero .training-framework-hunger { margin-top:12px; padding-top:12px; border-top:1px solid #ffffff20; color:#fff4eb; font-weight:650; }
-.training-paradox { position:relative; overflow:hidden; margin:0 0 14px; padding:clamp(22px,4vw,40px); border:1px solid #ff8b5855; border-radius:30px 12px 30px 12px; background:radial-gradient(ellipse at 0 0,#ff8b5828,transparent 55%),linear-gradient(135deg,#191b21f2,#10151deb); box-shadow:0 20px 52px #06070b55,inset 0 1px #ffffff10; }
-.training-paradox h2 { max-width:24ch; margin:7px 0 12px; font:850 clamp(2rem,4vw,3.15rem)/.98 var(--athletic); }
-.training-paradox > p { max-width:78ch; color:#e7dfd9; font-size:clamp(1rem,1.5vw,1.12rem); }
+.training-paradox { margin:0 0 14px; padding:12px 0 10px; border:0; border-bottom:1px solid #ffffff22; background:transparent; }
+.training-paradox-heading { display:flex; align-items:baseline; justify-content:space-between; gap:20px; width:100%; }
+.training-paradox h2 { max-width:none; margin:0; font:850 clamp(1.7rem,3.2vw,2.65rem)/1 var(--athletic); }
+.training-paradox-heading>span { color:#ff9b67; font:800 clamp(1.05rem,2vw,1.45rem)/1.1 var(--athletic); text-align:right; }
 .training-paradox .training-paradox-local { margin-top:12px; color:#ffc09b; font-size:.93rem; font-weight:700; }
 .training-framework-hero { margin-top:14px; }
 .training-framework-hero h2 { max-width:28ch; }
@@ -2028,10 +2029,10 @@ dialog .coach-password-form button { min-height:48px; }
 .coach-homework-dose { display:grid; grid-template-columns:minmax(80px,.4fr) minmax(0,1.6fr); gap:10px; }
 .coach-homework-manager .actions { align-items:center; }
 @media(max-width:600px) { .coach-homework-dose { grid-template-columns:minmax(72px,.5fr) minmax(0,1.5fr); } }
-.training-paradox-brief { margin:0; color:#e7dfd9; font-weight:700; }
-.training-paradox-detail { margin-top:10px; padding:0; border:0; }
-.training-paradox-detail>summary { width:max-content; max-width:100%; padding:7px 0; color:#ffc09b; font-size:.88rem; }
-.training-paradox-detail p { margin:7px 0 0; }
+.training-paradox-detail { margin-top:7px; padding:0; border:0; }
+.training-paradox-detail>summary { width:max-content; max-width:100%; padding:6px 0; color:#ffc09b; font-size:.86rem; font-weight:750; }
+.training-paradox-detail p { max-width:78ch; margin:8px 0 4px; color:#e7dfd9; font-size:1rem; }
+@media(max-width:600px) { .training-paradox-heading { align-items:flex-start; flex-direction:column; gap:5px; } .training-paradox-heading>span { text-align:left; } }
 .profile-training-actions { display:flex; gap:8px; }
 .profile-training-actions .button { min-width:132px; }
 .today-session-list { display:grid; gap:9px; }
