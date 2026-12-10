@@ -1090,7 +1090,7 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
 
 @media (max-width: 700px) {
   body { background-image: none; }
-  body::before { position:fixed; background-color:#05080d; background-image:radial-gradient(ellipse at center,transparent 54%,#05080df2 100%),linear-gradient(180deg,#10131912 0%,#10131948 100%),radial-gradient(ellipse at 15% 7%,#ff8b5830 0%,transparent 38%),var(--stadium-art-mobile); background-size:100% 100%,100% 100%,100% 100%,auto 100vh; background-position:center,center,center,center top; background-repeat:no-repeat; }
+  body::before { position:fixed; background-color:#05080d; background-image:radial-gradient(ellipse at center,transparent 54%,#05080df2 100%),linear-gradient(180deg,#10131912 0%,#10131948 100%),radial-gradient(ellipse at 15% 7%,#ff8b5830 0%,transparent 38%),var(--stadium-art-mobile); background-size:100% 100%,100% 100%,100% 100%,100vw auto; background-position:center,center,center,center center; background-repeat:no-repeat; }
   body.landing .performance-hero .hero-brand-lockup, body.landing .athlete-home-hero .athlete-brand-lockup { display:none; }
   body::after { position: fixed; }
   body.tv::before { display:none; }
@@ -1119,8 +1119,8 @@ body.athlete-login-backdrop::before {
   body[data-page="program"]::before {
     background-color:#05080d;
     background-image:radial-gradient(ellipse at center,transparent 54%,#05080df2 100%),linear-gradient(180deg,#10131912 0%,#10131948 100%),radial-gradient(ellipse at 15% 7%,#ff8b5830 0%,transparent 38%),var(--stadium-art-mobile);
-    background-size:100% 100%,100% 100%,100% 100%,auto 100vh;
-    background-position:center,center,center,center top;
+    background-size:100% 100%,100% 100%,100% 100%,100vw auto;
+    background-position:center,center,center,center center;
     background-repeat:no-repeat;
     position:fixed;
   }
@@ -1131,8 +1131,8 @@ body.athlete-login-backdrop::before {
       linear-gradient(180deg,#10131910 0%,#10131940 100%),
       radial-gradient(ellipse at 15% 7%,#ff8b5830 0%,transparent 38%),
       var(--stadium-art-mobile);
-      background-size: 100% 100%,100% 100%,100% 100%,auto 100vh;
-      background-position: center,center,center,center top;
+      background-size: 100% 100%,100% 100%,100% 100%,100vw auto;
+      background-position: center,center,center,center center;
       position:fixed;
   }
   .athlete-login-photo-overlay { left:65%; top:49vh; width:clamp(30px,9vw,50px); border-width:1px; }
