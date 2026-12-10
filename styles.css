@@ -1100,11 +1100,11 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
 
 @media (max-width: 700px) {
   :root {
-    /* Fill the portrait viewport with a subdued crop of the same art, then
-       keep the complete square artwork crisp and uncropped in the center. */
-    --phone-art-background:linear-gradient(180deg,#05080d30 0%,#05080d0a 42%,#05080d64 100%),var(--stadium-art-mobile),linear-gradient(#05080dc9,#05080dc9),var(--stadium-art-mobile);
-    --phone-art-sizing:100% 100%,min(100vw,100svh) min(100vw,100svh),100% 100%,cover;
-    --phone-art-position:center,center,center,center;
+    /* Show one complete copy of the supplied artwork without a second logo
+       appearing as a cropped backdrop behind it. */
+    --phone-art-background:linear-gradient(180deg,#05080d30 0%,#05080d0a 42%,#05080d64 100%),var(--stadium-art-mobile);
+    --phone-art-sizing:100% 100%,min(100vw,100svh) min(100vw,100svh);
+    --phone-art-position:center,center;
   }
   body { background-image: none; }
   body::before { position:fixed; background-color:#05080d; background-image:var(--phone-art-background); background-size:var(--phone-art-sizing); background-position:var(--phone-art-position); background-repeat:no-repeat; }
