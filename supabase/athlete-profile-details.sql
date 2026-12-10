@@ -21,6 +21,7 @@ create table if not exists public.grit_athlete_personal_bests (
 
 create table if not exists public.grit_athlete_profile_details (
   athlete_id uuid primary key references public.grit_athletes(id) on delete cascade,
+  grit_motto text not null default '' check (char_length(grit_motto) <= 180),
   future_plans text not null default '' check (char_length(future_plans) <= 1000),
   updated_by uuid references auth.users(id) on delete set null,
   updated_at timestamptz not null default now()

@@ -124,16 +124,17 @@ create table public.grit_display (
   score_attitude smallint,
   score_resilience smallint,
   score_max smallint,
+  score_bonus smallint not null default 0 check (score_bonus between 0 and 1000),
   check (score_max is null or (score_max between 1 and 1000 and score_effort between 0 and score_max
     and score_attitude between 0 and score_max and score_resilience between 0 and score_max))
 );
 alter table public.grit_display enable row level security;
 revoke all on public.grit_display from public, anon, authenticated;
 grant select (phase, feedback, ends_at, seconds, athlete_name, session_title, next_session, athlete_context, athlete_photo_url,
-  workout_display, score_effort, score_attitude, score_resilience, score_max) on public.grit_display to anon;
+  workout_display, score_effort, score_attitude, score_resilience, score_max, score_bonus) on public.grit_display to anon;
 grant select, insert, delete on public.grit_display to authenticated;
 grant update (phase, feedback, ends_at, seconds, athlete_name, session_title, next_session, athlete_context, athlete_photo_url,
-  workout_display, score_effort, score_attitude, score_resilience, score_max) on public.grit_display to authenticated;
+  workout_display, score_effort, score_attitude, score_resilience, score_max, score_bonus) on public.grit_display to authenticated;
 create policy grit_display_pair on public.grit_display for select to anon
   using (expires_at > now() and
     (current_setting('request.headers', true)::jsonb->>'x-client-info') = 'grit-display/' || token::text);
