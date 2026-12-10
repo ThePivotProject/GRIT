@@ -886,10 +886,10 @@ function roster() {
       <blockquote id="profile-motto">${escape(current?.grit_motto||'Add a personal GRIT motto.')}</blockquote></div>
   </div><div id="roster-next" class="next-session" hidden></div>
     <section class="assigned-workouts"><div class="eyebrow">ATHLETE TRAINING</div><h3>Assigned workouts</h3><div id="roster-assigned-plans" role="status">Choose an athlete to load saved workouts.</div></section>
-    <section class="coach-homework-manager" aria-labelledby="coach-homework-title"><div class="eyebrow">ATHLETE HOMEWORK</div><h3 id="coach-homework-title">Assign or update homework</h3><p class="field-help">Choose one movement and set three effort levels, or remove the assignment. Changes save quietly without sending a push notification.</p>
+    <section class="coach-homework-manager" aria-labelledby="coach-homework-title"><div class="eyebrow">ATHLETE HOMEWORK</div><h3 id="coach-homework-title">Assign or update homework</h3><p class="field-help">Homework is a specific assignment you choose; it does not come from the athlete’s development focus. Enter the movement you dictated, then set its three effort levels. Changes save quietly without sending a push notification.</p>
       <form id="coach-homework-form" data-athlete="${escape(current?.id||'')}">
         <label>Due date<input type="date" name="due_on" value="${today(7)}" required></label>
-        <label>Movement<input name="movement" maxlength="140" placeholder="Movement name" required></label>
+        <label>Exact homework movement<input name="movement" maxlength="140" placeholder="Enter the assigned movement" required></label>
         ${['Have fun','Get better','Be gritty'].map((label,index)=>`<fieldset class="coach-homework-option"><legend>${label}</legend><div class="coach-homework-dose"><label>Sets<input name="sets_${index+1}" type="number" min="1" max="20" value="${index+1}" required></label><label>Reps, time, or distance<input name="reps_${index+1}" maxlength="140" placeholder="8 reps or 20 seconds" required></label></div></fieldset>`).join('')}
         <div class="actions"><button type="submit" id="save-coach-homework">Save homework</button><button type="button" class="secondary homework-remove-button" id="remove-coach-homework">Remove homework</button><span id="coach-homework-status" role="status" class="field-help"></span></div>
       </form>
