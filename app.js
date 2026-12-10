@@ -1022,9 +1022,9 @@ function coreGauntletMarkup() {
   const movements=[
     ['Forearm plank · 20 seconds','Hold a strong line from shoulders through heels; breathe steadily.'],
     ['Heel taps · 10 per side','Keep ribs settled; tap each heel without letting the lower back arch.'],
-    ['Flutter kicks · 15 seconds','Keep the range small and controlled; stop if the back lifts.'],
+    ['Flutter kicks · 30 seconds','Keep the range small and controlled; stop if the back lifts.'],
     ['Russian twists · 12 total','Rotate through the trunk with feet supported; keep the movement smooth.'],
-    ['Hollow body hold · 15 seconds','Brace gently and hold only the lever length you can control.'],
+    ['Hollow body hold · 45 seconds','Brace gently and hold only the lever length you can control.'],
     ['Candlesticks · 5 controlled reps','Roll up and lower slowly only through a pain-free, coach-approved range.'],
   ];
   return `<details class="panel core-gauntlet"><summary><span><span class="eyebrow">COACH-LED READINESS CHECK</span><strong>The Core Gauntlet</strong></span><span class="disclosure-hint">Open / close</span></summary>
