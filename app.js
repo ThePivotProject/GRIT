@@ -81,6 +81,25 @@ const athleteGoalPrompts = [
   ['speed','I want to get faster'],['strength','I want to get stronger'],['quickness','I want to be quicker'],
   ['hitting','I want to hit harder'],['throw-speed','I want to throw faster'],['throw-consistency','I want to throw more consistently'],
 ];
+const gritThoughts = [
+  { quote:'“To give anything less than your best is to sacrifice the gift.”', by:'Steve Prefontaine' },
+  { quote:'“Talent is not the point. It is about how hungry you are.”', by:'The GRIT standard' },
+  { quote:'“Be bold. Be you. Be hungry.”', by:'The GRIT standard' },
+  { quote:'“The next step is the same. Keep going.”', by:'The GRIT standard' },
+];
+function thoughtOfTheWeek() {
+  const now=new Date(), mondayEpoch=Date.UTC(1970,0,5);
+  const thisMonday=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()-((now.getUTCDay()+6)%7));
+  const week=Math.floor((thisMonday-mondayEpoch)/604800000);
+  return gritThoughts[((week%gritThoughts.length)+gritThoughts.length)%gritThoughts.length];
+}
+function athleteCuriosityMarkup(previewMode=false) {
+  const links=athleteGoalPrompts.map(([goal,label])=>{
+    const destination=previewMode ? '#athlete-preview/potential/'+goal : '#potential/'+goal;
+    return '<a href="'+destination+'">'+escape(label.replace(/^I want to /,''))+'<span aria-hidden="true">↗</span></a>';
+  }).join('');
+  return '<section class="athlete-curiosity" aria-labelledby="athlete-curiosity-title"><div class="eyebrow">START WITH CURIOSITY</div><h2 id="athlete-curiosity-title">What are you curious about?</h2><p>Pick a direction to explore. Your coach can help shape it into a plan for you.</p><div class="athlete-curiosity-grid">'+links+'</div></section>';
+}
 const madDawgAthleteId = 'c67c87e6-a2fa-4a29-bb86-ad67d260e7b6';
 const route = () => {
   const name = location.hash.slice(1).split('/')[0];
@@ -259,7 +278,7 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
   return `<section class="athlete-home-hero">
     ${previewMode ? `<div class="eyebrow">${isCoach()?'ATHLETE VIEW PREVIEW · COACH TOOLS HIDDEN':'ATHLETE HOME PREVIEW · SAMPLE VIEW'}</div>` : '<div class="eyebrow">YOUR GRIT HOME</div>'}
     ${selector}<h1 class="hero-brand-lockup athlete-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
-    <blockquote class="hero-motto">“To give anything less than your best is to sacrifice the gift.”<cite>Steve Prefontaine</cite></blockquote>
+    <figure class="athlete-weekly-thought"><div class="eyebrow">GRIT THOUGHT OF THE WEEK</div><blockquote>${escape(thoughtOfTheWeek().quote)}</blockquote><figcaption>${escape(thoughtOfTheWeek().by)}</figcaption></figure>
   </section>
   ${!previewMode?familyHomeScreenPrompt():''}
   <section class="athlete-home-top">
@@ -270,6 +289,7 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
       <p>${escape([profile?.sport,profile?.position].filter(Boolean).join(' · ')||'Your sport and position')}</p>
       ${profile?.grit_motto ? `<blockquote>${escape(profile.grit_motto)}</blockquote>` : ''}<a href="${routeFor('profile')}">View athlete profile →</a></div></article>
   </section>
+  ${athleteCuriosityMarkup(previewMode)}
   <section class="athlete-home-card athlete-progress-notes" id="athlete-home-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2>
     <div id="athlete-home-progress-list">${previewMode?'Your dated coaching notes will appear here.':'Loading your notes…'}</div></section>
   <section class="athlete-home-card grit-level-card"><div class="eyebrow">GRIT SCORE · LAST 7 DAYS</div><h2>Show up hungry. Build discipline.</h2>
@@ -402,12 +422,14 @@ function familyHome() {
       <h2 class="athlete-home-name">Train to become the person who can achieve your goals.</h2>
       <p>Coach updates, your athlete’s next GRIT session, and training in one place.</p>
       <div class="actions"><a class="button" href="#portal">Open family portal</a><a class="button secondary" href="#about">Explore GRIT</a></div>
+      <figure class="athlete-weekly-thought"><div class="eyebrow">GRIT THOUGHT OF THE WEEK</div><blockquote>${escape(thoughtOfTheWeek().quote)}</blockquote><figcaption>${escape(thoughtOfTheWeek().by)}</figcaption></figure>
     </section>
     ${familyHomeScreenPrompt()}
     ${familyNotificationsMarkup()}
     <section class="family-athlete-list" aria-labelledby="family-athletes-title"><div class="feature-heading"><div class="eyebrow">YOUR LINKED ATHLETES</div><h2 id="family-athletes-title">Athlete home</h2><p>Choose an athlete to open their profile and training.</p></div>
       ${linked.length ? linked.map(profile=>`<article class="athlete-home-card family-athlete-card"><div class="athlete-home-profile-photo"><img data-family-photo="${escape(profile.id)}" alt="${escape(profile.display_name)}" hidden><span>GRIT</span></div><div class="family-athlete-copy"><div class="eyebrow">ATHLETE PROFILE</div><h3>${escape(profile.display_name)}</h3><p>${escape([profile.sport,profile.position].filter(Boolean).join(' · ')||'GRIT athlete')}</p><div class="family-next-session" id="family-next-${escape(profile.id)}"><span class="eyebrow">NEXT GRIT SESSION</span><p>Checking the GRIT calendar…</p></div><div class="actions"><a class="button" href="#profile/${escape(profile.id)}">Open ${escape(profile.display_name)}’s profile</a><a class="button secondary" href="#profile/${escape(profile.id)}">Training &amp; progress</a></div></div></article>`).join('') : `<section class="athlete-home-card"><h3>No athlete profiles linked yet</h3><p>Open the family portal to connect an athlete profile.</p><a class="button" href="#portal">Go to family portal</a></section>`}
     </section>
+    ${athleteCuriosityMarkup(false)}
     <a class="family-about-link" href="#about">What is The GRIT? Explore the four training formats →</a>
   </section>`;
 }
