@@ -791,12 +791,10 @@ body.tv::after { display:none; }
 .athlete-home-links a { display:grid; align-content:space-between; gap:16px; min-height:105px; text-decoration:none; }
 .athlete-home-links strong { display:flex; justify-content:space-between; gap:8px; font:700 1.3rem/1.05 var(--athletic); }
 .athlete-home-links strong span { color:var(--orange); }
-.athlete-preview-select { max-width:380px; }
+.athlete-preview-select { max-width:320px; margin:0; font-size:.78rem; }
+.athlete-preview-controls { display:flex; justify-content:flex-end; margin:0 0 10px; }
 .athlete-preview-exit { display:inline-block; margin:16px 0; color:#ffc09b; font-weight:750; }
 .athlete-preview-shell,.grit-guest-page { max-width:1180px; margin:0 auto; }
-.athlete-preview-heading { display:flex; align-items:end; justify-content:space-between; gap:24px; margin:10px 0 18px; padding:clamp(18px,3vw,32px); border:1px solid #ffffff24; border-top:2px solid var(--orange); background:linear-gradient(130deg,#171a20ed,#101319e8); }
-.athlete-preview-heading h1 { margin:5px 0 8px; font-size:clamp(2.2rem,5vw,4rem); }
-.athlete-preview-heading p { max-width:60ch; }
 .athlete-preview-tabs { display:flex; gap:8px; overflow-x:auto; padding:3px 0 14px; margin-bottom:16px; }
 .athlete-preview-tabs a { flex:none; padding:9px 15px; border:1px solid #ffffff30; border-radius:4px; color:var(--ink); text-decoration:none; background:#11151bd9; }
 .athlete-preview-tabs a[aria-current="page"] { border-color:var(--orange); background:#ff8b5820; color:#ffc09b; }
@@ -1018,8 +1016,6 @@ body[data-page="home"] .grit-guest-hero .hero-brand-parent { display:block; grid
 .tv-wall-clock span { color:#ffc09b; font-size:.8rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
 body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlete-preview"] .top #quick-mic { display:none; }
 @media(max-width:700px) {
-  .athlete-preview-heading { align-items:stretch; flex-direction:column; gap:14px; }
-  .athlete-preview-heading h1 { font-size:2.45rem; }
   .athlete-preview-tabs { margin-right:calc(-1 * var(--pad)); padding-right:var(--pad); }
   .grit-guest-hero { min-height:0; }
   .grit-format-grid { grid-template-columns:minmax(0,1fr); }

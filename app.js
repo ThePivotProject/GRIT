@@ -461,8 +461,8 @@ function athletePreview() {
   else if(section==='anatomy') content=anatomyView(true);
   else if(section==='potential') content=potentialView(true);
   else content=library(true);
-  return `<section class="athlete-preview-shell"><header class="athlete-preview-heading"><div><div class="eyebrow">COACH PREVIEW · ATHLETE ACCESS</div><h1>What athletes can see</h1><p>Previewing ${escape(profile?.display_name||'your roster')}. Coach controls and family payment tools are hidden.</p></div>
-    <label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>`<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label></header>
+  return `<section class="athlete-preview-shell"><div class="athlete-preview-controls">
+    <label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>`<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label></div>
     <div class="athlete-preview-content">${content}</div><a class="athlete-preview-exit" href="#home">Return to coach home →</a></section>`;
 }
 const PERSONAL_BESTS = [
@@ -1072,7 +1072,7 @@ function athleteTraining(readOnlyPreview=false) {
       <div class="athlete-homework-heading"><h2 id="athlete-homework-title">Homework</h2><span id="athlete-homework-status" class="homework-status">Loading…</span></div>
       <div id="athlete-homework-content" class="athlete-homework-content"><p>Loading your assigned work…</p></div>
     </section>
-    <section class="grit-daily-standard" aria-labelledby="grit-daily-standard-title"><div class="eyebrow">THE GRIT STANDARD · 5 DAYS A WEEK</div><h2 id="grit-daily-standard-title">Demands you make of your own growth.</h2><p>These aren’t guidelines. These are demands from your own growth.</p><ul><li><strong>10</strong> bodyweight squats</li><li><strong>10</strong> bodyweight curtsy squats</li><li><strong>10</strong> push-ups</li><li><strong>30 seconds</strong> hollow-body hold*</li><li><strong>10</strong> proper sit-ups*</li></ul><p class="grit-standard-note">*For core work, replace either movement with a plank or dead bug. Build and complete a stretching sequence that supports your body and your sport.</p></section>
+    <section class="grit-daily-standard" aria-labelledby="grit-daily-standard-title"><div class="eyebrow">THE GRIT STANDARD · 5 DAYS A WEEK</div><h2 id="grit-daily-standard-title">Do this five days a week.</h2><ul><li><strong>10</strong> bodyweight squats</li><li><strong>10</strong> bodyweight curtsy squats</li><li><strong>10</strong> push-ups</li><li><strong>30 seconds</strong> hollow-body hold*</li><li><strong>10</strong> proper sit-ups*</li></ul><p class="grit-standard-note">*For core work, replace either movement with a plank or dead bug. Build and complete a stretching sequence that supports your body and your sport.</p></section>
     <section id="athlete-session-self-score" class="panel athlete-session-self-score" aria-live="polite">${readOnlyPreview?'After a session, athletes can rate themselves and compare with their coach’s score.':'Loading your latest session score…'}</section>
     <section class="training-paradox" aria-labelledby="training-paradox-title">
       <header class="training-paradox-heading"><h2 id="training-paradox-title">The Paradox of Talent</h2><span>How hungry are you?</span></header>
