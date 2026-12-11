@@ -121,7 +121,8 @@ main { padding: 0 var(--pad) max(36px,env(safe-area-inset-bottom)); }
   text-shadow: 0 10px 58px #05070bbd;
 }
 .grit-wordmark > span { color: var(--orange); }
-.hero-brand-lockup { display:grid; justify-items:start; align-content:start; margin:0; font-size:1rem; font-weight:400; line-height:1; letter-spacing:normal; }
+/* The full GRIT lockup is part of the supplied site background. */
+.hero-brand-lockup { display:none; justify-items:start; align-content:start; margin:0; font-size:1rem; font-weight:400; line-height:1; letter-spacing:normal; }
 .hero-brand-article { padding-left:0; margin-bottom:8px; color:var(--orange); font:900 clamp(.75rem,1.2vw,1rem)/1 "DM Sans",sans-serif; letter-spacing:.34em; }
 .hero-brand-parent { margin-top:13px; padding-left:0; color:var(--muted); font:850 clamp(.58rem,1vw,.78rem)/1 "DM Sans",sans-serif; letter-spacing:.27em; }
 .brand-line {
@@ -714,7 +715,6 @@ body.tv::after { display:none; }
 .family-next-session h2 { margin:4px 0; font-size:clamp(1.2rem,3vw,1.8rem); }
 .family-next-session p { margin:3px 0; }
 .family-about-link { display:inline-block; margin:20px 0; color:#ffd0b5; font-weight:750; }
-.athlete-home-hero::after { content:'GRIT'; position:absolute; right:-.02em; bottom:-.35em; color:#fff; opacity:.035; font:900 clamp(8rem,25vw,20rem)/.8 var(--athletic); pointer-events:none; }
 .athlete-home-hero .athlete-brand-lockup { margin:8px 0 20px; }
 .athlete-home-hero .athlete-brand-lockup .grit-wordmark { font-size:clamp(5rem,13vw,9rem); }
 .athlete-home-name { margin:12px 0 5px; font:800 clamp(2.7rem,7vw,5.9rem)/.88 var(--athletic); letter-spacing:.015em; text-transform:uppercase; }
@@ -1103,8 +1103,8 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
     /* Show one complete copy of the supplied artwork without a second logo
        appearing as a cropped backdrop behind it. */
     --phone-art-background:linear-gradient(180deg,#05080d30 0%,#05080d0a 42%,#05080d64 100%),var(--stadium-art-mobile);
-    --phone-art-sizing:100% 100%,cover;
-    --phone-art-position:center,center;
+    --phone-art-sizing:100% 100%,100% auto;
+    --phone-art-position:center,top;
   }
   body { background-image: none; }
   body::before { position:fixed; background-color:#05080d; background-image:var(--phone-art-background); background-size:var(--phone-art-sizing); background-position:var(--phone-art-position); background-repeat:no-repeat; }
@@ -1162,7 +1162,7 @@ body.athlete-login-backdrop::before {
     background-position:center top,center center;
     background-repeat:no-repeat;
   }
-  /* The supplied square artwork carries the GRIT lockup; avoid a duplicate
+  /* The supplied background artwork carries the GRIT lockup; avoid a duplicate
      hero mark while it is visible behind the page. */
   .masthead { background:linear-gradient(180deg,#080c13d9,#080c13b8); }
   .masthead .brand { display:none; }
@@ -1979,7 +1979,7 @@ dialog .coach-password-form button { min-height:48px; }
 @media(max-width:700px) {
   .layout { padding-top:calc(54px + env(safe-area-inset-top)); }
   .masthead { position:fixed; inset:0 0 auto; z-index:40; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:calc(54px + env(safe-area-inset-top)); padding:calc(6px + env(safe-area-inset-top)) 12px 6px; background:#101319f7; border-bottom:1px solid #ffffff20; backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); }
-  .masthead .brand { display:flex; min-width:0; }
+  .masthead .brand { display:none; }
   .brand strong { font-size:1.28rem; }
   .brand .brand-article,.brand .brand-parent { font-size:.43rem; }
   .masthead nav { flex:0 0 auto; width:auto; min-width:0; padding:0; overflow:visible; }
