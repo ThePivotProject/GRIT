@@ -343,7 +343,7 @@ function potentialView(previewMode=false) {
     <section class="potential-coach-callout"><div class="eyebrow">MAKE IT YOUR PLAN</div><h2>Two focused weeks can build momentum.</h2>
       <p>Consistent, intentional practice can help you find a rhythm and notice early progress. Every athlete develops at a different pace, so choose the right starting point and progression with your coach.</p>
       <p class="potential-framework">GRIT gives you a framework. Your choices and consistent effort carry that work into the rest of your week.</p>
-      <div class="actions"><a class="button" href="${previewMode?'#athlete-preview/training':'#program'}">Request programming with your coach →</a><a class="button secondary" href="${previewMode?'#athlete-preview/library':'#library'}">Explore the exercise vault</a></div>
+      <div class="actions"><a class="button" href="${previewMode?'#athlete-preview/training':'#program'}">GRIT Training with your coach →</a><a class="button secondary" href="${previewMode?'#athlete-preview/library':'#library'}">Explore the exercise vault</a></div>
     </section>
     <p class="potential-safety">Use age-appropriate technique and a coach-selected load. Stop if something hurts and tell your coach. Throwing work should follow your team or throwing coach’s workload guidance.</p>
     <details class="potential-sources"><summary>Research and coaching notes</summary><div><p>These are research-informed starting ideas, not individualized prescriptions. Studies report benefits from supervised, developmentally appropriate resistance training and from structured sprint, strength, and plyometric programs for specific athletic qualities. The studies below cover particular populations and do not guarantee an individual result.</p>
@@ -422,7 +422,7 @@ function home() {
       <figcaption>Steve Prefontaine</figcaption>
     </figure>
     <div class="actions">${isCoach() ? '<a class="button" href="#session">Open session floor</a><a class="button secondary" href="#program">Coach workout studio →</a>' :
-      user ? '<a class="button" href="#portal">Request programming →</a>' : '<button id="home-login">Sign in to GRIT</button>'}</div>
+      user ? '<a class="button" href="#portal">GRIT Training →</a>' : '<button id="home-login">Sign in to GRIT</button>'}</div>
   </section>
   ${familyHomeScreenPrompt()}
   ${isCoach() ? `<details class="coach-home-disclosure coach-today-disclosure"><summary><span><span class="eyebrow">COACH OVERVIEW</span><strong>Today’s GRIT sessions</strong></span><span id="today-session-count" class="disclosure-hint">Loading today’s schedule…</span></summary>
@@ -1022,12 +1022,12 @@ function trainingRequestPanel(readOnlyPreview=false) {
       ${athleteField}
       <label>What kind of program would you like?<select name="request_type" required>${Object.entries(programRequestTypes).map(([key,label])=>`<option value="${key}">${escape(label)}</option>`).join('')}</select></label>
       <label>What should your coach know?<textarea name="request_notes" maxlength="1000" placeholder="Share your goal, sport or timing. Avoid detailed medical information; tell your coach directly about pain or an injury."></textarea></label>
-      <button type="submit">Request programming</button><p id="training-request-status" class="field-help" role="status">Your coach will review this request.</p>
+      <button type="submit">Send GRIT Training Request</button><p id="training-request-status" class="field-help" role="status">Your coach will review this request.</p>
     </form></details><details class="training-request-history-disclosure"><summary>Previous requests</summary><div id="training-request-history" class="training-request-history" aria-live="polite"></div></details>`
     : readOnlyPreview ? `<details class="training-request-compose"><summary>Send a new request</summary><div class="program-fields preview-disabled-fields" aria-label="Training request form preview">
       <label>What kind of program would you like?<select disabled>${Object.entries(programRequestTypes).map(([key,label],index)=>`<option value="${key}" ${index===0?'selected':''}>${escape(label)}</option>`).join('')}</select></label>
       <label>What should your coach know?<textarea disabled placeholder="Share your goal, sport or timing."></textarea></label>
-      <button type="button" disabled>Request programming</button><p class="field-help">Athletes and families can submit this request after they sign in.</p></div></details>`
+      <button type="button" disabled>GRIT Training Request</button><p class="field-help">Athletes and families can submit this request after they sign in.</p></div></details>`
     : `<div class="request-signin-note">${user?'Your athlete profile is not linked yet. Ask your coach to set up access.':'Sign in with your athlete or family link to send a request.'}</div>`}
     </div></details>`;
 }
@@ -1196,7 +1196,7 @@ function bindTrainingRequests() {
   if(!user||isCoach()||!profiles.length)return;
   void loadOwnTrainingRequests();
   formAction('training-request-form',async(data,form)=>{
-    if(!user||isCoach())throw new Error('Sign in with your athlete or family link to request programming.');
+    if(!user||isCoach())throw new Error('Sign in with your athlete or family link to request GRIT Training.');
     const athleteId=String(data.athlete_id||profiles[0]?.id||'');
     if(!profiles.some(profile=>profile.id===athleteId))throw new Error('Choose an athlete linked to your account.');
     if(!Object.hasOwn(programRequestTypes,data.request_type))throw new Error('Choose a request type.');
@@ -1518,7 +1518,7 @@ function anatomyView(readOnlyPreview=false) {
     <div class="eyebrow">GRIT PERFORMANCE</div>
     <h1 class="page-title">Performance <em>anatomy</em></h1>
     <p class="anatomy-intro">Explore the muscle groups that support each movement. Learn what each muscle does, how to engage and strengthen it, what weakness may change in the body or in play, and ways to reduce injury risk. This is a learning guide, not a diagnosis.</p>
-    <a href="${readOnlyPreview?'#athlete-preview/training':'#program'}">${isCoach()?(readOnlyPreview?'View athlete training →':'Open coach workout studio →'):'Request programming →'}</a>
+    <a href="${readOnlyPreview?'#athlete-preview/training':'#program'}">${isCoach()?(readOnlyPreview?'View athlete training →':'Open coach workout studio →'):'GRIT Training →'}</a>
   </section>
   <section class="panel movement-panel" aria-label="Sport anatomy">
     <div class="movement-panel-heading"><div><div class="eyebrow">EXPLORE BY SPORT</div><h2>Choose a sport and focus</h2></div></div>
@@ -3825,9 +3825,9 @@ function render() {
   const linkRows=isCoach()&&!athleteFacing
     ? [['Home','#home'],['Athlete roster','#roster'],['Athlete view','#athlete-preview/home'],['Coach workout studio','#program'],['Open session floor','#session'],['Challenges & Leaders','#challenges'],['Exercise library','#library'],['Anatomy','#anatomy'],['Pathways','#potential'],['Performance Metrics · Coming Soon','#lab'],['Family portal','#portal'],['About GRIT','#about']]
       : page==='athlete-preview'
-      ? [['Home','#athlete-preview/home'],['Profile','#athlete-preview/profile'],['Training','#athlete-preview/training'],['Challenges & Leaders','#athlete-preview/challenges'],['Anatomy','#athlete-preview/anatomy'],['Pathways','#athlete-preview/potential'],['Exercise vault','#athlete-preview/library'],['About GRIT','#about']]
+      ? [['Home','#athlete-preview/home'],['Profile','#athlete-preview/profile'],['GRIT Training','#athlete-preview/training'],['Challenges & Leaders','#athlete-preview/challenges'],['Anatomy','#athlete-preview/anatomy'],['Pathways','#athlete-preview/potential'],['Exercise vault','#athlete-preview/library'],['About GRIT','#about']]
     : isAthlete()
-      ? [['Home','#home'],['Athlete home','#dashboard'],['My profile','#profile'],['Request programming','#program'],['Challenges & Leaders','#challenges'],['Exercise library','#library'],['Anatomy','#anatomy'],['Pathways','#potential'],['About GRIT','#about']]
+      ? [['Home','#home'],['Athlete home','#dashboard'],['My profile','#profile'],['GRIT Training','#program'],['Challenges & Leaders','#challenges'],['Exercise library','#library'],['Anatomy','#anatomy'],['Pathways','#potential'],['About GRIT','#about']]
       : user ? [['Home','#home'],['Family home','#dashboard'],['Family portal','#portal'],['Athlete profile','#profile'],['Challenges & Leaders','#challenges'],['Pathways','#potential'],['About GRIT','#about']]
         : [['Home','#home'],['About GRIT','#about'],['Pathways','#potential']];
   navLinks.innerHTML=linkRows.map(([label,href])=>`<a href="${href}">${label}</a>`).join('');
@@ -4225,7 +4225,7 @@ function openVoiceAthlete(destination) {
 }
 function routeVoiceWorkout(transcript) {
   if (!isCoach()) {
-    announce('Workout creation is coach-led. Open Request programming to request a multi-week program.');
+    announce('Workout creation is coach-led. Open GRIT Training to request a multi-week program.');
     if (route() !== 'program') location.hash = '#program';
     return;
   }
@@ -4348,7 +4348,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=80').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=81').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
