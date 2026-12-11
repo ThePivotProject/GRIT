@@ -3545,7 +3545,9 @@ function bindAnatomy(readOnlyPreview=false) {
     const pose = Boolean(getStance());
     const map = $('athlete-map');
     map.classList.toggle('stance-map',pose);
-    map.classList.toggle('landscape-map',Boolean(pose && getStance()?.aspectRatio));
+    const landscapeAction=Boolean(pose && getStance()?.aspectRatio);
+    map.classList.toggle('landscape-map',landscapeAction);
+    map.parentElement?.classList.toggle('landscape-action',landscapeAction);
     const sport = $('anatomy-sport').value;
     const movementTitle=list()[movement.value].title;
     const art = './images/' + (getStance()?.image || (sport==='softball'?'anatomy-softball-pitching.jpg':'anatomy-baseball-pitching.webp'));

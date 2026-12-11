@@ -667,6 +667,7 @@ body.tv::after { display:none; }
 .athlete-map { position: relative; width: min(100%,680px); margin: 12px auto 0; border: 1px solid #ffffff26; background:linear-gradient(145deg,#111820d9,#1d1716d9); box-shadow:0 16px 42px #0005; }
 .athlete-map img { width: 100%; height: auto; display: block; }
 .anatomy-visuals { display:grid; grid-template-columns:minmax(0,1fr) minmax(148px,.27fr); align-items:start; gap:12px; }
+.anatomy-visuals.landscape-action { grid-template-columns:minmax(0,1fr) minmax(112px,.16fr); }
 .anatomy-visuals .athlete-map { width:100%; margin:12px 0 0; }
 .anatomical-schematic { display:grid; justify-items:center; gap:7px; margin-top:12px; padding:10px 8px; border:1px solid #ffffff24; border-radius:12px; background:linear-gradient(145deg,#10151edb,#15181ed1); }
 .anatomical-schematic>.eyebrow { justify-self:start; font-size:.58rem; letter-spacing:.09em; }
@@ -698,6 +699,7 @@ body.tv::after { display:none; }
 @media(max-width:700px) {
   .anatomy-layout { grid-template-columns: minmax(0,1fr); }
   .anatomy-visuals { grid-template-columns:minmax(0,1fr) minmax(106px,.34fr); gap:8px; }
+  .anatomy-visuals.landscape-action { grid-template-columns:minmax(0,1fr) minmax(84px,.18fr); }
   .anatomical-schematic { padding:8px 5px; }
   .schematic-figure { width:min(100%,122px); }
   .schematic-point { width:20px; height:20px; }
