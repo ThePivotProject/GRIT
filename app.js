@@ -475,6 +475,7 @@ function athleteProfile(readOnlyPreview=false) {
   const profile=profiles.find(item=>item.id===selected);
   if (!profile) return heading('Athlete profile','No linked athlete profile is available for this account.') + '<section class="panel">Return to the Family Portal to check linked profiles.</section>';
   const editable=!readOnlyPreview&&(isCoach()||isAthlete());
+  const coachOnlySections=isCoach()&&!readOnlyPreview;
   const profilePicker=isFamily()&&profiles.length>1?`<label class="profile-athlete-picker">Athlete<select id="profile-athlete-select">${profiles.map(item=>`<option value="${escape(item.id)}" ${item.id===profile.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>`:'';
   const trainingHref=readOnlyPreview?'#athlete-preview/training':isCoach()?'#program':isFamily()?'#portal':'#program';
   const homeworkHref=readOnlyPreview||isCoach()?'#athlete-preview/training/homework':isFamily()?'#portal/homework':'#program/homework';
@@ -519,7 +520,7 @@ function athleteProfile(readOnlyPreview=false) {
     ${!readOnlyPreview ? `<section id="athlete-profile-updates" class="panel athlete-update-card"><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></section>` : ''}
     <section class="panel profile-training-shortcut"><div><div class="eyebrow">MY WEEK IN GRIT</div><strong>Pick up where you left off.</strong></div>
       <div class="profile-training-actions"><a class="button secondary" href="${homeworkHref}">Homework <span aria-hidden="true">→</span></a><a class="button" href="${trainingHref}">Training <span aria-hidden="true">→</span></a></div></section>
-    <details class="panel athlete-grit-focus profile-grit-focus-lower"><summary><span class="eyebrow">YOUR GRIT FOCUS</span><strong>Your next step, built through consistent effort.</strong></summary>
+    ${coachOnlySections?`<details class="panel athlete-grit-focus profile-grit-focus-lower"><summary><span class="eyebrow">YOUR GRIT FOCUS</span><strong>Your next step, built through consistent effort.</strong></summary>
       <p class="athlete-grit-focus-intro">${gritFocus?`<strong>Developing:</strong> ${escape(gritFocus)}.`:'Your coach will add the focus you are building next.'} ${gritStrength?`<strong>Strength to build on:</strong> ${escape(gritStrength)}.`:''}</p>
       <p>Practice this focus in session and carry your assigned work into the week. <a href="${trainingHref}">Open my training →</a></p>
       ${isCoach()&&!readOnlyPreview?'<a class="button secondary" href="#roster">Update strengths and development focus</a>':''}
@@ -527,7 +528,7 @@ function athleteProfile(readOnlyPreview=false) {
     <section class="panel athlete-profile-section future-plans-section"><div class="eyebrow">LOOKING AHEAD</div><h2>Future plans</h2><p>What are you working toward? Add a school, team, or other goal you want to keep in view.</p>
       <form id="athlete-future-plans-form" data-athlete="${escape(profile.id)}"><label class="future-plans-field">My future plans<textarea name="future_plans" maxlength="1000" placeholder="I want to play college at…" ${editable?'':'disabled'}></textarea></label>
       ${editable?'<button type="submit">Save future plans</button><p class="field-help" id="athlete-future-plans-status" role="status"></p>':''}</form>
-    </section>
+    </section>`:''}
     <a class="button secondary" href="${readOnlyPreview?'#athlete-preview/home':isCoach()?'#roster':isAthlete()?'#home':'#portal'}">${readOnlyPreview?'Back to athlete home':isCoach()?'Back to athlete roster':isAthlete()?'Back to athlete home':'Back to Family Portal'}</a>
   </section>`;
 }
@@ -581,12 +582,14 @@ async function bindAthleteProfile(readOnlyPreview=false) {
     },message=>{if($('athlete-personal-bests-status'))$('athlete-personal-bests-status').textContent=message;});
   }
   const futureForm=$('athlete-future-plans-form');
+  try{
+    const details=await get(db.from('grit_athlete_profile_details').select('future_plans,grit_motto,walk_up_song,favorite_movie,favorite_artist,funniest_recent_moment,funniest_grit_athlete,grit_instructor_to_watch').eq('athlete_id',profile.id).maybeSingle());
+    if(futureForm?.isConnected)futureForm.elements.future_plans.value=details?.future_plans||'';
+    const motto=$('athlete-profile-motto');if(motto)motto.textContent=details?.grit_motto||profile.grit_motto||'A personal reminder for the work ahead.';
+    const funForm=$('athlete-profile-fun-form');if(funForm?.isConnected)for(const field of profileDetailsQuestionsForBinding){if(funForm.elements[field])funForm.elements[field].value=details?.[field]||'';}
+  }
+  catch(error){const status=$('athlete-future-plans-status')||$('athlete-profile-fun-status');if(status)status.textContent=`Could not load profile details: ${explain(error)}`;}
   if(futureForm){
-    try{const details=await get(db.from('grit_athlete_profile_details').select('future_plans,grit_motto,walk_up_song,favorite_movie,favorite_artist,funniest_recent_moment,funniest_grit_athlete,grit_instructor_to_watch').eq('athlete_id',profile.id).maybeSingle());if(futureForm.isConnected)futureForm.elements.future_plans.value=details?.future_plans||'';
-      const motto=$('athlete-profile-motto');if(motto)motto.textContent=details?.grit_motto||profile.grit_motto||'A personal reminder for the work ahead.';
-      const funForm=$('athlete-profile-fun-form');if(funForm?.isConnected)for(const field of profileDetailsQuestionsForBinding){if(funForm.elements[field])funForm.elements[field].value=details?.[field]||'';}
-    }
-    catch(error){const status=$('athlete-future-plans-status');if(status)status.textContent=`Could not load future plans: ${explain(error)}`;}
     if(!readOnlyPreview&&(isCoach()||isAthlete()))formAction('athlete-future-plans-form',async(data,form)=>{
       await get(db.from('grit_athlete_profile_details').upsert({athlete_id:profile.id,future_plans:String(data.future_plans||'').trim(),updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'athlete_id'}));
       if(form.isConnected)$('athlete-future-plans-status').textContent='Future plans saved.';
@@ -595,7 +598,8 @@ async function bindAthleteProfile(readOnlyPreview=false) {
   const funForm=$('athlete-profile-fun-form');
   if(funForm&&!readOnlyPreview&&(isCoach()||isAthlete()))formAction('athlete-profile-fun-form',async(data,form)=>{
     const values=Object.fromEntries(profileDetailsQuestionsForBinding.map(key=>[key,String(data[key]||'').trim()]));
-    values.future_plans=String($('athlete-future-plans-form')?.elements.future_plans.value||'').trim();
+    const futurePlans=$('athlete-future-plans-form')?.elements.future_plans.value;
+    if(futurePlans!==undefined)values.future_plans=String(futurePlans||'').trim();
     await get(db.from('grit_athlete_profile_details').upsert({athlete_id:profile.id,...values,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'athlete_id'}));
     const motto=$('athlete-profile-motto');if(motto)motto.textContent=values.grit_motto||profile.grit_motto||'A personal reminder for the work ahead.';
     if(form.isConnected)$('athlete-profile-fun-status').textContent='Profile details saved.';
@@ -4342,7 +4346,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=83').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=84').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
