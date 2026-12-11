@@ -6,7 +6,7 @@ import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=23';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
 import { addedCore, categories, exercises, makePlan, workoutBrief, workoutFocus } from './training.js?v=23';
-import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportMovementFigures, muscleLabels } from './anatomy.js?v=23';
+import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportMovementFigures, muscleLabels } from './anatomy.js?v=24';
 import { oneRepBarSpeed } from './hip-thrust-test.js?v=1';
 import { sportAnatomy } from './sports-anatomy.js?v=17';
 import { speedSessions, changeOfDirectionGuide } from './speed-sessions.js?v=1';
@@ -3515,7 +3515,16 @@ function bindAnatomy(readOnlyPreview=false) {
   let selectedMuscle = '';
   const stanceKey = () => $('anatomy-sport').value;
   const getStance = () => sportMovementFigures[stanceKey()]?.[movement.value] || null;
-  const mapPoints = () => Object.fromEntries(list()[movement.value].roles.map(([id]) => [id,getStance()?.regions?.[id]]).filter(([,point]) => point));
+  const mapPoints = () => {
+    const points=Object.fromEntries(list()[movement.value].roles.map(([id]) => [id,getStance()?.regions?.[id]]).filter(([,point]) => point));
+    if(!getStance()?.portraitCrop)return points;
+    const visibleWidth=getStance().aspectRatio/getStance().sourceAspectRatio*100;
+    const cropStart=(100-visibleWidth)/2;
+    return Object.fromEntries(Object.entries(points).map(([id,[x,y]])=>{
+      const croppedX=(x-cropStart)/visibleWidth*100;
+      return [id,[croppedX,y,croppedX<50?14:86,y]];
+    }));
+  };
   const schematicLocations = {
     delts:[34,22], chest:[50,26], arms:[24,32], serratus:[39,34], core:[50,42], forearms:[19,43],
     lats:[64,36], hipflexors:[47,53], adductors:[53,64], quads:[42,70], glutes:[59,60],
@@ -3534,21 +3543,24 @@ function bindAnatomy(readOnlyPreview=false) {
     const pose = Boolean(getStance());
     const map = $('athlete-map');
     map.classList.toggle('stance-map',pose);
-    const landscapeAction=Boolean(pose && getStance()?.aspectRatio);
+    const landscapeAction=Boolean(pose && getStance()?.aspectRatio>1);
+    const portraitAction=Boolean(pose && getStance()?.portraitCrop);
     map.classList.toggle('landscape-map',landscapeAction);
+    map.classList.toggle('portrait-map',portraitAction);
     map.parentElement?.classList.toggle('landscape-action',landscapeAction);
+    map.parentElement?.classList.toggle('portrait-action',portraitAction);
     const sport = $('anatomy-sport').value;
     const movementTitle=list()[movement.value].title;
     const art = './images/' + (getStance()?.image || (sport==='softball'?'anatomy-softball-pitching.jpg':'anatomy-baseball-pitching.webp'));
     const athleteDescription = sport==='baseball' ? 'Youth male baseball athlete' : sport==='softball' ? 'Youth female softball athlete' : 'Athlete';
     const alt = athleteDescription + ' in a ' + movementTitle.toLowerCase() + ' action pose, with approximate muscle learning markers over clothing';
     const src = /\.(?:webp|jpe?g|png)$/i.test(art) ? art : `${art}.webp`;
-    const imageWidth = pose && getStance()?.aspectRatio ? 1280 : 720;
-    const imageHeight = pose && getStance()?.aspectRatio ? 720 : 1080;
+    const imageWidth = pose && getStance()?.portraitCrop ? 720 : pose && getStance()?.aspectRatio ? 1280 : 720;
+    const imageHeight = pose && getStance()?.portraitCrop ? 1080 : pose && getStance()?.aspectRatio ? 720 : 1080;
     const aspect = getStance()?.aspectRatio || 2/3;
     map.innerHTML = `<img src="${src}" width="${imageWidth}" height="${imageHeight}" alt="${alt}">
       ${Object.entries(targets).map(([id,[x,y,lx,ly]]) => {
-        const labels = pose && Number.isFinite(lx);
+        const labels = pose && !portraitAction && Number.isFinite(lx);
         const dx = lx-x, dy = (ly-y)/aspect;
         const lineLength = Math.hypot(dx,dy);
         const angle = Math.atan2(dy,dx)*180/Math.PI;
