@@ -752,10 +752,10 @@ body.tv::after { display:none; }
 .athlete-preview-content > .athlete-home-hero { margin-top:clamp(26px,8vh,82px); }
 .athlete-home-hero cite { display:block; margin-top:7px; color:var(--muted); -webkit-text-fill-color:var(--muted); font:600 .72rem/1.3 "DM Sans",system-ui,sans-serif; letter-spacing:.14em; text-transform:uppercase; }
 .athlete-home-top { display:grid; grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr); gap:16px; margin-top:16px; }
-.athlete-weekly-thought { margin:18px 0 0; padding:12px 0 0; border-top:1px solid #ffffff24; text-align:left; }
-.athlete-weekly-thought .eyebrow { color:#ffb48b; font-size:.68rem; }
-.athlete-weekly-thought blockquote { max-width:34ch; margin:7px 0 5px; color:#fff3e8; font:italic 400 clamp(1.15rem,2.2vw,1.7rem)/1.12 var(--serif); }
-.athlete-weekly-thought figcaption { color:var(--muted); font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; }
+.athlete-home-quote { margin:18px 0 0; padding:12px 0 0; border-top:1px solid #ffffff24; text-align:left; }
+.athlete-home-quote .eyebrow { color:#ffb48b; font-size:.68rem; }
+.athlete-home-quote blockquote { max-width:34ch; margin:7px 0 5px; color:#fff3e8; font:italic 400 clamp(1.15rem,2.2vw,1.7rem)/1.12 var(--serif); }
+.athlete-home-quote figcaption { color:var(--muted); font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; }
 .athlete-curiosity { margin-top:16px; padding:clamp(18px,2.5vw,26px); border:1px solid #ffffff24; border-radius:12px; background:linear-gradient(140deg,#171a20b8,#11151ab0); box-shadow:0 14px 35px #0003; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
 .athlete-curiosity h2 { margin:4px 0 6px; font:750 clamp(1.55rem,3vw,2.2rem)/1 var(--athletic); }
 .athlete-curiosity > p { margin:0 0 12px; color:#d7d2d1; }
@@ -986,7 +986,7 @@ body[data-page="home"] .grit-guest-hero .hero-brand-parent { display:block; grid
 @media(max-width:700px) {
   .athlete-curiosity-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
   .athlete-curiosity-grid a { padding:10px; font-size:.9rem; }
-  .athlete-weekly-thought { margin-top:14px; }
+  .athlete-home-quote { margin-top:14px; }
   .training-goal-quicklinks { grid-template-columns:minmax(0,1fr); gap:13px; margin-bottom:17px; padding:15px; }
   .training-goal-prompts { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
   .training-goal-prompts a { min-height:52px; padding:9px; font-size:.81rem; }

@@ -81,18 +81,7 @@ const athleteGoalPrompts = [
   ['speed','I want to get faster'],['strength','I want to get stronger'],['quickness','I want to be quicker'],
   ['hitting','I want to hit harder'],['throw-speed','I want to throw faster'],['throw-consistency','I want to throw more consistently'],
 ];
-const gritThoughts = [
-  { quote:'“To give anything less than your best is to sacrifice the gift.”', by:'Steve Prefontaine' },
-  { quote:'“Talent is not the point. It is about how hungry you are.”', by:'The GRIT standard' },
-  { quote:'“Be bold. Be you. Be hungry.”', by:'The GRIT standard' },
-  { quote:'“The next step is the same. Keep going.”', by:'The GRIT standard' },
-];
-function thoughtOfTheWeek() {
-  const now=new Date(), mondayEpoch=Date.UTC(1970,0,5);
-  const thisMonday=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()-((now.getUTCDay()+6)%7));
-  const week=Math.floor((thisMonday-mondayEpoch)/604800000);
-  return gritThoughts[((week%gritThoughts.length)+gritThoughts.length)%gritThoughts.length];
-}
+const featuredQuote={quote:'Talent is insignificant. I know a lot of talented ruins. Beyond talent lie all the usual words; discipline, structure, effort. But most of all, endurance.',by:'James Baldwin'};
 function athleteCuriosityMarkup(previewMode=false) {
   const links=athleteGoalPrompts.map(([goal,label])=>{
     const destination=previewMode ? '#athlete-preview/potential/'+goal : '#potential/'+goal;
@@ -278,7 +267,7 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
   return `<section class="athlete-home-hero">
     ${previewMode ? `<div class="eyebrow">${isCoach()?'ATHLETE VIEW PREVIEW · COACH TOOLS HIDDEN':'ATHLETE HOME PREVIEW · SAMPLE VIEW'}</div>` : '<div class="eyebrow">YOUR GRIT HOME</div>'}
     ${selector}<h1 class="hero-brand-lockup athlete-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
-    <figure class="athlete-weekly-thought"><div class="eyebrow">GRIT THOUGHT OF THE WEEK</div><blockquote>${escape(thoughtOfTheWeek().quote)}</blockquote><figcaption>${escape(thoughtOfTheWeek().by)}</figcaption></figure>
+    <figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote><figcaption>— ${escape(featuredQuote.by)}</figcaption></figure>
   </section>
   ${!previewMode?familyHomeScreenPrompt():''}
   <section class="athlete-home-top">
@@ -422,7 +411,7 @@ function familyHome() {
       <h2 class="athlete-home-name">Train to become the person who can achieve your goals.</h2>
       <p>Coach updates, your athlete’s next GRIT session, and training in one place.</p>
       <div class="actions"><a class="button" href="#portal">Open family portal</a><a class="button secondary" href="#about">Explore GRIT</a></div>
-      <figure class="athlete-weekly-thought"><div class="eyebrow">GRIT THOUGHT OF THE WEEK</div><blockquote>${escape(thoughtOfTheWeek().quote)}</blockquote><figcaption>${escape(thoughtOfTheWeek().by)}</figcaption></figure>
+      <figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote><figcaption>— ${escape(featuredQuote.by)}</figcaption></figure>
     </section>
     ${familyHomeScreenPrompt()}
     ${familyNotificationsMarkup()}
