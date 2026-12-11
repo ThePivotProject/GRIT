@@ -2073,13 +2073,6 @@ dialog .coach-password-form button { min-height:48px; }
 .coach-homework-manager form { display:grid; gap:12px; }
 .coach-homework-manager textarea { min-height:108px; }
 .coach-homework-manager .actions { align-items:center; }
-.grit-daily-standard { margin:0 0 16px; padding:clamp(16px,2.2vw,22px); border:1px solid #ffffff20; border-left:3px solid #ff8b58; border-radius:20px; background:linear-gradient(110deg,#201d1aed,#101722ed); }
-.grit-daily-standard h2 { margin:5px 0 6px; font:800 clamp(1.45rem,3vw,2rem)/1 var(--athletic); }
-.grit-daily-standard > p { color:#e1d7ce; }
-.grit-daily-standard ul { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:12px 0; padding:0; list-style:none; }
-.grit-daily-standard li { padding:10px; border-radius:12px; background:#ffffff08; color:#e9e3dd; font-size:.9rem; }
-.grit-daily-standard li strong { display:block; color:#ffb180; font:800 1.15rem/1.1 var(--athletic); }
-.grit-daily-standard .grit-standard-note { margin:8px 0 0; font-size:.88rem; }
 .training-athlete-focus { display:flex; align-items:center; justify-content:space-between; gap:18px; margin:0 0 14px; padding:clamp(12px,2vw,18px) clamp(14px,2.4vw,22px); border:1px solid #ffffff20; border-left:3px solid var(--orange); border-radius:18px; background:linear-gradient(105deg,#1d2025ed,#111722e8); box-shadow:0 12px 30px #05060a26; }
 .training-athlete-focus-main { min-width:0; }
 .training-athlete-focus-main .eyebrow { margin-bottom:4px; }
@@ -2087,8 +2080,6 @@ dialog .coach-password-form button { min-height:48px; }
 .training-focus-movement strong { color:#fff2e7; font-size:1rem; }
 .training-athlete-focus h2 { margin:0; font:800 clamp(1.2rem,2.4vw,1.8rem)/1.05 var(--athletic); overflow-wrap:anywhere; }
 .training-athlete-focus-links { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:7px; }
-@media(max-width:800px) { .grit-daily-standard ul { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:600px) { .grit-daily-standard ul { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; } .grit-daily-standard li { padding:9px; font-size:.84rem; } }
 .training-athlete-focus-links a,.training-athlete-focus-links>span { display:inline-flex; align-items:center; gap:7px; max-width:100%; padding:7px 10px; border:1px solid #ffffff1d; border-radius:999px; background:#ffffff08; color:#f7e8df; font-size:.78rem; font-weight:700; }
 .training-athlete-focus-links a span { color:var(--orange); }
 @media(max-width:600px) { .training-athlete-focus { align-items:flex-start; flex-direction:column; gap:9px; padding:12px 14px; } .training-athlete-focus-links { justify-content:flex-start; } .training-athlete-focus-links a,.training-athlete-focus-links>span { font-size:.72rem; padding:6px 9px; } }
