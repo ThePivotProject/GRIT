@@ -15,10 +15,10 @@
   --ink: #f8f2e9;
   --muted: #c3c3cc;
   --canvas: #101319;
-  --stadium-art: url("./images/grit-placeholder-square.jpg");
+  --stadium-art: url("./images/grit-background-portrait.jpg");
   --stadium-art-desktop: var(--stadium-art);
   --stadium-art-mobile: var(--stadium-art);
-  --grit-placeholder-art: url("./images/grit-placeholder-square.jpg");
+  --grit-placeholder-art: url("./images/grit-background-portrait.jpg");
   --grit-wide-art: var(--stadium-art);
   --panel: #171a20ed;
   --field: #12151ae8;
@@ -44,8 +44,8 @@ body::before {
   content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
   background-color:#05080d;
   background-image:linear-gradient(180deg,#05080d05 0%,#05080d24 100%),var(--stadium-art);
-  background-size:100% 100%,min(100vw,100vh) min(100vw,100vh);
-  background-position:center top,center top;
+  background-size:100% 100%,cover;
+  background-position:center top,center center;
   background-repeat:no-repeat;
 }
 a { color: inherit; }
@@ -1103,7 +1103,7 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
     /* Show one complete copy of the supplied artwork without a second logo
        appearing as a cropped backdrop behind it. */
     --phone-art-background:linear-gradient(180deg,#05080d30 0%,#05080d0a 42%,#05080d64 100%),var(--stadium-art-mobile);
-    --phone-art-sizing:100% 100%,min(100vw,100svh) min(100vw,100svh);
+    --phone-art-sizing:100% 100%,cover;
     --phone-art-position:center,center;
   }
   body { background-image: none; }
@@ -1119,8 +1119,8 @@ body.athlete-login-backdrop::before {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background-color:#0b1320;
   background-image:linear-gradient(180deg,#05080d05 0%,#05080d24 100%),var(--stadium-art);
-  background-size:100% 100%,min(100vw,100vh) min(100vw,100vh);
-  background-position:center top,center top;
+  background-size:100% 100%,cover;
+  background-position:center top,center center;
   background-repeat: no-repeat;
 }
 .athlete-login-photo-overlay {
@@ -1158,8 +1158,8 @@ body.athlete-login-backdrop::before {
   body::before {
     background-color:#05080d;
     background-image:linear-gradient(180deg,#05080d05 0%,#05080d24 100%),var(--stadium-art-desktop);
-    background-size:100% 100%,min(100vw,100vh) min(100vw,100vh);
-    background-position:center top,center top;
+    background-size:100% 100%,cover;
+    background-position:center top,center center;
     background-repeat:no-repeat;
   }
   /* The supplied square artwork carries the GRIT lockup; avoid a duplicate
@@ -1173,8 +1173,8 @@ body.athlete-login-backdrop::before {
   body.athlete-login-backdrop::before {
     background-color:#05080d;
     background-image:linear-gradient(180deg,#05080d05 0%,#05080d24 100%),var(--stadium-art-desktop);
-    background-size:100% 100%,min(100vw,100vh) min(100vw,100vh);
-    background-position:center top,center top;
+    background-size:100% 100%,cover;
+    background-position:center top,center center;
     background-repeat:no-repeat;
   }
 }

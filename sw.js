@@ -1,7 +1,7 @@
-const cacheName = 'grit-shell-v154';
-const shell = ['./styles.css?v=125', './app.js?v=133','./hip-thrust-test.js?v=1','./exercise-instructions.js?v=1','./speed-sessions.js?v=1','./family-records.js?v=22', './training.js?v=23','./workout-focus.js?v=19','./appointments.js?v=19','./private-dictation.js?v=18','./timed-workout.js?v=23', './coach-exercises.js?v=7', './anatomy.js?v=23','./sports-anatomy.js?v=17',
+const cacheName = 'grit-shell-v155';
+const shell = ['./styles.css?v=126', './app.js?v=133','./hip-thrust-test.js?v=1','./exercise-instructions.js?v=1','./speed-sessions.js?v=1','./family-records.js?v=22', './training.js?v=23','./workout-focus.js?v=19','./appointments.js?v=19','./private-dictation.js?v=18','./timed-workout.js?v=23', './coach-exercises.js?v=7', './anatomy.js?v=23','./sports-anatomy.js?v=17',
   './calendar.js', './config.js', './vendor/supabase.js', './fonts/barlow-condensed.woff2', './fonts/dm-sans.woff2', './fonts/instrument-serif-italic.woff2',
-  './images/grit-placeholder-square.jpg','./images/athlete-front.webp','./images/athlete-back.webp',
+  './images/grit-background-portrait.jpg','./images/athlete-front.webp','./images/athlete-back.webp',
   './images/stances/pitching.webp','./images/stances/softball-pitching-mid.webp','./images/stances/hitting.webp','./images/stances/catching.webp','./images/stances/fielding.webp',
   './images/anatomy-softball-athlete.webp','./images/anatomy-baseball-athlete.webp','./images/anatomy-softball-back.webp','./images/anatomy-baseball-back.webp',
   './images/anatomy-softball-pitching.jpg','./images/anatomy-softball-hitting.webp','./images/anatomy-softball-fielding.webp','./images/anatomy-softball-catching.webp','./images/anatomy-baseball-pitching.webp','./images/anatomy-baseball-hitting.webp','./images/anatomy-baseball-fielding.webp','./images/anatomy-baseball-catching.webp',
