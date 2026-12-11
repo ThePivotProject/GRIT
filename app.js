@@ -1050,10 +1050,6 @@ function gritRunPanel(mode='athlete',readOnlyPreview=false) {
     <p class="field-help">GRIT Run: work through an agility pattern, then sprint the sled out and back through the middle of the new K-Built building. Yell “GRIT RUN!” as you go. Keep the sled controlled on the return. Times rank by drill and duration.</p>
   </section>`;
 }
-function gritGrowthArc() {
-  const steps=[['01','Curiosity','I want to get faster.'],['02','Learn','Find out how.'],['03','Try','Do the work.'],['04','Reset','The next step stays the same.'],['05','Discipline','Show up again.'],['06','Achieve','Notice the gain.'],['07','Grow','Choose what’s next.']];
-  return `<ol class="grit-growth-arc" aria-label="The GRIT growth process">${steps.map(([number,title,copy])=>`<li><span>${number}</span><strong>${title}</strong><small>${copy}</small></li>`).join('')}</ol>`;
-}
 function trainingFrameworkBanner() {
   return `<section class="training-framework-banner" aria-label="The GRIT framework"><span class="eyebrow">THE GRIT FRAMEWORK</span><strong>A framework for reaching your highest potential.</strong><p>GRIT is the discipline to keep moving when motivation fades: stay hungry, curious, and purposeful while respecting the process. What you practice in sport carries into how you show up for life, your family, your community, and yourself.</p></section>`;
 }
@@ -1078,7 +1074,6 @@ function athleteTraining(readOnlyPreview=false) {
       <header class="training-paradox-heading"><h2 id="training-paradox-title">The Paradox of Talent</h2><span>How hungry are you?</span></header>
       <p class="training-paradox-detail">The paradox of talent is understanding that in many larger areas, you don’t find better or more talented athletes; you find ten times as many. They may be a little less polished than you, but they’re ten times as hungry. They see one another and compete every day, and that drives them. Talent isn’t the point. It’s about hunger. GRIT seeks to recreate and instill that hunger in you—not only in sports, but in life, for your family, your community, and yourself, so you can reach your highest potential and then go beyond. <strong>Be bold. Be you. Be hungry.</strong></p>
     </section>
-    ${gritGrowthArc()}
     <section class="training-goal-quicklinks" aria-labelledby="training-goals-heading"><div><div class="eyebrow">CHOOSE A PATHWAY</div><h2 id="training-goals-heading">What do you want to develop?</h2><p>Choose a starting point. Turn the spark into discipline through consistent work.</p></div>
       <div class="training-goal-prompts">${athleteGoalPrompts.map(([goal,label])=>`<a href="${goalHref(goal)}">${label}<span aria-hidden="true">→</span></a>`).join('')}</div>
     </section>
@@ -1283,7 +1278,6 @@ function program() {
   return `${trainingFrameworkBanner()}
   <section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('GRIT Training', 'One athlete. One focus. One clear session plan.')}</section>
-  ${gritGrowthArc()}
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
   <section class="training-studio-hero"><div><div class="eyebrow">COACH WORKOUT STUDIO</div><h2>Build a session for this athlete, today.</h2><p>Start with the athlete, sport and movement goal. GRIT shapes a warm-up, focused work, athletic movement and a simple finisher. Check the injury and workload notes, then review and assign.</p></div><span class="training-studio-mark">THE<br>GRIT<span>.</span></span></section>
   <details class="training-more-tools"><summary><span><span class="eyebrow">PROGRAM LIBRARY</span><strong>Open saved 4–8 week templates</strong></span><span>Optional</span></summary><div class="training-more-actions">
@@ -4348,7 +4342,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=82').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=83').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
