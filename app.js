@@ -517,13 +517,13 @@ function athleteProfile(readOnlyPreview=false) {
     </header>
     <section class="panel profile-training-shortcut"><div><div class="eyebrow">MY WEEK IN GRIT</div><strong>Pick up where you left off.</strong></div>
       <div class="profile-training-actions"><a class="button secondary" href="${homeworkHref}">Homework <span aria-hidden="true">→</span></a><a class="button" href="${trainingHref}">Training <span aria-hidden="true">→</span></a></div></section>
-    <section class="panel athlete-profile-section personal-best-section"><div class="row"><div><div class="eyebrow">PERSONAL RECORDS</div><h2>${escape(profile.display_name)}’s personal bests</h2></div></div>
-      <form id="athlete-personal-bests-form" data-athlete="${escape(profile.id)}"><div class="athlete-best-grid">${bestCards}</div>
-      ${editable?'<div class="actions profile-save-actions"><button type="submit">Save personal bests</button><p class="field-help" id="athlete-personal-bests-status" role="status">Leave fields blank until you have a result to record.</p></div>':'<p class="field-help">Personal records are shared with your coach and linked family.</p>'}</form>
-    </section>
-    <details class="panel athlete-profile-section profile-fun-section"><summary><span class="eyebrow">A LITTLE MORE ABOUT ME</span> <strong>My details</strong></summary>
+    <details class="panel athlete-profile-section profile-fun-section" open><summary><span class="eyebrow">A LITTLE MORE ABOUT ME</span> <strong>My details</strong></summary>
       <form id="athlete-profile-fun-form" data-athlete="${escape(profile.id)}"><div class="profile-fun-grid">${personalityFields}</div>
       ${editable?'<div class="actions profile-save-actions"><button type="submit">Save my details</button><p class="field-help" id="athlete-profile-fun-status" role="status"></p></div>':'<p class="field-help">Personal profile details are shared with your coach and linked family.</p>'}</form>
+    </details>
+    <details class="panel athlete-profile-section personal-best-section"><summary><span class="eyebrow">PERSONAL RECORDS</span><strong>${escape(profile.display_name)}’s personal bests</strong></summary>
+      <form id="athlete-personal-bests-form" data-athlete="${escape(profile.id)}"><div class="athlete-best-grid">${bestCards}</div>
+      ${editable?'<div class="actions profile-save-actions"><button type="submit">Save personal bests</button><p class="field-help" id="athlete-personal-bests-status" role="status">Leave fields blank until you have a result to record.</p></div>':'<p class="field-help">Personal records are shared with your coach and linked family.</p>'}</form>
     </details>
     <section class="profile-weekly-row">
       <article id="athlete-profile-next" class="panel next-session" aria-live="polite"><div class="eyebrow">NEXT GRIT SESSION</div><p>Loading calendar…</p></article>
@@ -4411,7 +4411,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=88').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=89').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });

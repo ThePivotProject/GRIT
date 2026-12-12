@@ -2219,3 +2219,7 @@ dialog .coach-password-form button { min-height:48px; }
 .athlete-assigned-training h2 { margin:5px 0 12px; font:800 clamp(1.5rem,3vw,2rem)/1 var(--athletic); }
 .athlete-assigned-training .compact-workout { margin-top:8px; }
 @media(max-width:700px) { .schematic-point span { width:11px; height:11px; } .schematic-point[aria-pressed=true] span { width:15px; height:15px; } }
+
+.personal-best-section summary { cursor:pointer; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+.personal-best-section summary strong { font:800 clamp(1.35rem,2.5vw,1.8rem)/1 var(--athletic); }
+.personal-best-section[open] summary { margin-bottom:14px; }
