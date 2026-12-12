@@ -2311,3 +2311,28 @@ body .athlete-training-intro ~ .training-framework-banner,body .athlete-training
   .athlete-explore-image { width:94px; height:auto; min-height:88px; flex:none; }
   .athlete-explore-copy { flex:1; min-width:0; padding:11px 14px; }
 }
+
+/* Coach workout studio: a clear, visual movement-by-movement review. */
+.studio-steps { display:flex; flex-wrap:wrap; gap:8px; margin-top:20px; }
+.studio-steps span { padding:7px 11px; border:1px solid #ffffff20; border-radius:999px; background:#080e18a8; color:#e7eaf0; font-size:.78rem; }
+.studio-steps b { color:#ff8a45; margin-right:5px; }
+.workout-review .exercise-edit { padding:clamp(15px,2.2vw,24px); border:1px solid #ffffff1f; border-radius:18px; background:linear-gradient(135deg,#202b39ed,#101722f5); }
+.exercise-card-top { display:flex; align-items:flex-start; gap:14px; }
+.exercise-card-top > a { margin-left:auto; flex-shrink:0; font-size:.82rem; }
+.exercise-number { display:grid; place-items:center; flex:0 0 44px; height:44px; border-radius:13px; background:#ff793b20; color:#ffa46d; font-weight:800; font-size:.85rem; }
+.exercise-card-heading { min-width:0; flex:1; }
+.exercise-card-heading h3 { margin:3px 0 8px; }
+.exercise-focus-tags { display:flex; flex-wrap:wrap; gap:6px; }
+.exercise-focus-tags span { padding:4px 9px; border-radius:999px; background:#ffffff10; color:#d9e4ed; font-size:.72rem; }
+.workout-review .movement-why { margin:14px 0; color:#ccd6df; }
+.movement-context { margin:8px 0; }
+.movement-context summary { color:#ffb38a; cursor:pointer; font-size:.87rem; font-weight:700; }
+.movement-context p { margin:6px 0; font-size:.87rem; color:#d4dde6; }
+.movement-context a { font-size:.85rem; }
+@media(max-width:600px) {
+  body[data-page="program"] .workout-review .exercise-edit { padding:15px; border:1px solid #ffffff1f; border-radius:16px; background:linear-gradient(135deg,#202b39ed,#101722f5); }
+  .exercise-card-top { gap:10px; flex-wrap:wrap; }
+  .exercise-card-heading { flex:1 1 calc(100% - 55px); }
+  .exercise-card-top > a { margin-left:54px; }
+  .studio-steps { gap:6px; }
+}

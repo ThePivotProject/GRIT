@@ -960,7 +960,7 @@ const exerciseRows = (items, editableTrainingId = '') => `<ul class="list exerci
   (item.section && item.section !== items[index-1]?.section ? `<li class="timed-section"><strong>${escape(item.section)}</strong></li>` : '') +
 
   `<li class="exercise-row"><div><strong>${escape(item.name)}</strong><small>${item.minutes ? escape(item.minutes) + ' min · ' : ''}${escape(item.sets)} sets · ${escape(item.reps)} · ${escape(item.rest)} s rest</small>
-  ${item.cue ? `<small>${escape(item.cue)}</small>` : ''}${item.progressionNote ? `<small>${escape(item.progressionNote)}</small>` : ''}${howToMarkup(item)}${editableTrainingId?`<button class="secondary remove-assigned-movement" type="button" data-remove-assigned-movement data-training-id="${escape(editableTrainingId)}" data-step="${index}" ${items.length<=1?'disabled':''}>Remove movement</button>`:''}</div></li>`
+  ${item.cue ? `<small>${escape(item.cue)}</small>` : ''}${item.progressionNote ? `<small>${escape(item.progressionNote)}</small>` : ''}${movementContext(item)}${howToMarkup(item)}${editableTrainingId?`<button class="secondary remove-assigned-movement" type="button" data-remove-assigned-movement data-training-id="${escape(editableTrainingId)}" data-step="${index}" ${items.length<=1?'disabled':''}>Remove movement</button>`:''}</div></li>`
 ).join('')}</ul>`;
 function compactWorkoutMarkup(title, meta, exercises, className='compact-workout', briefText='') {
   const items=Array.isArray(exercises)?exercises:[];
@@ -1345,7 +1345,7 @@ function program() {
   <section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('GRIT Training', 'One athlete. One focus. One clear session plan.')}</section>
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
-  <section class="training-studio-hero"><div><div class="eyebrow">COACH WORKOUT STUDIO</div><h2>Build a session for this athlete, today.</h2><p>Start with the athlete, sport and movement goal. GRIT shapes a warm-up, focused work, athletic movement and a simple finisher. Check the injury and workload notes, then review and assign.</p></div><span class="training-studio-mark">THE<br>GRIT<span>.</span></span></section>
+  <section class="training-studio-hero"><div><div class="eyebrow">COACH WORKOUT STUDIO</div><h2>Build a session for this athlete, today.</h2><p>Choose the athlete and focus, build the flow, then make it yours.</p><div class="studio-steps" aria-label="Workout building steps"><span><b>01</b> Athlete &amp; focus</span><span><b>02</b> Build</span><span><b>03</b> Review &amp; assign</span></div></div><span class="training-studio-mark">THE<br>GRIT<span>.</span></span></section>
   <details class="training-more-tools"><summary><span><span class="eyebrow">PROGRAM LIBRARY</span><strong>Open saved 4–8 week templates</strong></span><span>Optional</span></summary><div class="training-more-actions">
     <button type="button" class="training-path" data-training-path="templates"><strong>Load a saved program</strong><small>Choose an athlete and start date, then review the copied sessions.</small></button>
   </div>
@@ -1472,6 +1472,13 @@ function muscleFocusGraphic(exercises) {
     }).join('')}</div></section>`;
 }
 
+function movementContext(exercise) {
+  const { groups, why } = movementFocus(exercise);
+  const labels = groups.filter(group => Object.hasOwn(muscleLabels, group)).map(group => muscleLabels[group]);
+  if (!labels.length && !why) return '';
+  return `<details class="movement-context"><summary>Muscles &amp; purpose</summary>${labels.length ? `<p><strong>Works:</strong> ${labels.map(escape).join(', ')}</p>` : ''}${why ? `<p>${escape(why)}</p>` : ''}${exercise.anatomy && Object.hasOwn(muscles, exercise.anatomy) ? `<a href="#anatomy/${escape(exercise.anatomy)}">Explore anatomy →</a>` : ''}</details>`;
+}
+
 function movementWhy(exercise) {
   const { why } = movementFocus(exercise);
   return why ? `<p class="movement-why"><strong>Why this movement</strong> ${escape(why)}</p>` : '';
@@ -1490,7 +1497,9 @@ function editablePlan(openIndex = 0) {
       const divider = ex.section && ex.section !== item.exercises[step-1]?.section
         ? `<h3 class="timed-section">${escape(ex.section)}</h3>` : '';
       const attrs = `data-period="${index}" data-step="${step}"`;
-      return `${divider}<div class="exercise-edit ${ex.section==='GRIT GAME · FINISH STRONG'?'grit-game-exercise':''}"><div class="row"><h3>${escape(ex.name)}${ex.minutes ? ' · ' + escape(ex.minutes) + ' min' : ''}</h3>${ex.anatomy && !ex.reviewRequired ? `<a href="#anatomy/${escape(ex.anatomy)}">Anatomy →</a>` : ''}</div>
+      const focus = movementFocus(ex);
+      const focusLabels = focus.groups.filter(group => Object.hasOwn(muscleLabels, group)).map(group => muscleLabels[group]);
+      return `${divider}<div class="exercise-edit ${ex.section==='GRIT GAME · FINISH STRONG'?'grit-game-exercise':''}"><div class="exercise-card-top"><span class="exercise-number" aria-hidden="true">${String(step + 1).padStart(2, '0')}</span><div class="exercise-card-heading"><span class="eyebrow">${escape(ex.section || 'MOVEMENT')}</span><h3>${escape(ex.name)}${ex.minutes ? ' · ' + escape(ex.minutes) + ' min' : ''}</h3>${focusLabels.length ? `<div class="exercise-focus-tags">${focusLabels.map(label => `<span>${escape(label)}</span>`).join('')}</div>` : ''}</div>${ex.anatomy && !ex.reviewRequired ? `<a href="#anatomy/${escape(ex.anatomy)}">Anatomy →</a>` : ''}</div>
       ${movementWhy(ex)}
       <div class="exercise-prescription">
       <label>Sets<input ${attrs} data-exercise="sets" type="number" min="1" max="10" value="${escape(ex.sets)}"></label>
@@ -4536,7 +4545,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=94').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=95').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
