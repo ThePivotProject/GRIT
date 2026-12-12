@@ -918,7 +918,7 @@ function roster() {
       <label>Monthly focus area · muscle group or system<textarea maxlength="1000" name="development_focus">${escape(current?.development_focus||'')}</textarea></label>
       <label>Monthly focus movement or lift<input maxlength="120" name="grit_monthly_focus_movement" value="${escape(current?.grit_monthly_focus_movement||'')}" placeholder="The movement to track month to month"></label></div>
       <div class="actions"><button>Save changes</button><button type="button" class="secondary" id="profile-dictate">Dictate goals</button></div></form></details>
-    <details class="profile-disclosure"><summary>Progress notes and coaching notes</summary>
+    <details class="profile-disclosure"><summary>GRIT progress notes · shared with athlete and family</summary>
       <section class="coach-paste-progress"><h3>Paste notes from Google Docs</h3><p class="field-help">Paste the note text here to keep it inside GRIT. The original text is saved as a dated entry on the athlete’s profile and shared with linked families.</p>
         <form id="coach-google-notes-form" hidden><label>Note date<input type="date" name="note_date" value="${today()}" required></label>
           <label>Heading<input name="title" maxlength="200" value="GRIT Progress Notes" required></label>
@@ -926,9 +926,9 @@ function roster() {
           <button type="submit">Save notes to athlete profile</button><p id="coach-google-notes-status" class="field-help" role="status"></p>
         </form>
       </section>
-      <section id="coach-progress-notes" hidden><h3>Private coach notes</h3><div id="coach-progress-note-list"></div></section>
       <section id="coach-imported-progress-notes" hidden><h3>Notes on athlete profile</h3><div id="coach-imported-progress-list"></div></section></details>
-    <details class="profile-disclosure coach-family-details"><summary>Family access, notes, and invoices</summary><section id="coach-family-records" hidden>
+    <details class="profile-disclosure"><summary>Coach notes · private</summary><section id="coach-progress-notes" hidden><h3>Coach notes</h3><div id="coach-progress-note-list"></div></section></details>
+    <details class="profile-disclosure coach-family-details"><summary>Family access, earlier shared notes, and invoices</summary><section id="coach-family-records" hidden>
       <h3>Family PIN access</h3>
       <p>Create a private link for this athlete. Share it directly so the family can set their four-digit PIN.</p>
       <button type="button" class="secondary" id="issue-family-link">Create or reset family link</button>
@@ -1331,8 +1331,8 @@ function program() {
     <label>Note<textarea name="note" required maxlength="4000"></textarea></label>
     <button type="button" class="secondary" id="dictate-coach-note">Dictate note</button>
     <div class="actions"><button name="visibility" value="private">Save private coach note</button>
-    <button name="visibility" value="athlete_progress" class="secondary">Save to athlete notes</button>
-    <button name="visibility" value="family" class="secondary">Publish family update</button><button class="secondary" id="cancel-voice-note" type="button">Cancel</button></div>
+    <button name="visibility" value="athlete_progress" class="secondary">Save GRIT progress note</button>
+    <button class="secondary" id="cancel-voice-note" type="button">Cancel</button></div>
   </form><form id="voice-invoice-form" class="brief-panel" hidden>
     <h3>Review invoice draft</h3><label>Athlete<select name="athlete" required>${athletes()}</select></label>
     ${invoiceFields()}<button>Save invoice draft</button></form>` : ''}
