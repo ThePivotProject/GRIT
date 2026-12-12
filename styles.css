@@ -1098,7 +1098,7 @@ body[data-page="athlete-preview"] .top a#gym-display-link,body[data-page="athlet
 .athlete-map.stance-map { width: 100%; max-width: 680px; }
 .anatomy-visuals .athlete-map.stance-map { max-width:none; }
 .athlete-map.stance-map.landscape-map { max-width: 900px; }
-.athlete-map.stance-map.portrait-map { width:min(100%,680px); aspect-ratio:2/3; overflow:hidden; }
+.athlete-map.stance-map.portrait-map { width:min(100%,680px); aspect-ratio:3/4; overflow:hidden; }
 .athlete-map.stance-map.portrait-map img { width:100%; height:100%; object-fit:cover; object-position:center; }
 .muscle-label, .muscle-leader {
   position: absolute;

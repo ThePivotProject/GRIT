@@ -147,7 +147,7 @@ export const stanceRegions = {
 // Each action uses a distinct sport pose; overlays mark approximate muscle regions on clothing.
 export const sportMovementFigures = {
   softball: {
-    pitching:{ image:'anatomy-softball-pitching.jpg', aspectRatio:2/3, sourceAspectRatio:1280/720, portraitCrop:true, regions:stanceRegions['softball-pitching'] },
+    pitching:{ image:'anatomy-softball-pitching.jpg', aspectRatio:3/4, sourceAspectRatio:1280/720, portraitCrop:true, regions:stanceRegions['softball-pitching'] },
     hitting:{ image:'anatomy-softball-hitting', regions:stanceRegions.hitting },
     fielding:{ image:'anatomy-softball-fielding', regions:stanceRegions.fielding },
     catching:{ image:'anatomy-softball-catching', regions:stanceRegions.catching },

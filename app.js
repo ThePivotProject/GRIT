@@ -6,7 +6,7 @@ import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=23';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
 import { addedCore, categories, exercises, makePlan, workoutBrief, workoutFocus } from './training.js?v=23';
-import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportMovementFigures, muscleLabels } from './anatomy.js?v=24';
+import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportMovementFigures, muscleLabels } from './anatomy.js?v=25';
 import { oneRepBarSpeed } from './hip-thrust-test.js?v=1';
 import { sportAnatomy } from './sports-anatomy.js?v=17';
 import { speedSessions, changeOfDirectionGuide } from './speed-sessions.js?v=1';
@@ -3555,7 +3555,7 @@ function bindAnatomy(readOnlyPreview=false) {
     const alt = athleteDescription + ' in a ' + movementTitle.toLowerCase() + ' action pose, with approximate muscle learning markers over clothing';
     const src = /\.(?:webp|jpe?g|png)$/i.test(art) ? art : `${art}.webp`;
     const imageWidth = pose && getStance()?.portraitCrop ? 720 : pose && getStance()?.aspectRatio ? 1280 : 720;
-    const imageHeight = pose && getStance()?.portraitCrop ? 1080 : pose && getStance()?.aspectRatio ? 720 : 1080;
+    const imageHeight = pose && getStance()?.portraitCrop ? 960 : pose && getStance()?.aspectRatio ? 720 : 1080;
     const aspect = getStance()?.aspectRatio || 2/3;
     map.innerHTML = `<img src="${src}" width="${imageWidth}" height="${imageHeight}" alt="${alt}">
       ${Object.entries(targets).map(([id,[x,y,lx,ly]]) => {
@@ -4399,7 +4399,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=84').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=85').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
