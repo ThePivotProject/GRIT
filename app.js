@@ -262,41 +262,20 @@ async function cleanProfilePhoto(file) {
 }
 
 function athleteHomeMarkup(profile, previewMode = false, includeSelector = true) {
-  const routeFor = section => previewMode ? `#athlete-preview/${section}` : ({home:'#home',profile:'#profile',training:'#program',progress:'#profile',challenges:'#challenges',anatomy:'#anatomy',potential:'#potential',library:'#library'}[section]||'#home');
-  const selfBuildLink = routeFor('training');
-  const selector = previewMode && isCoach() && includeSelector ? `<label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>
-    `<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>` : '';
-  return `<section class="athlete-home-hero">
-    ${previewMode ? `<div class="eyebrow">${isCoach()?'ATHLETE VIEW PREVIEW · COACH TOOLS HIDDEN':'ATHLETE HOME PREVIEW · SAMPLE VIEW'}</div>` : '<div class="eyebrow">YOUR GRIT HOME</div>'}
-    ${selector}<h1 class="hero-brand-lockup athlete-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
-    <figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote></figure>
-  </section>
+  const routeFor = section => previewMode ? `#athlete-preview/${section}` : ({home:'#home',profile:'#profile',training:'#program',challenges:'#challenges',anatomy:'#anatomy',potential:'#potential',library:'#library'}[section]||'#home');
+  const selector = previewMode && isCoach() && includeSelector ? `<label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>`<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>` : '';
+  return `<section class="athlete-home-hero athlete-simple-hero"><div class="eyebrow">YOUR GRIT HOME</div>${selector}<h1 class="hero-brand-lockup athlete-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1><figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote></figure></section>
   ${!previewMode?familyHomeScreenPrompt():''}
-  <section class="athlete-home-top">
-    ${!previewMode ? `<article class="athlete-home-card athlete-update-card" id="athlete-home-updates"><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></article>` : ''}
-    <article class="athlete-home-card athlete-next" id="athlete-home-next"><div class="eyebrow">NEXT GRIT SESSION</div><p>${previewMode?'Your upcoming session appears here after sign-in.':'Checking your schedule…'}</p></article>
-    <article class="athlete-home-card athlete-profile-card"><div class="athlete-home-profile-photo"><img id="athlete-home-photo" alt="${escape(profile?.display_name||'Athlete')}" hidden><span id="athlete-home-photo-placeholder">GRIT</span></div>
-      <div class="athlete-home-profile-copy"><div class="eyebrow">YOUR ATHLETE PROFILE</div><h2>${escape(profile?.display_name||'Your profile')}</h2>
-      <p>${escape([profile?.sport,profile?.position].filter(Boolean).join(' · ')||'Your sport and position')}</p>
-      ${profile?.grit_motto ? `<blockquote>${escape(profile.grit_motto)}</blockquote>` : ''}<a href="${routeFor('profile')}">View athlete profile →</a></div></article>
-  </section>
-  <nav class="athlete-home-shortcuts" aria-label="Your GRIT shortcuts"><a href="${routeFor('training')}">Homework &amp; training <span>→</span></a><a href="${routeFor('challenges')}">Challenges &amp; leaders <span>→</span></a></nav>
-  <section class="athlete-home-card athlete-training-card"><div class="row"><div><div class="eyebrow">YOUR TRAINING</div><h2>What you’re working on</h2></div><a href="${routeFor('profile')}">Profile →</a></div>
-    <div id="athlete-home-training"><p>${previewMode?'Your coach-assigned workout will appear here.':'Loading assigned training…'}</p></div></section>
-  ${athleteCuriosityMarkup(previewMode)}
-  <section class="athlete-home-card athlete-progress-notes" id="athlete-home-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2>
-    <div id="athlete-home-progress-list">${previewMode?'Your dated coaching notes will appear here.':'Loading your notes…'}</div></section>
-  <section class="athlete-home-card grit-level-card"><div class="eyebrow">GRIT SCORE · LAST 7 DAYS</div><h2>Show up hungry. Build discipline.</h2>
-    <p class="grit-level-principle">Earned through showing up, staying engaged, giving your best and resetting quickly after any outcome. Your score also tracks your own progress on this month’s focus movement.</p>
-    <div id="grit-level-summary">${previewMode?'Your weekly score and team leaderboard will appear here.':'Loading your score and team leaderboard…'}</div></section>
-  <section class="athlete-home-links" aria-label="Athlete resources">
-    <a class="athlete-home-card" href="${selfBuildLink}"><span class="eyebrow">COACH-LED PROGRAMMING</span><strong>Request a 4–12 week program <span>→</span></strong></a>
-    <a class="athlete-home-card" href="${routeFor('challenges')}"><span class="eyebrow">CHALLENGES &amp; LEADERS</span><strong>Set a standard. Chase the next step. <span>→</span></strong></a>
-    <a class="athlete-home-card" href="${routeFor('anatomy')}"><span class="eyebrow">PERFORMANCE ANATOMY</span><strong>Understand how you move <span>→</span></strong></a>
-    <a class="athlete-home-card" href="${routeFor('potential')}"><span class="eyebrow">PATHWAYS · TURN MOTIVATION INTO DISCIPLINE</span><strong>Choose your next direction <span>→</span></strong></a>
-    <a class="athlete-home-card" href="${routeFor('library')}"><span class="eyebrow">EXERCISE VAULT</span><strong>Explore the movements <span>→</span></strong></a>
-  </section>
-  `;
+  ${!previewMode ? `<article class="athlete-home-card athlete-update-card" id="athlete-home-updates" hidden><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></article>` : ''}
+  <section class="athlete-home-top athlete-home-essential"><article class="athlete-home-card athlete-next" id="athlete-home-next"><div class="eyebrow">NEXT GRIT SESSION</div><p>Checking your schedule…</p></article>
+    <nav class="athlete-home-actions" aria-label="Your main pages"><a href="${routeFor('training')}"><span>YOUR WORK</span><strong>My training</strong><small>Homework, focus &amp; workouts →</small></a><a href="${routeFor('profile')}"><span>YOUR STORY</span><strong>My profile</strong><small>Details &amp; personal bests →</small></a></nav></section>
+  <section class="athlete-home-card athlete-training-card"><div class="row"><div><div class="eyebrow">KEEP BUILDING</div><h2>Your assigned training</h2></div><a href="${routeFor('training')}">Open training →</a></div><div id="athlete-home-training"><p>Loading assigned training…</p></div></section>
+  <details class="athlete-home-more"><summary><span>Explore more GRIT</span><small>Notes, score &amp; resources</small></summary>
+    ${athleteCuriosityMarkup(previewMode)}
+    <section class="athlete-home-card athlete-progress-notes" id="athlete-home-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2><div id="athlete-home-progress-list">Loading your notes…</div></section>
+    <section class="athlete-home-card grit-level-card"><div class="eyebrow">GRIT SCORE · LAST 7 DAYS</div><h2>Show up hungry. Build discipline.</h2><div id="grit-level-summary">${previewMode?'Your weekly score and team leaderboard will appear here.':'Loading your score…'}</div></section>
+    <nav class="athlete-resource-links" aria-label="More GRIT resources"><a href="${routeFor('challenges')}">Challenges &amp; leaders →</a><a href="${routeFor('anatomy')}">Performance anatomy →</a><a href="${routeFor('potential')}">Pathways →</a><a href="${routeFor('library')}">Exercise vault →</a></nav>
+  </details>`;
 }
 function potentialView(previewMode=false) {
   const requestedGoal=location.hash.split('/')[previewMode?2:1];
@@ -428,6 +407,7 @@ function familyHome() {
 function aboutPage() { return guestHome(); }
 function home() {
   if (!user) return guestHome();
+  if (isAthlete() && profiles.length) return athleteHomeMarkup(profiles[0]);
   if (!isCoach()) return guestHome();
   return `<section class="performance-hero">
     <h1 class="hero-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
@@ -657,7 +637,7 @@ function bindAthletePreview() {
   if(!profile)return;
   if(section==='home') void bindAthleteHome(profile,true);
   if(section==='profile') void bindAthleteProfile(true);
-  if(section==='training') { void loadAthleteHomework(profile.id); void loadAthleteTrainingWorkouts(profile.id); }
+  if(section==='training') { bindAthleteTrainingNavigation(); void showNextSession(profile.id,$('athlete-training-next')); void loadAthleteHomework(profile.id); void loadAthleteTrainingWorkouts(profile.id); }
   if(section==='challenges') bindChallenges(true);
   if(section==='anatomy') bindAnatomy(true);
   if(section==='library') bindLibrary(true);
@@ -714,6 +694,7 @@ function bindHome() {
   }
   listen('home-login','click',()=>openCoachPin());
   if (isCoach()) { void loadCoachProgramRequests(); bindCoachNotifications(); }
+  if (isAthlete() && profiles.length) { void bindAthleteHome(profiles[0]); return; }
   if (!isCoach()) { bindFamilyHomeScreenPrompt(); return; }
   const handleSessionAction = event => {
     const button=event.target.closest('[data-daily-session],[data-week-workout],[data-week-note]');
@@ -772,8 +753,9 @@ async function loadAthleteUpdates(athleteId, container) {
     const feed=container.querySelector('.athlete-update-feed');
     if(!feed) return;
     const familyAlerts=rows.filter(row=>/^\[(?:URGENT|NEWS)\]\s/i.test(row.title)).slice(0,5);
+    container.hidden=familyAlerts.length===0;
     feed.innerHTML=familyAlerts.length ? `<ul class="athlete-update-list">${familyAlerts.map(row=>`<li><strong>${escape(row.title)}</strong><p>${escape(row.body)}</p><time>${escape(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(row.created_at)))}</time></li>`).join('')}</ul>` : '<p>No urgent updates or news right now.</p>';
-  } catch(error) { const feed=container.querySelector('.athlete-update-feed'); if(feed) feed.innerHTML='<p>Updates will appear here when available.</p>'; }
+  } catch(error) { container.hidden=false; const feed=container.querySelector('.athlete-update-feed'); if(feed) feed.innerHTML='<p>Updates are temporarily unavailable.</p>'; }
 }
 async function refreshFamilyNotificationFeed() {
   const feed=$('family-notification-feed');
@@ -1082,12 +1064,13 @@ function athleteTraining(readOnlyPreview=false) {
   const focusMuscle=Object.entries({hamstrings:/hamstring/i,glutes:/glute/i,quads:/quad/i,calves:/calf|calves|gastroc|soleus/i,lats:/\blats?\b|latissimus/i,core:/core|abdominal|\babs\b/i,hipflexors:/hip flexor/i,lowback:/low back|lumbar/i}).find(([,pattern])=>pattern.test(focus))?.[0]||'';
   const anatomyHref=`${readOnlyPreview?'#athlete-preview/anatomy':'#anatomy'}${sportKey?`/${sportKey}${movementKey?`/${movementKey}`:''}${focusMuscle?`/${focusMuscle}`:''}`:''}`;
   const focusStrip=athlete?`<section class="training-athlete-focus" aria-label="Athlete monthly training focus"><div class="training-athlete-focus-main"><span class="eyebrow">${escape(athlete.display_name)} · MONTHLY GRIT FOCUS</span><h2>${escape(focus||'Your focus area will appear here')}</h2><p class="training-focus-movement"><span>Movement to develop</span><strong>${escape(focusMovement||'Your coach will choose a lift or movement to track.')}</strong></p></div><div class="training-athlete-focus-links">${sportKey?`<a href="${anatomyHref}">${escape(sportAnatomy[sportKey].title)}${position?` · ${escape(position)}`:''}<span aria-hidden="true">↗</span></a>`:`<span>${escape([athlete.sport,position].filter(Boolean).join(' · ')||'Sport and position not set')}</span>`}${focusMuscle?`<a href="${anatomyHref}">${escape(focusMuscle==='lowback'?'Low back':focusMuscle==='hipflexors'?'Hip flexors':focusMuscle[0].toUpperCase()+focusMuscle.slice(1))} <span aria-hidden="true">↗</span></a>`:`<a href="${anatomyHref}">Explore sport anatomy <span aria-hidden="true">↗</span></a>`}</div></section>`:'';
-  return `${trainingFrameworkBanner()}${focusStrip}<section id="homework" class="athlete-homework-panel" aria-labelledby="athlete-homework-title"><div class="eyebrow">YOUR NEXT STEP</div>
+  return `<header class="athlete-training-intro"><div class="eyebrow">YOUR WEEK IN GRIT</div><h1>Keep building between sessions.</h1><p>The work you do outside the gym carries your progress forward.</p><nav aria-label="Training sections"><button type="button" data-training-jump="homework">Homework ↓</button><button type="button" data-training-jump="athlete-training-workouts">My workouts ↓</button><a href="${readOnlyPreview?'#athlete-preview/profile':'#profile'}">My profile →</a></nav></header>${trainingFrameworkBanner()}${focusStrip}<section class="athlete-training-next panel" id="athlete-training-next" aria-live="polite"><div class="eyebrow">NEXT GRIT SESSION</div><p>Checking your schedule…</p></section><section id="homework" class="athlete-homework-panel" aria-labelledby="athlete-homework-title"><div class="eyebrow">YOUR NEXT STEP</div>
       <div class="athlete-homework-heading"><h2 id="athlete-homework-title">Homework</h2><span id="athlete-homework-status" class="homework-status">Loading…</span></div>
       <div id="athlete-homework-content" class="athlete-homework-content"><p>Loading your assigned work…</p></div>
+      <div class="homework-movement-help"><span>Need a refresher?</span><a href="${readOnlyPreview?'#athlete-preview/library':'#library'}">See movement instructions →</a></div>
     </section>
-    <section class="athlete-homework-panel athlete-assigned-training"><div class="eyebrow">YOUR TRAINING</div><h2>Assigned workouts</h2><div id="athlete-training-workouts" aria-live="polite">Loading your workouts…</div></section>
-    ${isAthlete()&&!readOnlyPreview?`<details class="athlete-builder"><summary><span><span class="eyebrow">YOUR WORKOUT</span><strong>Build a personal workout</strong></span><span>Open +</span></summary><form id="athlete-builder-form"><p>Choose home-compatible movements your coach has taught you. Your draft stays separate from assigned training and is shared with your coach when saved.</p><label>What do you want to develop?<select name="focus">${Object.entries(workoutFocus).map(([key,label])=>`<option value="${escape(key)}">${escape(label)}</option>`).join('')}</select></label><label>Where are you training?<select name="place"><option value="home">Home</option><option value="gym">Gym</option></select></label><label>Equipment available<select name="equipment"><option value="bodyweight">Bodyweight</option><option value="portable">Medicine ball / bands</option><option value="gym">Gym equipment</option></select></label><label>How are you feeling?<select name="readiness"><option value="ready">Ready for familiar movement</option><option value="low">Sore, injured or not feeling ready</option></select></label><fieldset><legend>Choose at least four movements your coach has taught you</legend><div class="athlete-builder-choices">${[...new Map(exercises.filter(item=>item.home&&!item.reviewRequired).map(item=>[item.name,item])).values()].map(item=>`<label data-equipment="${escape(item.equipment||'')}"><input type="checkbox" name="cleared" value="${escape(item.name)}"><span>${escape(item.name)}</span></label>`).join('')}</div></fieldset><button type="submit">Create my draft →</button><p class="field-help" id="athlete-builder-status" role="status"></p></form><div id="athlete-builder-result"></div><div id="athlete-saved-drafts" class="athlete-saved-drafts" aria-live="polite">Loading saved drafts…</div></details>`:''}
+    <section class="athlete-homework-panel athlete-assigned-training"><div class="eyebrow">IN SESSION &amp; BEYOND</div><h2>Your workout overview</h2><div id="athlete-training-workouts" aria-live="polite">Loading your workouts…</div></section>
+
     <section id="athlete-session-self-score" class="panel athlete-session-self-score" aria-live="polite">${readOnlyPreview?'After a session, athletes can rate themselves and compare with their coach’s score.':'Loading your latest session score…'}</section>
     <section class="training-paradox" aria-labelledby="training-paradox-title">
       <header class="training-paradox-heading"><h2 id="training-paradox-title">The Paradox of Talent</h2><span>How hungry are you?</span></header>
@@ -1098,6 +1081,9 @@ function athleteTraining(readOnlyPreview=false) {
     </section>
     ${coreGauntletMarkup()}${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
 }
+function bindAthleteTrainingNavigation(){
+  document.querySelectorAll('[data-training-jump]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.trainingJump)?.scrollIntoView({behavior:'smooth',block:'start'})));
+}
 async function loadAthleteTrainingWorkouts(id) {
   const target=$('athlete-training-workouts');
   if (!target || !id) return;
@@ -1105,7 +1091,9 @@ async function loadAthleteTrainingWorkouts(id) {
   try {
     const plans=await readSchedule(id);
     if (!target.isConnected || target.dataset.athlete!==id) return;
-    target.innerHTML=plans.length ? plans.slice().reverse().map(plan=>compactWorkoutMarkup(plan.title,plan.scheduled_on,plan.exercises,'compact-workout',plan.brief_text)).join('') : '<p>No workouts assigned yet. Your coach will add them here.</p>';
+    const next=plans.find(plan=>plan.scheduled_on>=today())||plans[plans.length-1];
+    const others=plans.filter(plan=>plan!==next).slice().reverse();
+    target.innerHTML=next ? `<p class="field-help">Your closest upcoming workout, or your most recent one if none is upcoming. Open it for instructions and coaching cues.</p>${compactWorkoutMarkup(next.title,next.scheduled_on,next.exercises,'compact-workout',next.brief_text)}${others.length?`<details class="training-workout-history"><summary>More assigned workouts · ${others.length}</summary>${others.map(plan=>compactWorkoutMarkup(plan.title,plan.scheduled_on,plan.exercises,'compact-workout',plan.brief_text)).join('')}</details>`:''}` : '<p>No workouts assigned yet. Your coach will add them here.</p>';
   } catch(error) { if(target.isConnected && target.dataset.athlete===id) target.textContent='Your workouts could not be loaded. '+explain(error); }
 }
 function bindAthleteBuilder() {
@@ -1822,7 +1810,7 @@ function refreshVisibleSessions() {
     return;
   }
   if(page==='profile') { void showNextSession(selected,$('athlete-profile-next'),true); void loadAthleteUpdates(selected,$('athlete-profile-updates')); return; }
-  if(page==='program'&&isAthlete()) { void loadAthleteHomework(profiles[0]?.id); void loadAthleteSessionSelfScore(profiles[0]?.id,$('athlete-session-self-score')); return; }
+  if(page==='program'&&isAthlete()) { void showNextSession(profiles[0]?.id,$('athlete-training-next'),true); void loadAthleteHomework(profiles[0]?.id); void loadAthleteTrainingWorkouts(profiles[0]?.id); void loadAthleteSessionSelfScore(profiles[0]?.id,$('athlete-session-self-score')); return; }
   if(page==='portal') {
     void showNextSession($('portal-athlete')?.value||profiles[0]?.id,$('portal-next'),true);
     void loadAthleteHomework($('portal-athlete')?.value||profiles[0]?.id,'portal-homework-content','portal-homework-status');
@@ -1839,7 +1827,7 @@ function refreshVisibleSessions() {
     const target=section==='profile' ? $('athlete-profile-next')
       : section==='home' ? $('athlete-home-next') : null;
     if(target) void showNextSession(selected,target,true);
-    if(section==='training')void loadAthleteHomework(selected);
+    if(section==='training'){void showNextSession(selected,$('athlete-training-next'),true);void loadAthleteHomework(selected);void loadAthleteTrainingWorkouts(selected);}
   }
 }
 async function showRosterPlans(id) {
@@ -2691,7 +2679,7 @@ function validPlan() {
 function bindProgram() {
   if (!isCoach()) {
     bindTrainingRequests();
-    if (isAthlete()) { bindAthleteBuilder(); void loadAthleteHomework(profiles[0]?.id); void loadAthleteTrainingWorkouts(profiles[0]?.id); void loadAthleteSessionSelfScore(profiles[0]?.id,$('athlete-session-self-score')); }
+    if (isAthlete()) { bindAthleteTrainingNavigation(); void showNextSession(profiles[0]?.id,$('athlete-training-next')); void loadAthleteHomework(profiles[0]?.id); void loadAthleteTrainingWorkouts(profiles[0]?.id); void loadAthleteSessionSelfScore(profiles[0]?.id,$('athlete-session-self-score')); }
     return;
   }
   void loadCoachProgramTemplates();
@@ -4542,7 +4530,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=92').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=93').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
