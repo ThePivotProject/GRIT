@@ -2182,3 +2182,24 @@ dialog .coach-password-form button { min-height:48px; }
 .self-score-comparison strong small { color:#cfc8c3; font-weight:700; font-size:.85rem; line-height:1; font-family:inherit; }
 .self-score-divider { color:var(--orange); font-size:1.5rem; text-align:center; }
 @media(max-width:520px) { .self-score-comparison { padding:14px; gap:12px; } }
+
+/* Performance anatomy: choose, explore, then learn. */
+.anatomy-steps { display:flex; gap:8px; margin:14px 0 18px; }
+.anatomy-steps button { flex:1; min-width:0; padding:10px 8px; border-radius:999px; background:#ffffff0b; border:1px solid #ffffff30; color:#eee; font-size:.85rem; }
+.anatomy-steps button[aria-current="step"] { color:#1a0c04; background:#ff995f; border-color:#ff995f; }
+.anatomy-step-action { margin:14px 0; }
+.anatomy-layout { grid-template-columns:minmax(0,1fr); }
+.anatomy-learn { min-width:0; }
+.anatomy-learn .anatomy-detail { border-radius:20px; }
+.athlete-home-top .athlete-next { border-top:2px solid #ff995f; }
+@media (max-width:700px) {
+  .anatomy-steps { gap:5px; }
+  .anatomy-steps button { font-size:.74rem; padding:10px 4px; }
+  .anatomy-step-action button { width:100%; }
+  .athlete-switcher .profile-hero-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+  .athlete-switcher .profile-hero-actions a { text-align:center; font-size:.85rem; }
+}
+.athlete-home-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:14px 0; }
+.athlete-home-shortcuts a { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:14px 16px; border:1px solid #ff995f70; border-radius:16px; background:#171d27e8; color:#fff; font-weight:800; text-decoration:none; }
+.athlete-home-shortcuts a span { color:#ff995f; }
+@media (max-width:400px) { .athlete-home-shortcuts a { font-size:.85rem; padding:12px 10px; } }

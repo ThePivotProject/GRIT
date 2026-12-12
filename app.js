@@ -278,6 +278,7 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
       <p>${escape([profile?.sport,profile?.position].filter(Boolean).join(' · ')||'Your sport and position')}</p>
       ${profile?.grit_motto ? `<blockquote>${escape(profile.grit_motto)}</blockquote>` : ''}<a href="${routeFor('profile')}">View athlete profile →</a></div></article>
   </section>
+  <nav class="athlete-home-shortcuts" aria-label="Your GRIT shortcuts"><a href="${routeFor('training')}">Homework &amp; training <span>→</span></a><a href="${routeFor('challenges')}">Challenges &amp; leaders <span>→</span></a></nav>
   ${athleteCuriosityMarkup(previewMode)}
   <section class="athlete-home-card athlete-progress-notes" id="athlete-home-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2>
     <div id="athlete-home-progress-list">${previewMode?'Your dated coaching notes will appear here.':'Loading your notes…'}</div></section>
@@ -899,14 +900,14 @@ function roster() {
       <blockquote id="profile-motto">${escape(current?.grit_motto||'Add a personal GRIT motto.')}</blockquote></div>
   </div><div id="roster-next" class="next-session" hidden></div>
     <section class="assigned-workouts"><div class="row"><div><div class="eyebrow">ATHLETE TRAINING</div><h3>Assigned workouts and programs</h3></div><button type="button" class="secondary" id="roster-create-athlete-workout" ${current?'':'hidden'}>Create or assign workout</button></div><div id="roster-assigned-plans" role="status">Choose an athlete to load saved workouts.</div></section>
-    <section class="coach-homework-manager" aria-labelledby="coach-homework-title"><div class="eyebrow">ATHLETE HOMEWORK</div><h3 id="coach-homework-title">Assign or update homework</h3><p class="field-help">This is the exact assignment you dictate for the athlete each week. It stays separate from their monthly focus. Changes save quietly without sending a push notification.</p>
+    <details class="profile-disclosure coach-homework-disclosure"><summary>Homework · assign or update</summary><section class="coach-homework-manager" aria-labelledby="coach-homework-title"><div class="eyebrow">ATHLETE HOMEWORK</div><h3 id="coach-homework-title">Assign or update homework</h3><p class="field-help">This is the exact assignment you dictate for the athlete each week. It stays separate from their monthly focus. Changes save quietly without sending a push notification.</p>
       <form id="coach-homework-form" data-athlete="${escape(current?.id||'')}">
         <label>Due date<input type="date" name="due_on" value="${today(7)}" required></label>
         <label>Weekly assignment · movement and instructions<textarea name="assignment" maxlength="2000" rows="4" placeholder="Dictate or type the exact homework, including reps, time, or coaching cues." required></textarea></label>
         <div class="actions"><button type="button" class="secondary" id="dictate-coach-homework">Dictate assignment</button><button type="submit" id="save-coach-homework">Save homework</button><button type="button" class="secondary homework-remove-button" id="remove-coach-homework">Remove homework</button><span id="coach-homework-status" role="status" class="field-help"></span></div>
       </form>
-    </section>
-    <section class="coach-athlete-drafts"><div class="eyebrow">ATHLETE-BUILT DRAFTS · COACH VIEW</div><p class="field-help">Personal drafts stay separate from assigned training. Review them here before choosing whether to use anything.</p><div id="coach-athlete-drafts">Choose an athlete to load personal drafts.</div></section>
+    </section></details>
+    <details class="profile-disclosure"><summary>Athlete-built workout drafts</summary><section class="coach-athlete-drafts"><div class="eyebrow">ATHLETE-BUILT DRAFTS · COACH VIEW</div><p class="field-help">Personal drafts stay separate from assigned training. Review them here before choosing whether to use anything.</p><div id="coach-athlete-drafts">Choose an athlete to load personal drafts.</div></section></details>
     <details class="profile-disclosure"><summary>Edit profile and development focus</summary><form id="profile-form"><input type="hidden" name="id" value="${escape(current?.id||'')}">
       <div class="program-fields"><label>Display name<input maxlength="100" name="name" required value="${escape(current?.display_name||'')}"></label>
       <label>Sport<input maxlength="100" name="sport" value="${escape(current?.sport||'')}"></label>
@@ -1530,13 +1531,15 @@ function anatomyView(readOnlyPreview=false) {
   </section>
   <section class="panel movement-panel" aria-label="Sport anatomy">
     <div class="movement-panel-heading"><div><div class="eyebrow">EXPLORE BY SPORT</div><h2>Choose a sport and focus</h2></div></div>
-    <div class="movement-selectors">
+    <nav class="anatomy-steps" aria-label="Anatomy steps"><button type="button" data-anatomy-step="0">1 · Choose</button><button type="button" data-anatomy-step="1">2 · Explore</button><button type="button" data-anatomy-step="2">3 · Learn</button></nav>
+    <div class="movement-selectors" data-anatomy-pane="0">
       <label>Sport<select id="anatomy-sport">${Object.entries(sportAnatomy).map(([id, sport]) =>
         `<option value="${id}">${escape(sport.title)}</option>`).join('')}</select></label>
       <label>Movement<select id="anatomy-movement"></select></label>
     </div>
+    <div class="anatomy-step-action" data-anatomy-pane="0"><button type="button" data-anatomy-go="1">Explore the movement →</button></div>
     <div class="anatomy-layout">
-      <section class="athlete-explorer" aria-label="Muscle regions">
+      <section class="athlete-explorer" data-anatomy-pane="1" aria-label="Muscle regions">
         <div class="row"><div><h3>Action and muscle map</h3><p class="field-help">Select a marker on either figure to learn about that muscle group.</p></div></div>
         <div class="anatomy-visuals">
           <div id="athlete-map" class="athlete-map" aria-label="Sport-specific action image with selectable muscle markers"></div>
@@ -1559,11 +1562,10 @@ function anatomyView(readOnlyPreview=false) {
           </aside>
         </div>
       </section>
-      <section class="anatomy-detail" id="muscle-info" aria-live="polite"></section>
+      <section class="anatomy-learn" data-anatomy-pane="2" hidden><div class="anatomy-step-action"><button type="button" class="secondary" data-anatomy-go="1">← Back to image</button></div><div class="anatomy-detail" id="muscle-info" aria-live="polite"></div><div id="movement-detail"></div></section>
     </div>
-    <div id="movement-detail"></div>
   </section>
-  <section class="muscle-browser"><div class="row"><h2>Explore by muscle</h2></div>
+  <section class="muscle-browser" data-anatomy-pane="1" hidden><div class="row"><h2>Explore by muscle</h2></div>
     <div id="muscle-buttons" class="muscle-cards" aria-label="Muscle groups">${Object.entries(muscles).map(([id, data]) =>
       `<button class="secondary" type="button" data-muscle="${id}" aria-label="Explore ${escape(data[0])}" aria-pressed="false"><strong>${escape(data[0])}</strong><span aria-hidden="true">↗</span></button>`).join('')}</div>
   </section>`;
@@ -3512,6 +3514,11 @@ function bindAnatomy(readOnlyPreview=false) {
   const movement = $('anatomy-movement');
   const list = () => sportAnatomy[$('anatomy-sport').value].movements;
   let selectedMuscle = '';
+  const showStep = (step, focus = false) => {
+    $('view').querySelectorAll('[data-anatomy-pane]').forEach(el => { el.hidden = Number(el.dataset.anatomyPane) !== step; });
+    $('view').querySelectorAll('[data-anatomy-step]').forEach(el => { if (Number(el.dataset.anatomyStep) === step) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
+    if (focus) $('view').querySelector('.movement-panel')?.scrollIntoView({block:'start',behavior:'smooth'});
+  };
   const stanceKey = () => $('anatomy-sport').value;
   const getStance = () => sportMovementFigures[stanceKey()]?.[movement.value] || null;
   const mapPoints = () => {
@@ -3599,8 +3606,8 @@ function bindAnatomy(readOnlyPreview=false) {
     }[id] || [data[2]];
     const related = recommendations.map(name=>exercises.find(ex=>!ex.reviewRequired && ex.name.toLowerCase()===name.toLowerCase())).filter(Boolean);
     if (example && !related.some(ex=>ex.name===example.name) && related.length<3) related.unshift(example);
-    const [build, compensate] = muscleLoad[id];
-    const [capacity, prevention] = muscleCapacity[id];
+    const [build, compensate] = muscleLoad[id] || ['Build strength gradually with your coach.', 'Movement changes can have several causes.'];
+    const [capacity, prevention] = muscleCapacity[id] || ['This area may fatigue during repeated work.', 'Build workload gradually and allow recovery.'];
     $('muscle-info').innerHTML = `<div class="eyebrow">MUSCLE GROUP</div><h2>${escape(data[0])}</h2>
       <h3>What it does</h3><p>${escape(data[1])}</p>
       <section class="muscle-key muscle-engage"><h3>How to feel and engage it</h3><p>${escape(muscleEngagement[id])}</p></section>
@@ -3613,7 +3620,7 @@ function bindAnatomy(readOnlyPreview=false) {
       ${related.length ? '<ol class="list muscle-drills">' + related.slice(0,3).map(ex =>
         `<li><a href="${readOnlyPreview?'#athlete-preview/library':'#library'}/${encodeURIComponent(ex.name)}">${escape(ex.name)} →</a></li>`).join('') + '</ol>' : `<ol class="list muscle-drills"><li>${escape(data[2])}</li></ol>`}
       <section class="muscle-risk"><h3>Injury prevention</h3><p>${escape(prevention)}</p></section>`;
-    if (moveFocus) requestAnimationFrame(()=> $('muscle-info')?.scrollIntoView({block:'start',behavior:'smooth'}));
+    if (moveFocus) showStep(2, true);
   };
   const showMovement = preferred => {
     const item = list()[movement.value];
@@ -3640,14 +3647,16 @@ function bindAnatomy(readOnlyPreview=false) {
   if(Object.hasOwn(sportAnatomy,first)) {
     $('anatomy-sport').value=first;
     showSport(routeParts[offset+1]||'',routeParts[offset+2]||'');
-    if(routeParts[offset+2]&&Object.hasOwn(muscles,routeParts[offset+2])) requestAnimationFrame(()=> $('muscle-info')?.scrollIntoView({block:'start',behavior:'smooth'}));
+    if(routeParts[offset+2]&&Object.hasOwn(muscles,routeParts[offset+2])) requestAnimationFrame(()=> showStep(2,true));
   } else {
     const legacyMuscle=Object.hasOwn(muscles,first)?first:'';
     const legacyMovement=Object.hasOwn(sportAnatomy[$('anatomy-sport').value].movements,first)?first:'';
     const targetMuscle=legacyMuscle||routeParts[offset+1]||'';
     showSport(legacyMovement,targetMuscle);
-    if(targetMuscle&&Object.hasOwn(muscles,targetMuscle)) requestAnimationFrame(()=> $('muscle-info')?.scrollIntoView({block:'start',behavior:'smooth'}));
+    if(targetMuscle&&Object.hasOwn(muscles,targetMuscle)) requestAnimationFrame(()=> showStep(2,true));
   }
+  showStep(0);
+  $('view').querySelectorAll('[data-anatomy-step],[data-anatomy-go]').forEach(button => button.addEventListener('click', () => showStep(Number(button.dataset.anatomyStep ?? button.dataset.anatomyGo), true)));
   for (const container of ['athlete-map','schematic-points','muscle-buttons','movement-detail']) {
     listen(container,'click', event => {
       const hit = event.target.closest('[data-muscle]');
@@ -4399,7 +4408,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=85').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=86').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
