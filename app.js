@@ -1546,15 +1546,7 @@ function anatomyView(readOnlyPreview=false) {
           <aside class="anatomical-schematic" aria-label="General anatomy map">
             <div class="eyebrow">GENERAL ANATOMY</div>
             <div class="schematic-figure" id="anatomy-schematic">
-              <svg viewBox="0 0 240 500" role="img" aria-label="Generic human muscle map; highlighted points are approximate learning guides">
-                <g class="body-outline" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="120" cy="42" r="24"/><path d="M106 68v22M134 68v22M93 94Q120 82 147 94L158 186Q155 208 145 223L150 255M90 94L82 182Q83 205 95 221L90 255M98 218Q120 229 142 218M90 255L83 345Q81 365 85 382L91 468M150 255L157 345Q159 365 155 382L149 468M94 99L65 113L45 197M146 99L175 113L195 197M45 197L40 238M195 197L200 238"/>
-                  <path d="M92 107Q120 122 148 107M94 145Q120 158 146 145M96 184Q120 194 144 184M96 221Q120 235 144 221" opacity=".65"/>
-                </g>
-                <g class="body-muscle-lines" fill="none" stroke="#ff9b6c" stroke-width="4" stroke-linecap="round" opacity=".55">
-                  <path d="M98 105q22 6 44 0M100 128q20 8 40 0M103 151q17 6 34 0M105 174q15 6 30 0M103 264q15 28 5 64M137 264q-15 28-5 64M95 360q14 15 22 2M145 360q-14 15-22 2"/>
-                </g>
-              </svg>
+              <img src="./images/anatomy-muscle-rear-side.png" width="395" height="546" alt="Muscle anatomy illustration showing rear and side views">
               <div class="schematic-points" id="schematic-points"></div>
             </div>
             <strong class="schematic-selected" id="schematic-selected" aria-live="polite">Choose a muscle</strong>
@@ -3532,10 +3524,10 @@ function bindAnatomy(readOnlyPreview=false) {
     }));
   };
   const schematicLocations = {
-    delts:[34,22], chest:[50,26], arms:[24,32], serratus:[39,34], core:[50,42], forearms:[19,43],
-    lats:[64,36], hipflexors:[47,53], adductors:[53,64], quads:[42,70], glutes:[59,60],
-    hamstrings:[58,74], gastrocnemius:[62,88], soleus:[54,92], cuff:[68,23], back:[62,29],
-    rearDelts:[72,26], lowback:[60,46], calves:[62,88],
+    delts:[74,27], chest:[85,29], arms:[78,38], core:[85,39], forearms:[79,47],
+    lats:[39,40], quads:[85,58], glutes:[35,50], hamstrings:[34,65],
+    gastrocnemius:[29,78], soleus:[75,83], back:[33,32], rearDelts:[43,29],
+    lowback:[34,44], calves:[38,78],
   };
   const paintSchematic = () => {
     const ids = [...new Set([...list()[movement.value].roles.map(([id])=>id),selectedMuscle])].filter(id=>muscles[id] && schematicLocations[id]);
@@ -4408,7 +4400,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=86').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=87').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
