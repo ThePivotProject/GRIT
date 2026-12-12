@@ -2532,3 +2532,17 @@ body:not(.tv) .phone-screen-menu,body:not(.tv) .phone-screen { border-radius:18p
   body.phone-athlete-home .phone-home-links .athlete-explore-copy small { display:none; }
   body.phone-athlete-home .phone-welcome { display:none; }
 }
+@media (max-width:700px) {
+  body.phone-flow .coach-flow-stage .program-athlete-visual { display:none; }
+  .quick-workout-focus { display:grid; gap:6px; margin:0 0 12px; }
+  .phone-workout-options { margin:10px 0; padding:10px 12px; border:1px solid #ffffff25; border-radius:12px; background:#101923bb; }
+  .phone-workout-options > summary { cursor:pointer; color:#ffbd98; font-weight:700; font-size:.85rem; }
+  .phone-workout-options[open] > summary { margin-bottom:12px; }
+  body.phone-flow .coach-flow-stage .build-submit-actions { margin:10px 0; }
+}
+@media (max-width:700px) {
+  body.phone-flow #generator-disclosure > summary { display:none; }
+}
+@media (max-width:700px) {
+  body.phone-flow .coach-flow-controls { margin:5px 0; }
+}

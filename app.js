@@ -2,10 +2,10 @@ import { invoiceAmount, invoiceCents, invoiceDraft } from './family-records.js?v
 import { movementFocus, sessionFocus } from './workout-focus.js?v=19';
 import { nextSession } from './appointments.js?v=19';
 import { startNativeDictation, startLocalDictation } from './private-dictation.js?v=18';
-import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=24';
+import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=25';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
-import { addedCore, categories, exercises, makePlan, homeWorkout, workoutBrief, workoutFocus } from './training.js?v=24';
+import { addedCore, categories, exercises, makePlan, homeWorkout, workoutBrief, workoutFocus } from './training.js?v=25';
 import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportMovementFigures, muscleLabels } from './anatomy.js?v=25';
 import { oneRepBarSpeed } from './hip-thrust-test.js?v=1';
 import { sportAnatomy } from './sports-anatomy.js?v=17';
@@ -2951,7 +2951,7 @@ function bindProgram() {
       backFriendly:data.backFriendly === 'on' || Boolean(data.injuryArea) || brief.pain || brief.caution || /\b(back|lumbar)\b/i.test(injuryNotes), rotation:brief.rotation || data.focus === 'rotation',
       core:brief.core, drive:brief.drive, reps:+data.reps, speedReps:+data.speedReps,
       development:data.development || goal, groups:[], seed:crypto.getRandomValues(new Uint32Array(1))[0] % 1000000,
-      position:data.position || profile?.position || '', sport:brief.sport || data.sport };
+      position:['speed','quickness','explosive'].includes(data.focus) ? '' : (data.position || profile?.position || ''), sport:brief.sport || data.sport };
     if (brief.pain && !$('injury-notes').value.trim()) $('injury-notes').value='The workout brief mentions pain or injury. Review the athlete’s readiness and adjust the draft.';
     const movementGoal=setup.elements.focus_group.selectedOptions[0]?.textContent||'General athletic development';
     preview = data.mode === 'single' ? [makeTimedWorkout({...settings,development:settings.development||movementGoal},data.start)] : makePlan(settings).map((item,index)=>({
@@ -2967,7 +2967,10 @@ function bindProgram() {
         shoulders:{label:'Shoulders and cuff',exercise:['Prone W raise','Prone Y raise','Band external rotation'],game:'Steady shoulder',reps:'3 rounds · 8 easy reps each side · earn 1 point for each steady round',cue:'Use a light, pain-free range and keep the upper arm close to the body.'},
         full_body:{label:'Full body',exercise:[],game:'GRIT circuit',reps:'3 rounds · 5 clean reps at each station · earn 1 point per clean round',cue:'Keep every rep controlled. The round only counts when the whole sequence stays sharp.'}
       }[data.focus_group]||{label:'Full body',exercise:[],game:'GRIT circuit',reps:'3 rounds · 5 clean reps at each station · earn 1 point per clean round',cue:'Keep every rep controlled and finish the full sequence.'};
-      const workout=preview[0]; workout.title=`${focusMeta.label} · GRIT Session`;
+      const workout=preview[0];
+      const quickTitles={softball:['pitching','Softball pitching'],baseball:['pitching','Baseball pitching'],speed:['speed','Speed'],quickness:['quickness','Quickness'],explosive:['explosive','Explosiveness']};
+      const quickTitle=quickTitles[data.quick_focus];
+      workout.title=`${quickTitle && quickTitle[0]===data.focus ? quickTitle[1] : focusMeta.label} · GRIT Session`;
       workout.exercises=workout.exercises.map(({minutes,...exercise})=>exercise);
       if(focusMeta.exercise.length){
         const picked=focusMeta.exercise.map(name=>workoutPicker.find(item=>item.name.toLowerCase()===name.toLowerCase())).find(Boolean);
@@ -4129,17 +4132,29 @@ function setupPhoneFlows(page) {
     const questions=[...form.querySelectorAll(':scope > .build-questions')];
     const brief=form.querySelector(':scope > .workout-brief-disclosure');
     const assigned=new Set([core,athleteVisual,...headings,...questions,brief]);
+    const focusPick=make('label','quick-workout-focus',`Workout focus<select name="quick_focus" aria-label="Workout focus"><option value="softball">Softball pitching</option><option value="baseball">Baseball pitching</option><option value="speed">Speed / sprinting</option><option value="quickness">Quickness / change of direction</option><option value="explosive">Explosiveness</option><option value="muscle">Muscle group</option></select></label>`);
+    const focusSelect=focusPick.querySelector('select');
+    const focusInputs=questions[0]; const muscleSelect=focusInputs.querySelector('[name="focus_group"]');
+    const muscleLabel=muscleSelect.closest('label'); const oldFocusLabel=focusInputs.querySelector('[name="focus"]').closest('label');
+    const advanced=make('details','phone-workout-options','<summary>Optional: readiness, equipment &amp; notes</summary>');
+    [details,headings[0],oldFocusLabel,headings[1],questions[1],brief,...children.filter(el=>!assigned.has(el)&&!el.matches('.build-submit-actions'))].filter(Boolean).forEach(el=>advanced.append(el));
+    const submit=children.find(el=>el.matches('.build-submit-actions'));
     const stages=[
       [core,identity,athleteVisual],
-      [details,headings[0],questions[0]],
-      [headings[1],questions[1]],
-      [brief,...children.filter(el=>!assigned.has(el))]
-    ].map((nodes,i)=>{const panel=make('section','coach-flow-stage'); nodes.filter(Boolean).forEach(node=>panel.append(node));form.append(panel);panel.hidden=i!==0;return panel;});
+      [focusPick,muscleLabel,submit,advanced]
+    ].map((nodes,i)=>{const panel=make('section','coach-flow-stage');nodes.filter(Boolean).forEach(node=>panel.append(node));form.append(panel);panel.hidden=i!==0;return panel;});
+    function setQuickFocus() {
+      const choice=focusSelect.value, focus=form.elements.focus, sport=form.elements.sport,position=form.elements.position;
+      focus.value=choice==='softball'||choice==='baseball'?'pitching':choice==='muscle'?'strength':choice;
+      if(choice==='softball'||choice==='baseball'){sport.value=choice==='softball'?'Softball':'Baseball';position.value='Pitcher';}
+      muscleLabel.hidden=choice!=='muscle'; if(choice!=='muscle')muscleSelect.value='full_body';
+    }
+    focusSelect.addEventListener('change',setQuickFocus);setQuickFocus();
     const controls=make('div','coach-flow-controls',`<button type="button" class="secondary" data-coach-back>← Back</button><span aria-live="polite"></span><button type="button" data-coach-next>Next →</button>`);form.append(controls);
-    let step=0; const names=['Athlete & date','Sport & focus','Readiness','Build & generate'];
-    const update=()=>{stages.forEach((panel,i)=>panel.hidden=i!==step); controls.querySelector('[data-coach-back]').disabled=step===0; controls.querySelector('[data-coach-next]').hidden=step===stages.length-1; controls.querySelector('span').textContent=`${step+1} / ${stages.length} · ${names[step]}`;};
+    let step=0;const names=['Athlete & date','Choose focus'];
+    const update=()=>{stages.forEach((panel,i)=>panel.hidden=i!==step);controls.querySelector('[data-coach-back]').disabled=step===0;controls.querySelector('[data-coach-next]').hidden=step===stages.length-1;controls.querySelector('span').textContent=`${step+1} / ${stages.length} · ${names[step]}`;};
     controls.querySelector('[data-coach-back]').addEventListener('click',()=>{step=Math.max(0,step-1);update();});
-    controls.querySelector('[data-coach-next]').addEventListener('click',()=>{const invalid=[...stages[step].querySelectorAll('[required]')].find(field=>!field.checkValidity());if(invalid){invalid.reportValidity();return;}step=Math.min(stages.length-1,step+1);update();}); update();
+    controls.querySelector('[data-coach-next]').addEventListener('click',()=>{const invalid=[...stages[step].querySelectorAll('[required]')].find(field=>!field.checkValidity());if(invalid){invalid.reportValidity();return;}if(step===0)setQuickFocus();step=Math.min(stages.length-1,step+1);update();});update();
     const builder=$('generator-disclosure'),review=$('workout-review'),tools=root.querySelector('.training-more-tools');
     root.querySelectorAll(':scope > .training-studio-hero, :scope > .feature-heading').forEach(el=>el.remove());
     const remaining=[...root.children].filter(el=>![builder,review,tools].includes(el));
@@ -4720,7 +4735,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=100').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=101').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });

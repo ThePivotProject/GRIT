@@ -74,7 +74,7 @@ export const exercises = [...stockExercises, ...coachExercises, ...addedCore];
 export const workoutFocus = {
   pitching:'Pitching-specific', hitting:'Hitting-specific', rotation:'Rotational work',
   legdrive:'Leg drive', movement:'Injury resilience & movement quality', upper:'Upper-body strength',
-  strength:'Lower-body strength', speed:'Speed / first step',
+  strength:'Lower-body strength', speed:'Speed / first step', quickness:'Quickness / change of direction', explosive:'Explosive movement',
 };
 
 const accessory = {
