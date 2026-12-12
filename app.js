@@ -1819,7 +1819,7 @@ async function loadCoachHomework(id) {
   if(status)status.textContent=id?'Loading current homework…':'Choose an athlete.';
   if(!id)return;
   try {
-    const rows=await get(db.from('grit_homework_assignments').select('id,due_on,options')
+    const rows=await get(db.from('grit_homework_assignments').select('id,due_on,options,selected_option')
       .eq('athlete_id',id).order('assigned_at',{ascending:false}).limit(1));
     if(!form.isConnected||form.dataset.athlete!==id)return;
     const row=rows[0];
@@ -3300,7 +3300,6 @@ function bindSessionFlow() {
   listen('session-start','click', async () => {
     const athlete=coached().find(item=>item.id===$('score-athlete')?.value);
     if(!athlete)return announce('Choose an athlete before starting the session.');
-    if(!liveSessionPlan?.exercises?.length)return announce('Assign the athlete’s exact workout before starting the session.');
     $('score-form')?.dispatchEvent(new CustomEvent('grit-new-session'));
     if(!sessionStopwatch.startedAt)sessionStopwatch.startedAt=Date.now();
     paintSessionStopwatch();
@@ -4475,7 +4474,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=90').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=91').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
