@@ -4002,6 +4002,117 @@ channel?.addEventListener('message', ({ data }) => {
 const views = { home, about:aboutPage, dashboard, roster, program, session, library, anatomy:anatomyView, potential:potentialView, challenges:challengesView, lab, portal, profile:athleteProfile, display, 'athlete-preview':athletePreview };
 const bindings = { home:bindHome, about:bindAboutPage, dashboard:bindDashboard, roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
   anatomy:bindAnatomy, challenges:bindChallenges, lab:bindLab, portal:bindPortal, profile:bindAthleteProfile, display:bindDisplay, 'athlete-preview':bindAthletePreview };
+// Phone navigation keeps existing forms and data loaders intact while showing one area at a time.
+function setupPhoneFlows(page) {
+  if (!matchMedia('(max-width: 700px)').matches) return;
+  const previewPage = page === 'athlete-preview';
+  const section = previewPage ? (location.hash.split('/')[1] || 'home') : page;
+  const athlete = previewPage || isAthlete();
+  const root = previewPage ? document.querySelector('.athlete-preview-content') : $('view');
+  if (!root) return;
+  const homeRoute = previewPage ? '#athlete-preview/home' : '#home';
+  const routes = previewPage ? ['#athlete-preview/anatomy','#athlete-preview/training','#athlete-preview/profile'] : ['#anatomy','#program','#profile'];
+  const make = (tag, cls, html='') => { const el=document.createElement(tag); el.className=cls; el.innerHTML=html; return el; };
+  function screens(container, title, groups, initial='menu') {
+    const deck=make('section','phone-deck');
+    const menu=make('section','phone-screen-menu',`<div class="eyebrow">THE GRIT</div><h1>${title}</h1>`);
+    const choices=make('div','phone-screen-choices'); menu.append(choices); deck.append(menu);
+    const panels=new Map();
+    for(const group of groups) {
+      const nodes=group.nodes.filter(Boolean); if(!nodes.length) continue;
+      const btn=make('button','phone-choice',`<span><strong>${group.title}</strong><small>${group.description||''}</small></span><b aria-hidden="true">→</b>`);
+      btn.type='button'; choices.append(btn);
+      const panel=make('section','phone-screen'); panel.hidden=true;
+      const bar=make('div','phone-screen-bar',`<button type="button" class="secondary phone-back">← Back</button><strong>${group.title}</strong>`);
+      const content=make('div','phone-screen-content'); nodes.forEach(node=>content.append(node)); panel.append(bar,content); deck.append(panel);
+      panels.set(group.key,panel);
+      btn.addEventListener('click',()=>show(group.key));
+      bar.querySelector('button').addEventListener('click',()=>show('menu'));
+    }
+    function show(key) {
+      menu.hidden=key!=='menu'; panels.forEach((panel,name)=>{ panel.hidden=name!==key; });
+      deck.dataset.screen=key;
+      const active=key==='menu'?menu:panels.get(key);
+      active?.querySelector('.phone-screen-content')?.scrollTo(0,0);
+    }
+    container.append(deck); show(panels.has(initial)?initial:'menu'); return { deck,menu,choices,show };
+  }
+  if (athlete && (section==='home'||section==='dashboard') && root.querySelector('.athlete-simple-hero')) {
+    const children=[...root.children];
+    const session=root.querySelector('.athlete-home-essential');
+    const extras=children.filter(el=>el!==session);
+    const flow=screens(root,'Your GRIT', [{key:'more',title:'More from GRIT',description:'Updates, scores and resources',nodes:extras}]);
+    const greeting=make('p','phone-welcome','Choose where you want to go.'); flow.menu.insertBefore(greeting,flow.choices);
+    if(session) flow.menu.insertBefore(session,flow.choices);
+    const links=make('nav','phone-home-links',`<a href="${routes[0]}"><span>01 · LEARN</span><strong>Anatomy</strong><b>→</b></a><a href="${routes[1]}"><span>02 · TRAIN</span><strong>My training</strong><b>→</b></a><a href="${routes[2]}"><span>03 · DEVELOP</span><strong>My profile</strong><b>→</b></a>`);
+    flow.menu.insertBefore(links,flow.choices);
+    document.body.classList.add('phone-flow');
+  } else if (athlete && (section==='training'||section==='program') && root.querySelector('.athlete-training-intro')) {
+    const children=[...root.children];
+    const focus=root.querySelector('.training-athlete-focus'), next=root.querySelector('#athlete-training-next'), homework=root.querySelector('#homework'), workouts=root.querySelector('.athlete-assigned-training');
+    const chosen=[focus,next,homework,workouts];
+    const flow=screens(root,'My training',[
+      {key:'session',title:'Next session',description:'When we meet again',nodes:[next]},
+      {key:'focus',title:'My focus',description:'What I’m developing',nodes:[focus]},
+      {key:'homework',title:'Homework',description:'What to work on at home',nodes:[homework]},
+      {key:'workouts',title:'My workouts',description:'Movements and coaching cues',nodes:[workouts]},
+      {key:'more',title:'More training',description:'Score, framework and pathways',nodes:children.filter(el=>!chosen.includes(el))}
+    ],location.hash.endsWith('/homework')?'homework':'menu');
+    flow.menu.insertAdjacentHTML('beforeend',`<a class="phone-home-link" href="${homeRoute}">← Athlete home</a>`);
+    document.body.classList.add('phone-flow');
+  } else if (athlete && section==='profile' && root.querySelector('.athlete-profile-page')) {
+    const profile=root.querySelector('.athlete-profile-page'); const children=[...profile.children];
+    const hero=profile.querySelector('.athlete-profile-view-hero'),fun=profile.querySelector('.profile-fun-section'),bests=profile.querySelector('.personal-best-section');
+    const known=[hero,fun,bests];
+    screens(profile,'My profile',[
+      {key:'identity',title:'My profile',description:'Photo, sport and GRIT score',nodes:[hero]},
+      {key:'details',title:'More about me',description:'Motto, favorites and more',nodes:[fun]},
+      {key:'records',title:'Personal records',description:'View and update my bests',nodes:[bests]},
+      {key:'more',title:'My progress',description:'Session, scores and updates',nodes:children.filter(el=>!known.includes(el))}
+    ]);
+    document.body.classList.add('phone-flow');
+  } else if (isCoach() && !previewPage && section==='program' && $('plan-form')) {
+    const form=$('plan-form'); const children=[...form.children];
+    const stage1=[],stage2=[],stage3=[]; let stage=1;
+    for(const child of children) {
+      if(child.matches('.builder-section-heading') && child.textContent.includes('Build around readiness')) stage=2;
+      if(child.matches('.workout-brief-disclosure')) stage=3;
+      (stage===1?stage1:stage===2?stage2:stage3).push(child);
+    }
+    const stages=[stage1,stage2,stage3].map((nodes,i)=>{const panel=make('section','coach-flow-stage');nodes.forEach(node=>panel.append(node));form.append(panel);panel.hidden=i!==0;return panel;});
+    const controls=make('div','coach-flow-controls',`<button type="button" class="secondary" data-coach-back>← Back</button><span aria-live="polite"></span><button type="button" data-coach-next>Next →</button>`);form.append(controls);
+    let step=0;
+    const update=()=>{stages.forEach((panel,i)=>panel.hidden=i!==step); controls.querySelector('[data-coach-back]').disabled=step===0; controls.querySelector('[data-coach-next]').hidden=step===2; controls.querySelector('span').textContent=`${step+1} / 3`;};
+    controls.querySelector('[data-coach-back]').addEventListener('click',()=>{step=Math.max(0,step-1);update();});
+    controls.querySelector('[data-coach-next]').addEventListener('click',()=>{if(step===0){const required=[...stages[0].querySelectorAll('[required]')];const invalid=required.find(field=>!field.checkValidity());if(invalid){invalid.reportValidity();return;}}step=Math.min(2,step+1);update();}); update();
+    const builder=$('generator-disclosure'),review=$('workout-review'),tools=root.querySelector('.training-more-tools');
+    const remaining=[...root.children].filter(el=>![builder,review,tools].includes(el));
+    builder.open=true;
+    const flow=screens(root,'Coach workout studio',[
+      {key:'build',title:'Build a workout',description:'Athlete, focus and session flow',nodes:[builder]},
+      {key:'review',title:'Review workout',description:'Edit, swap and assign movements',nodes:[review]},
+      {key:'programs',title:'Saved programs',description:'Open a reusable 4–8 week plan',nodes:[tools]},
+      {key:'more',title:'More training',description:'Framework and other tools',nodes:remaining}
+    ]);
+    const previewTarget=$('plan-preview');
+    const paginateMovements=()=>{
+      previewTarget?.querySelectorAll('.workout-card').forEach(card=>{
+        const movements=[...card.querySelectorAll(':scope > .exercise-edit')];
+        if(movements.length<2 || card.querySelector(':scope > .phone-movement-pager')) return;
+        const pager=make('div','phone-movement-pager',`<button type="button" class="secondary" data-previous>← Previous</button><span aria-live="polite"></span><button type="button" class="secondary" data-next>Next →</button>`);
+        let current=0;
+        const paint=()=>{movements.forEach((movement,i)=>movement.hidden=i!==current);pager.querySelector('span').textContent=`Movement ${current+1} / ${movements.length}`;pager.querySelector('[data-previous]').disabled=current===0;pager.querySelector('[data-next]').disabled=current===movements.length-1;};
+        pager.querySelector('[data-previous]').onclick=()=>{current=Math.max(0,current-1);paint();};
+        pager.querySelector('[data-next]').onclick=()=>{current=Math.min(movements.length-1,current+1);paint();};
+        movements[0].before(pager);card.querySelectorAll(':scope > .timed-section').forEach(heading=>heading.hidden=true);paint();
+      });
+    };
+    paginateMovements();
+    if(previewTarget) new MutationObserver(()=>{paginateMovements();if(previewTarget.querySelector('.workout-card')&&flow.deck.dataset.screen!=='review')flow.show('review');}).observe(previewTarget,{childList:true});
+    document.body.classList.add('phone-flow');
+  }
+}
+
 function render() {
   if(isAthlete()&&location.hash==='#portal')history.replaceState(null,'','#profile');
   if(location.hash==='#athlete-preview/progress')history.replaceState(null,'','#athlete-preview/profile');
@@ -4048,7 +4159,9 @@ function render() {
     menuLinks.classList.toggle('is-open',open);
   };
   menuLinks.classList.remove('is-open');
+  document.body.classList.remove('phone-flow');
   $('view').innerHTML = views[page]();
+  setupPhoneFlows(page);
   bindings[page]?.();
   const routeAnchor=location.hash.split('/').at(-1);
   if(routeAnchor==='homework') requestAnimationFrame(()=>document.getElementById(routeAnchor)?.scrollIntoView({behavior:'smooth',block:'start'}));
@@ -4545,7 +4658,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=95').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=96').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
