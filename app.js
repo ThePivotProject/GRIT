@@ -3651,6 +3651,7 @@ function bindAnatomy(readOnlyPreview=false) {
   const list = () => sportAnatomy[$('anatomy-sport').value].movements;
   let selectedMuscle = '';
   const showStep = (step, focus = false) => {
+    if (matchMedia('(max-width:700px)').matches) document.body.dataset.anatomyStep=String(step);
     $('view').querySelectorAll('[data-anatomy-pane]').forEach(el => { el.hidden = Number(el.dataset.anatomyPane) !== step; });
     $('view').querySelectorAll('[data-anatomy-step]').forEach(el => { if (Number(el.dataset.anatomyStep) === step) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
     if (focus && !matchMedia('(max-width:700px)').matches) $('view').querySelector('.movement-panel')?.scrollIntoView({block:'start',behavior:'smooth'});
@@ -3756,6 +3757,23 @@ function bindAnatomy(readOnlyPreview=false) {
       ${related.length ? '<ol class="list muscle-drills">' + related.slice(0,3).map(ex =>
         `<li><a href="${readOnlyPreview?'#athlete-preview/library':'#library'}/${encodeURIComponent(ex.name)}">${escape(ex.name)} →</a></li>`).join('') + '</ol>' : `<ol class="list muscle-drills"><li>${escape(data[2])}</li></ol>`}
       <section class="muscle-risk"><h3>Injury prevention</h3><p>${escape(prevention)}</p></section>`;
+    if (matchMedia('(max-width:700px)').matches) {
+      const info=$('muscle-info');
+      const nodes=[...info.children];
+      const groups=[nodes.slice(2,5),nodes.slice(5,6),nodes.slice(6,7),nodes.slice(7,8),nodes.slice(8,9),nodes.slice(9,12),nodes.slice(12)];
+      const pages=groups.map(group=>{const pane=document.createElement('div');pane.className='phone-muscle-page';group.forEach(node=>pane.append(node));info.append(pane);return pane;});
+      const movementDetail=$('movement-detail');
+      if(movementDetail.dataset.originalMarkup) movementDetail.innerHTML=movementDetail.dataset.originalMarkup;
+      const risk=movementDetail.querySelector('.movement-risk'), muscleLinks=movementDetail.querySelector('.movement-muscles');
+      if(risk){const parts=[...risk.children];const movementGroups=[parts.slice(0,3),parts.slice(3,5),parts.slice(5)];movementGroups.forEach(group=>{const pane=document.createElement('section');pane.className='phone-muscle-page movement-risk';group.forEach(node=>pane.append(node));movementDetail.append(pane);pages.push(pane);});risk.remove();}
+      if(muscleLinks){const pane=document.createElement('section');pane.className='phone-muscle-page';muscleLinks.before(pane);pane.append(muscleLinks);pages.push(pane);}
+      const nav=document.createElement('div');nav.className='phone-muscle-navigation';nav.innerHTML='<button type="button" class="secondary" data-muscle-prev>← Back</button><span aria-live="polite"></span><button type="button" data-muscle-next>Next →</button>';info.append(nav);
+      let current=0; const labels=['Feel it','Movement role','Capacity','Compensation','In the movement','Train it','Injury prevention','Movement demands','When fatigued','Safety & sources','Related muscles'];
+      const renderPage=()=>{pages.forEach((page,index)=>page.hidden=index!==current);movementDetail.hidden=current<groups.length;nav.querySelector('span').textContent=(labels[current]||'Learn')+' · '+(current+1)+' / '+pages.length;nav.querySelector('[data-muscle-prev]').disabled=current===0;nav.querySelector('[data-muscle-next]').hidden=current===pages.length-1;};
+      nav.querySelector('[data-muscle-prev]').onclick=()=>{current=Math.max(0,current-1);renderPage();};
+      nav.querySelector('[data-muscle-next]').onclick=()=>{current=Math.min(pages.length-1,current+1);renderPage();};
+      renderPage();
+    } else $('movement-detail').hidden=false;
     if (moveFocus) showStep(2, true);
   };
   const showMovement = preferred => {
@@ -3770,6 +3788,7 @@ function bindAnatomy(readOnlyPreview=false) {
     <div class="movement-muscles" aria-label="Muscles involved in this movement">
       ${item.roles.map(([id]) => `<button class="secondary" type="button" data-muscle="${id}" aria-pressed="false">${escape(muscles[id][0])}</button>`).join('')}
     </div>`;
+    $('movement-detail').dataset.originalMarkup=$('movement-detail').innerHTML;
     pick(Object.hasOwn(muscles,preferred) ? preferred : item.roles[0][0]);
   };
   const showSport = (preferredMovement='',preferredMuscle='') => {
@@ -4115,6 +4134,7 @@ function setupPhoneFlows(page) {
     controls.querySelector('[data-coach-back]').addEventListener('click',()=>{step=Math.max(0,step-1);update();});
     controls.querySelector('[data-coach-next]').addEventListener('click',()=>{const invalid=[...stages[step].querySelectorAll('[required]')].find(field=>!field.checkValidity());if(invalid){invalid.reportValidity();return;}step=Math.min(stages.length-1,step+1);update();}); update();
     const builder=$('generator-disclosure'),review=$('workout-review'),tools=root.querySelector('.training-more-tools');
+    root.querySelectorAll(':scope > .training-studio-hero, :scope > .feature-heading').forEach(el=>el.remove());
     const remaining=[...root.children].filter(el=>![builder,review,tools].includes(el));
     builder.open=true;
     const flow=screens(root,'Coach workout studio',[
@@ -4693,7 +4713,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=97').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=98').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });

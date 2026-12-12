@@ -2448,3 +2448,49 @@ body .athlete-training-intro ~ .training-framework-banner,body .athlete-training
   body.phone-flow .review-athlete-visual { padding:8px 12px; margin:8px 0; }
   body.phone-flow .review-athlete-visual .program-athlete-photo { width:48px; height:48px; }
 }
+
+@media (max-width:700px) {
+  /* Anchor the mobile cards to the bottom and reveal the existing stadium art. */
+  body.phone-flow:not(.phone-athlete-home)::before { background-position:center,center -145px; }
+  body.phone-flow:not(.phone-athlete-home) #view { min-height:calc(100dvh - 116px - env(safe-area-inset-top)); display:flex; flex-direction:column; }
+  body.phone-flow:not(.phone-athlete-home) #view > .phone-deck { margin-top:auto !important; height:auto; max-height:calc(100dvh - 180px - env(safe-area-inset-top)); min-height:0; flex:0 1 auto; }
+  body.phone-flow:not(.phone-athlete-home) .phone-screen-menu { flex:0 1 auto; }
+  body.phone-flow:not(.phone-athlete-home) .phone-screen { flex:0 1 auto; max-height:calc(100dvh - 180px - env(safe-area-inset-top)); }
+  body.phone-flow:not(.phone-athlete-home) .phone-screen-content { flex:0 1 auto; }
+  body.phone-flow:not(.phone-athlete-home) .athlete-preview-content { min-height:calc(100dvh - 170px - env(safe-area-inset-top)); display:flex; flex-direction:column; }
+  body.phone-flow:not(.phone-athlete-home) .athlete-preview-content .phone-deck { margin-top:auto; height:auto; max-height:calc(100dvh - 230px - env(safe-area-inset-top)); min-height:0; flex:0 1 auto; }
+  body.phone-flow:not(.phone-athlete-home) .athlete-profile-page { min-height:calc(100dvh - 116px - env(safe-area-inset-top)); display:flex; flex-direction:column; }
+  body.phone-flow:not(.phone-athlete-home) .athlete-profile-page > .phone-deck { margin-top:auto; height:auto; max-height:calc(100dvh - 180px - env(safe-area-inset-top)); min-height:0; }
+  body.phone-flow .athlete-preview-controls .athlete-preview-select { display:none; }
+  body.phone-athlete-home .athlete-next { min-height:0; padding:7px 11px; }
+  body.phone-athlete-home .athlete-next h2 { margin:2px 0; font-size:1.05rem; line-height:1.1; }
+  body.phone-athlete-home .athlete-next p { display:none; }
+  body.phone-flow .athlete-training-next { min-height:0; padding:10px 12px; margin:0; }
+  body.phone-flow .athlete-training-next h2 { margin:3px 0; font-size:1.15rem; }
+  body.phone-flow .athlete-training-next p { margin:0; font-size:.8rem; }
+  body.phone-anatomy .anatomy-learn .anatomy-step-action { margin:4px 0 8px; }
+  body.phone-anatomy .anatomy-learn .anatomy-detail { padding:12px; }
+  body.phone-anatomy .anatomy-learn .anatomy-detail h2 { font-size:1.5rem; margin:3px 0 8px; }
+  body.phone-anatomy .anatomy-learn .anatomy-detail h3 { font-size:1rem; margin:7px 0 3px; }
+  body.phone-anatomy .anatomy-learn .anatomy-detail p { font-size:.85rem; line-height:1.35; }
+  body.phone-anatomy .anatomy-learn .muscle-key,body.phone-anatomy .anatomy-learn .muscle-risk { padding:9px; margin:7px 0; }
+  .phone-muscle-navigation { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:10px; }
+  .phone-muscle-navigation button { padding:8px 10px; min-height:38px; }
+  .phone-muscle-navigation span { font-size:.72rem; font-weight:750; text-align:center; }
+}
+@media (max-width:700px) {
+  body.phone-anatomy[data-anatomy-step="1"] .anatomy-feature,
+  body.phone-anatomy[data-anatomy-step="2"] .anatomy-feature { display:none; }
+  body.phone-anatomy[data-anatomy-step="2"] .movement-panel-heading,
+  body.phone-anatomy[data-anatomy-step="2"] .anatomy-steps { display:none; }
+  body.phone-anatomy .phone-muscle-drawer { margin:4px 0 0; }
+  body.phone-anatomy .phone-muscle-drawer > summary { padding:7px 12px; }
+  body.phone-anatomy .anatomy-learn .movement-risk { padding:10px; margin:8px 0; }
+  body.phone-anatomy .anatomy-learn .movement-risk h3,body.phone-anatomy .anatomy-learn .movement-risk h4 { margin:4px 0; font-size:1rem; }
+  body.phone-anatomy .anatomy-learn .movement-risk p { font-size:.85rem; line-height:1.35; }
+  body.phone-anatomy .movement-muscles { gap:5px; }
+  body.phone-anatomy .movement-muscles button { padding:7px 10px; font-size:.78rem; }
+}
+@media (max-width:700px) {
+  body.phone-anatomy[data-anatomy-step="1"] .movement-panel-heading { display:none; }
+}
