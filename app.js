@@ -414,6 +414,7 @@ function aboutPage() { return guestHome(); }
 function home() {
   if (!user) return guestHome();
   if (isAthlete() && profiles.length) return athleteHomeMarkup(profiles[0]);
+  if (isFamily()) return familyHome();
   if (!isCoach()) return guestHome();
   return `<section class="performance-hero">
     <h1 class="hero-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
@@ -701,6 +702,7 @@ function bindHome() {
   listen('home-login','click',()=>openCoachPin());
   if (isCoach()) { void loadCoachProgramRequests(); bindCoachNotifications(); }
   if (isAthlete() && profiles.length) { void bindAthleteHome(profiles[0]); return; }
+  if (isFamily()) { bindDashboard(); return; }
   if (!isCoach()) { bindFamilyHomeScreenPrompt(); return; }
   const handleSessionAction = event => {
     const button=event.target.closest('[data-daily-session],[data-week-workout],[data-week-note]');
@@ -4718,7 +4720,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=99').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=100').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
