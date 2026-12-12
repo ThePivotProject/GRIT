@@ -136,6 +136,8 @@ let calendarEvents = [];
 let videoUrl = '';
 let profilePhotoPreviewUrl = '';
 let recognition;
+let sessionScoreVoiceHandle;
+let sessionScoreVoiceGeneration=0;
 let commandRecognition;
 let commandLocalHandle;
 let commandListening = false;
@@ -1175,7 +1177,7 @@ async function loadAthleteSessionSelfScore(athleteId,target) {
     if(rating){
       const ownScore=Number(rating.self_score),gap=ownScore-coachScore;
       const compare=gap===0?'Your score matched your coach’s score.':`Your score was ${Math.abs(gap)} point${Math.abs(gap)===1?'':'s'} ${gap>0?'higher':'lower'} than your coach’s.`;
-      target.innerHTML=`<div class="eyebrow">SESSION SELF-SCORE · ${escape(fmt(latest.logged_at))}</div><h2>Your view and your coach’s view</h2><div class="self-score-comparison"><div><span class="eyebrow">YOU</span><strong>${ownScore}<small> / 50</small></strong></div><div class="self-score-divider" aria-hidden="true">↔</div><div><span class="eyebrow">COACH</span><strong>${coachScore}<small> / 50</small></strong></div></div><p class="field-help">${escape(compare)} Use the difference to talk about what you noticed.</p><button type="button" class="secondary" data-self-score-edit>Update my score</button>`;
+      target.innerHTML=`<div class="eyebrow">SESSION SELF-SCORE · ${escape(fmt(latest.logged_at))}</div><h2>Your view and your coach’s view</h2><div class="self-score-comparison"><div><span class="eyebrow">YOU</span><strong>${ownScore}<small> / 50</small></strong></div><div class="self-score-divider" aria-hidden="true">↔</div><div><span class="eyebrow">COACH</span><strong>${coachScore}<small> / 50</small></strong></div></div><p class="field-help">${escape(compare)} Both views matter. Talk about what you noticed, what you are proud of, and one step to carry into next time.</p><button type="button" class="secondary" data-self-score-edit>Update my score</button>`;
       target.querySelector('[data-self-score-edit]')?.addEventListener('click',()=>renderScoreForm(target,latest.id,ownScore));
       return;
     }
@@ -1499,8 +1501,9 @@ function session() {
       <div class="goal-meter"><span class="goal-marker" aria-hidden="true"></span><meter id="session-score-meter" min="0" max="50" value="0" aria-label="Current session score, 50 point target"></meter></div>
       <p class="score-showed-up"><span>Showing up</span><strong id="score-attendance">+20 points when selected</strong></p>
       <div id="grit-scores" class="session-point-awards"></div>
-      <div class="session-point-row session-point-bonus"><div><strong>Encouragement + positive response</strong><small>Log a teammate encouragement or positive response. +1 extra-credit point per tap.</small></div><div class="session-point-action"><output id="score-bonus">0 extra-credit points</output><div class="score-adjust-actions"><button class="secondary" type="button" data-bonus="-1" aria-label="Remove one encouragement point">−1</button><button class="secondary" type="button" data-bonus="1" aria-label="Add one encouragement point">+1</button></div></div></div>
-      <div class="session-point-row session-point-deduction"><div><strong>Discouraging or dismissive remarks</strong><small>Deduct 5 for statements like “I can’t,” “I won’t,” or “I don’t want to.” Honest feedback about pain, fatigue, or needed adjustments earns a safe plan.</small></div><div class="session-point-action"><output id="score-deductions">0 points off</output><div class="score-adjust-actions"><button class="secondary" type="button" data-deduct="-5" aria-label="Restore five points">Undo 5</button><button class="secondary" type="button" data-deduct="5" aria-label="Deduct five points">−5</button></div></div></div>
+      <div class="session-point-row session-point-bonus"><div><strong>Extra effort, curiosity + encouragement</strong><small>Recognize thoughtful questions, understanding, encouragement, or exceptional effort.</small></div><div class="session-point-action"><output id="score-bonus">0 extra-credit points</output><div class="score-adjust-actions"><button class="secondary" type="button" data-bonus="-1" aria-label="Remove one encouragement point">−1</button><button class="secondary" type="button" data-bonus="1" aria-label="Add one extra-credit point">+1</button><button class="secondary" type="button" data-bonus="5" aria-label="Add five extra-credit points">+5</button></div></div></div>
+      <div class="session-point-row session-point-deduction"><div><strong>Coach adjustment</strong><small>Use your judgment. If an athlete says “I can’t,” invite a reset: “What could you try?” Listen to concerns about pain, fatigue, or needed adjustments.</small></div><div class="session-point-action"><output id="score-deductions">0 points off</output><div class="score-adjust-actions"><button class="secondary" type="button" data-deduct="-5" aria-label="Restore five points">Undo 5</button><button class="secondary" type="button" data-deduct="5" aria-label="Deduct five points">−5</button></div></div></div>
+      <div class="score-voice"><button type="button" id="score-voice-start" class="secondary">Listen for a score command</button><span id="score-voice-status" role="status">Say “add five points” or “subtract five points.”</span><button type="button" id="score-voice-confirm" hidden>Apply command</button></div>
       <p id="session-score-moment" class="score-moment" aria-live="polite">Fail or succeed, the next step is the same: get up quickly and keep going.</p>
       <div class="session-focus-progress"><label>Monthly focus movement<input id="score-focus-movement" maxlength="120" placeholder="Movement being developed this month"></label>
         <label>Marginal growth on this movement since last session<select id="score-focus-progress"><option value="">Not rated</option><option value="0">0 · Still working toward it</option><option value="1">1 · Small step</option><option value="2">2 · Clear progress</option><option value="3">3 · Strong progress</option><option value="4">4 · Major step forward</option><option value="5">5 · New level reached</option></select></label></div>
@@ -1508,6 +1511,7 @@ function session() {
     <label>Private coach notes<textarea id="notes" name="notes" maxlength="4000"></textarea></label>
     <div class="actions"><button ${coached().length ? '' : 'disabled'}>Save Grit score</button><button type="button" id="dictate" class="secondary">Dictate</button><span id="score-save-status" class="field-help" role="status"></span></div>
     </form>
+    <section id="session-closeout" class="session-closeout" hidden><div class="eyebrow">FINISH STRONG · TOGETHER</div><h3>Reflect and look ahead</h3><p>Save the coach score above. The athlete can rate their session on their training page, then compare and discuss both views.</p><ul><li>What are you proud of?</li><li>What did each of you notice?</li><li>What is one thing to carry into next time?</li></ul><h4>Homework <span id="session-closeout-status"></span></h4><div id="session-closeout-homework">Choose an athlete to see homework.</div><p>Ask the athlete to explain the assignment back. Confirmation is optional and does not change the assignment.</p><label><input type="checkbox" id="closeout-understood"> We discussed the homework and the athlete understands it.</label><small>This check is for this conversation and is not saved.</small></section>
     <p>${coached().length ? 'Choose an athlete to see their scheduled training and recent scores.' : prompt()}</p>
   </section></div>
   <div class="grid"><section class="panel"><h2>Training schedule</h2><div id="session-progress-link"></div><div id="session-plans"></div></section>
@@ -1625,7 +1629,7 @@ function portal() {
       <p id="coach-payment-status" class="field-help" role="status">JPG, PNG or WebP · Max 2 MB · Uploaded unchanged.</p></form></section>` : ''}`;
 }
 function display() {
-  const scoreControls=(field,down,up)=>isCoach()?`<div class="tv-score-entry-actions"><button class="secondary" type="button" data-tv-score-field="${field}" data-tv-score-delta="${down}" aria-label="Subtract ${Math.abs(down)} ${field.replace('score_','')} points">−</button><button type="button" data-tv-score-field="${field}" data-tv-score-delta="${up}" aria-label="Add ${up} ${field.replace('score_','')} points">+</button></div>`:'';
+  const scoreControls=(field,down,up)=>isCoach()?`<div class="tv-score-entry-actions"><button class="secondary" type="button" data-tv-score-field="${field}" data-tv-score-delta="${down}" aria-label="Subtract ${Math.abs(down)} ${field.replace('score_','')} points">−</button><button type="button" data-tv-score-field="${field}" data-tv-score-delta="${up}" aria-label="Add ${up} ${field.replace('score_','')} points">${up===1?'+':'+'+up}</button></div>`:'';
   return `<section class="tv-display">
     <header class="tv-branding"><div class="tv-brand-mark">GRIT<span>.</span></div><div class="tv-wall-clock" aria-label="Gym clock"><time id="display-wall-time">--:--</time><span id="display-wall-date">Loading date…</span></div><div class="tv-live-tag"><i></i> LIVE GRIT SESSION</div></header>
     <div class="tv-live-grid">
@@ -1638,10 +1642,10 @@ function display() {
       <section class="tv-scores"><div class="eyebrow">GRIT IN ACTION</div><div class="tv-total"><span>SESSION SCORE · 50 POINT TARGET</span><strong id="display-score-total">—</strong></div>
         <div class="goal-meter tv-goal-meter"><span class="goal-marker" aria-hidden="true"></span><meter id="display-score-meter" class="tv-score-meter" min="0" max="50" value="0" aria-label="Session points toward 50-point goal"></meter></div>
         <div class="tv-score-breakdown"><p><span>Showed up</span><b id="display-value-attendance">—</b></p>
-          <div class="tv-score-entry"><div><span>On task + completed movement</span><b id="display-value-effort">0 / 10</b></div>${scoreControls('score_effort',-1,1)}</div>
-          <div class="tv-score-entry"><div><span>Best effort</span><b id="display-value-attitude">0 / 10</b></div>${scoreControls('score_attitude',-1,1)}</div>
+          <div class="tv-score-entry"><div><span>Focus · engaged in the work</span><b id="display-value-effort">0 / 10</b></div>${scoreControls('score_effort',-1,1)}</div>
+          <div class="tv-score-entry"><div><span>Effort · best for today</span><b id="display-value-attitude">0 / 10</b></div>${scoreControls('score_attitude',-1,1)}</div>
           <div class="tv-score-entry"><div><span>Resilience + elasticity · reset and re-engage</span><b id="display-value-resilience">0 / 10</b></div>${scoreControls('score_resilience',-1,1)}</div>
-          <div class="tv-score-entry"><div><span>Encouragement · extra credit</span><b id="display-value-bonus">+0</b></div>${scoreControls('score_bonus',-1,1)}</div>
+          <div class="tv-score-entry"><div><span>Effort, curiosity + encouragement · extra credit</span><b id="display-value-bonus">+0</b></div>${scoreControls('score_bonus',-1,5)}</div>
           <div class="tv-score-entry"><div><span>Points off</span><b id="display-value-deductions">0</b></div>${scoreControls('score_deductions',-5,5)}</div>
         </div>
         ${isCoach()?'<p id="display-score-control-status" class="tv-score-control-status" role="status">Coach controls · pair this display to update the live score.</p>':''}
@@ -3203,7 +3207,7 @@ async function adjustPairedDisplayScore(field,delta,button) {
     const current=Math.max(minimum,Number(row[field])||0),next=Math.max(minimum,Math.min(maximum,current+delta));
     if(next===current){if(status)status.textContent=isDeduction?'No points off to remove.':'That score is already at its limit.';return;}
     const score_message=isDeduction?(delta>0?'−5 · accountability for the choice in this moment.':'+5 restored · keep the next step clear.'):
-      field==='score_bonus'?`${delta>0?'+1':'−1'} · encouragement and positive response count.`:
+      field==='score_bonus'?`${delta>0?'+':''}${delta} · extra effort, curiosity, or encouragement.`:
       `${delta>0?'+1':'−1'} · ${field==='score_resilience'?'reset quickly and keep going':field==='score_attitude'?'best effort':'focus and completed work'}.`;
     const update={ [field]:next, score_message };
     const saved=await get(db.from('grit_display').update(update).eq('token',token).select('athlete_name,score_effort,score_attitude,score_resilience,score_bonus,score_deductions,score_max,score_message').single());
@@ -3313,8 +3317,19 @@ function bindSessionFlow() {
     $('stopwatch-minutes').value='0';$('stopwatch-seconds').value='0';paintSessionStopwatch();
   });
   listen('session-finish','click',()=>{
+    const athleteId=$('score-athlete')?.value;
+    if(!athleteId)return announce('Choose an athlete before ending the session.');
     sessionStopwatch.elapsedMs=stopwatchElapsedMs();sessionStopwatch.startedAt=null;paintSessionStopwatch();
-    setSessionDisplayPrompts('wrapup',['Athlete: rate your session on your GRIT training page, then compare your score with your coach’s.']);
+    if(sessionScoreVoiceHandle){sessionScoreVoiceGeneration++;sessionScoreVoiceHandle.cancel();sessionScoreVoiceHandle=null;}
+    const prompts=['What are you proud of?','Save the coach score, then rate your session and compare views.','What is one thing to carry into next time?','Explain your homework back to your coach.'];
+    setSessionDisplayPrompts('wrapup',prompts);
+    const closeout=$('session-closeout'); if(closeout){closeout.hidden=false;closeout.scrollIntoView({block:'start',behavior:'smooth'});}
+    void loadAthleteHomework(athleteId,'session-closeout-homework','session-closeout-status').then(()=>{
+      const target=$('session-closeout-homework');
+      if(!target?.isConnected||target.dataset.athlete!==athleteId||$('score-athlete')?.value!==athleteId||$('session-closeout')?.hidden)return;
+      const assignment=target.querySelector('.homework-assignment p')?.textContent?.trim();
+      if(assignment)setSessionDisplayPrompts('wrapup',[...prompts,`Homework: ${assignment.slice(0,1000)}`]);
+    });
     announce('Session ended. The athlete can rate their own session score and compare it with yours.');
   });
 }
@@ -3353,9 +3368,9 @@ function bindSession() {
   const scoreBox=$('grit-scores');
   scoreAthlete='';scores=startingScores();scoreDeductions=0;scoreBonus=0;scoreMoment='';
   scoreBox.innerHTML=[
-    ['effort','Curious, on task + completes the work',10,1,'Engaged, attentive execution on the assigned focus.'],
-    ['attitude','Gave their best',10,1,'Best effort for the day, even when energy is low.'],
-    ['resilience','Resilience + elasticity',10,1,'Success or failure, the next step is the same: get up quickly and keep going.'],
+    ['effort','Focus',10,1,'Stay engaged and work through the session.'],
+    ['attitude','Effort',10,1,'Give your best for where you are today.'],
+    ['resilience','Resilience',10,1,'When something is hard, reset and take the next step.'],
   ].map(([name,label,maximum,increment,description])=>`<div class="session-point-row"><div><strong>${label}</strong><small>${description}</small><meter id="meter-${name}" min="0" max="${maximum}" value="0" aria-label="${label} points"></meter></div><div class="session-point-action"><output id="score-${name}">0 / ${maximum}</output><div class="score-adjust-actions"><button class="secondary" type="button" data-adjust-score="${name}" data-delta="-1" aria-label="Remove one ${label} point">−1</button><button class="secondary" type="button" data-adjust-score="${name}" data-delta="1" aria-label="Award ${increment} ${label} points">+${increment}</button></div></div></div>`).join('');
   const componentLimits={effort:10,attitude:10,resilience:10};
   const paintScores=(persist=true)=>{
@@ -3400,6 +3415,12 @@ function bindSession() {
   };
   sessionScoreSyncInterval=window.setInterval(()=>void refreshPairedScore(),1800);
   const resetSessionScore=()=>{
+    if(sessionScoreVoiceHandle){sessionScoreVoiceGeneration++;sessionScoreVoiceHandle.cancel();sessionScoreVoiceHandle=null;}
+    if ($('score-voice-start')) $('score-voice-start').textContent='Listen for a score command';
+    if ($('score-voice-status')) $('score-voice-status').textContent='Say “add five points” or “subtract five points.”';
+    if ($('session-closeout')) $('session-closeout').hidden=true;
+    if ($('closeout-understood')) $('closeout-understood').checked=false;
+    if ($('score-voice-confirm')) $('score-voice-confirm').hidden=true;
     recordId='';scores=startingScores();scoreDeductions=0;scoreBonus=0;scoreMoment='';
     const profile=coached().find(item=>item.id===$('score-athlete').value);
     if($('score-focus-movement'))$('score-focus-movement').value=profile?.grit_monthly_focus_movement||profile?.development_focus||'';
@@ -3422,13 +3443,55 @@ function bindSession() {
     const bonus=event.target.closest('[data-bonus]');
     if(!$('score-athlete').value)return;
     if(deduct){const delta=Number(deduct.dataset.deduct)||0;scoreDeductions=Math.max(0,Math.min(10000,scoreDeductions+delta));scoreMoment=delta>0?'−5 · accountability for the choice in this moment.':'+5 restored · keep the next step clear.';paintScores();return;}
-    if(bonus){const delta=Number(bonus.dataset.bonus)||0;scoreBonus=Math.max(0,Math.min(1000,scoreBonus+delta));scoreMoment=`${delta>0?'+1':'−1'} · encouragement and positive response count.`;paintScores();return;}
+    if(bonus){const delta=Number(bonus.dataset.bonus)||0;scoreBonus=Math.max(0,Math.min(1000,scoreBonus+delta));scoreMoment=`${delta>0?'+':''}${delta} · extra effort, curiosity, or encouragement.`;paintScores();return;}
     const award=adjustment?.dataset.adjustScore,delta=Number(adjustment?.dataset.delta||0);
     if(!Object.hasOwn(componentLimits,award)||!delta)return;
     const next=Math.max(0,Math.min(componentLimits[award],scores[award]+delta));if(next===scores[award])return;
     scores[award]=next;
     scoreMoment=award==='resilience'?`${delta>0?'+1':'−1'} · got up quickly and kept going.`:award==='attitude'?`${delta>0?'+1':'−1'} · best effort recognized.`:`${delta>0?'+1':'−1'} · curiosity, focus and completed work.`;
     paintScores();
+  });
+  let pendingScoreCommand=null;
+  const stopScoreVoice=()=>{
+    sessionScoreVoiceGeneration++;
+    sessionScoreVoiceHandle?.cancel(); sessionScoreVoiceHandle=null;
+    if ($('score-voice-start')) $('score-voice-start').textContent='Listen for a score command';
+  };
+  listen('score-voice-start','click',()=>{
+    if(sessionScoreVoiceHandle){stopScoreVoice();if($('score-voice-status'))$('score-voice-status').textContent='Listening stopped.';return;}
+    const athleteId=$('score-athlete')?.value;
+    if(!athleteId)return announce('Choose an athlete before using voice scoring.');
+    const button=$('score-voice-start'),status=$('score-voice-status'),confirm=$('score-voice-confirm');
+    pendingScoreCommand=null;confirm.hidden=true;
+    const generation=++sessionScoreVoiceGeneration; let result='';
+    const active=()=>generation===sessionScoreVoiceGeneration && button.isConnected && route()==='session';
+    const callbacks={
+      status:message=>{if(active())status.textContent=message;},
+      transcript:value=>{if(active())result=value;},
+      complete:()=>{
+        if(!active())return;
+        sessionScoreVoiceHandle=null;button.textContent='Listen for a score command';
+        const text=result.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+        const match=text.match(/^(?:please )?(add|subtract|deduct|remove) (one|two|three|four|five|ten|[0-9]{1,2}) points?(?: please)?$/);
+        const words={one:1,two:2,three:3,four:4,five:5,ten:10};
+        const amount=match ? (words[match[2]]||Number(match[2])) : 0;
+        if(!match||amount<1||amount>50){status.textContent='No score changed. Try “add five points” or “subtract five points.”';return;}
+        pendingScoreCommand={athleteId,amount,add:match[1]==='add'};
+        status.textContent=`Heard: ${pendingScoreCommand.add?'add':'subtract'} ${amount} points. Review and apply.`;
+        confirm.textContent=`Apply ${pendingScoreCommand.add?'+':'−'}${amount} points`;confirm.hidden=false;
+      },
+      error:message=>{if(active()){sessionScoreVoiceHandle=null;button.textContent='Listen for a score command';status.textContent=message;}},
+    };
+    try { sessionScoreVoiceHandle=startNativeDictation(callbacks)||startLocalDictation(callbacks);button.textContent='Stop listening'; }
+    catch(error){sessionScoreVoiceHandle=null;status.textContent='Microphone unavailable. Use the score buttons.';}
+  });
+  listen('score-voice-confirm','click',()=>{
+    const cmd=pendingScoreCommand;
+    pendingScoreCommand=null;$('score-voice-confirm').hidden=true;
+    if(!cmd||cmd.athleteId!==$('score-athlete')?.value){$('score-voice-status').textContent='Athlete changed. No score was changed.';return;}
+    if(cmd.add)scoreBonus=Math.min(1000,scoreBonus+cmd.amount);else scoreDeductions=Math.min(10000,scoreDeductions+cmd.amount);
+    scoreMoment=`${cmd.add?'+':'−'}${cmd.amount} · coach confirmed.`;paintScores();
+    $('score-voice-status').textContent='Score updated. Save the GRIT score when ready.';
   });
   formAction('score-form',async(data)=>{
     const athleteId=$('score-athlete').value;
@@ -3873,6 +3936,7 @@ function render() {
   if(isAthlete()&&location.hash==='#portal')history.replaceState(null,'','#profile');
   if(location.hash==='#athlete-preview/progress')history.replaceState(null,'','#athlete-preview/profile');
   const page = route();
+  if(sessionScoreVoiceHandle){sessionScoreVoiceGeneration++;sessionScoreVoiceHandle.cancel();sessionScoreVoiceHandle=null;}
   if (page!=='portal' || isCoach()) clearAthleteLoginBackdrop();
   document.body.classList.toggle('tv', page === 'display');
   document.body.classList.toggle('landing', page === 'home' || (page === 'dashboard' && !isCoach()));
@@ -4411,7 +4475,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=89').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=90').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
