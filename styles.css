@@ -2285,3 +2285,29 @@ body .athlete-training-intro ~ .training-framework-banner,body .athlete-training
   .athlete-home-actions a { min-height:92px; padding:14px; }
   .athlete-home-more>summary { flex-wrap:wrap; }
 }
+/* Athlete home destinations: three clear ways into GRIT. */
+.athlete-home-essential { grid-template-columns:minmax(0,1fr); }
+.athlete-explore-menu { margin:14px 0; border:1px solid #ffffff35; border-radius:22px; background:linear-gradient(125deg,#172235ef,#101620f2); box-shadow:0 18px 45px #0005; overflow:hidden; }
+.athlete-explore-menu>summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:17px 20px; }
+.athlete-explore-menu>summary::-webkit-details-marker { display:none; }
+.athlete-explore-menu>summary strong { display:block; margin-top:4px; font:800 clamp(1.35rem,2.5vw,1.8rem)/1 var(--athletic); }
+.athlete-explore-toggle { color:#d6cbc4; font-size:.75rem; white-space:nowrap; }
+.athlete-explore-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:0 16px 16px; }
+.athlete-explore-card { min-width:0; display:flex; flex-direction:column; overflow:hidden; color:#fff7f0; text-decoration:none; border:1px solid #ffffff26; border-radius:16px; background:#ffffff08; }
+.athlete-explore-card:focus-visible { outline:3px solid #ffab79; outline-offset:2px; }
+.athlete-explore-image { height:clamp(105px,12vw,150px); background:#182230; overflow:hidden; }
+.athlete-explore-image img { display:block; width:100%; height:100%; object-fit:cover; object-position:center; }
+.athlete-explore-profile { position:relative; display:grid; place-items:center; background:linear-gradient(130deg,#273344,#121923); }
+.athlete-explore-profile span { color:#ff9b67; font:900 1.5rem var(--athletic); letter-spacing:.12em; }
+.athlete-explore-copy { display:grid; grid-template-columns:1fr auto; gap:5px 8px; align-items:center; padding:14px; }
+.athlete-explore-copy .eyebrow,.athlete-explore-copy strong,.athlete-explore-copy small { grid-column:1; }
+.athlete-explore-copy strong { font:800 clamp(1.15rem,2vw,1.5rem)/1.05 var(--athletic); }
+.athlete-explore-copy small { color:#dbd2cb; line-height:1.35; }
+.athlete-explore-copy>span:last-child { grid-column:2; grid-row:2; color:#ffad7b; font-size:1.3rem; }
+@media(max-width:700px) {
+  .athlete-explore-menu>summary { padding:14px 16px; }
+  .athlete-explore-grid { grid-template-columns:minmax(0,1fr); gap:8px; padding:0 12px 12px; }
+  .athlete-explore-card { flex-direction:row; min-height:88px; }
+  .athlete-explore-image { width:94px; height:auto; min-height:88px; flex:none; }
+  .athlete-explore-copy { flex:1; min-width:0; padding:11px 14px; }
+}

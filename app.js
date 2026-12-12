@@ -267,8 +267,14 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
   return `<section class="athlete-home-hero athlete-simple-hero"><div class="eyebrow">YOUR GRIT HOME</div>${selector}<h1 class="hero-brand-lockup athlete-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1><figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote></figure></section>
   ${!previewMode?familyHomeScreenPrompt():''}
   ${!previewMode ? `<article class="athlete-home-card athlete-update-card" id="athlete-home-updates" hidden><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></article>` : ''}
-  <section class="athlete-home-top athlete-home-essential"><article class="athlete-home-card athlete-next" id="athlete-home-next"><div class="eyebrow">NEXT GRIT SESSION</div><p>Checking your schedule…</p></article>
-    <nav class="athlete-home-actions" aria-label="Your main pages"><a href="${routeFor('training')}"><span>YOUR WORK</span><strong>My training</strong><small>Homework, focus &amp; workouts →</small></a><a href="${routeFor('profile')}"><span>YOUR STORY</span><strong>My profile</strong><small>Details &amp; personal bests →</small></a></nav></section>
+  <section class="athlete-home-top athlete-home-essential"><article class="athlete-home-card athlete-next" id="athlete-home-next"><div class="eyebrow">NEXT GRIT SESSION</div><p>Checking your schedule…</p></article></section>
+  <details class="athlete-explore-menu" open><summary><span><span class="eyebrow">YOUR GRIT</span><strong>Explore your next step</strong></span><span class="athlete-explore-toggle">Open / close</span></summary>
+    <nav class="athlete-explore-grid" aria-label="Your main pages">
+      <a class="athlete-explore-card" href="${routeFor('anatomy')}"><div class="athlete-explore-image"><img src="./images/anatomy-softball-pitching.jpg" alt="" loading="lazy"></div><div class="athlete-explore-copy"><span class="eyebrow">01 · LEARN</span><strong>Performance anatomy</strong><small>Understand how you move</small><span aria-hidden="true">→</span></div></a>
+      <a class="athlete-explore-card" href="${routeFor('training')}"><div class="athlete-explore-image"><img src="./images/grit-background-portrait.jpg" alt="" loading="lazy"></div><div class="athlete-explore-copy"><span class="eyebrow">02 · TRAIN</span><strong>My training</strong><small>Focus, homework &amp; workouts</small><span aria-hidden="true">→</span></div></a>
+      <a class="athlete-explore-card" href="${routeFor('profile')}"><div class="athlete-explore-image athlete-explore-profile"><img id="athlete-home-photo" alt="" hidden><span id="athlete-home-photo-placeholder" aria-hidden="true">GRIT</span></div><div class="athlete-explore-copy"><span class="eyebrow">03 · DEVELOP</span><strong>My profile</strong><small>My story &amp; personal bests</small><span aria-hidden="true">→</span></div></a>
+    </nav>
+  </details>
   <section class="athlete-home-card athlete-training-card"><div class="row"><div><div class="eyebrow">KEEP BUILDING</div><h2>Your assigned training</h2></div><a href="${routeFor('training')}">Open training →</a></div><div id="athlete-home-training"><p>Loading assigned training…</p></div></section>
   <details class="athlete-home-more"><summary><span>Explore more GRIT</span><small>Notes, score &amp; resources</small></summary>
     ${athleteCuriosityMarkup(previewMode)}
@@ -4530,7 +4536,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=93').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=94').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
