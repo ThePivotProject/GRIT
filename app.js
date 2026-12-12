@@ -4068,7 +4068,12 @@ function setupPhoneFlows(page) {
     const flow=screens(root,'Your GRIT', [{key:'more',title:'More from GRIT',description:'Updates, scores and resources',nodes:extras}]);
     const greeting=make('p','phone-welcome','Choose where you want to go.'); flow.menu.insertBefore(greeting,flow.choices);
     if(session) flow.menu.insertBefore(session,flow.choices);
-    const links=make('nav','phone-home-links',`<a href="${routes[0]}"><span>01 · LEARN</span><strong>Anatomy</strong><b>→</b></a><a href="${routes[1]}"><span>02 · TRAIN</span><strong>My training</strong><b>→</b></a><a href="${routes[2]}"><span>03 · DEVELOP</span><strong>My profile</strong><b>→</b></a>`);
+    const links=make('nav','phone-home-links');
+    links.setAttribute('aria-label','Your main pages');
+    const explore=root.querySelector('.athlete-explore-menu');
+    const cards=explore?.querySelector('.athlete-explore-grid');
+    if(cards) links.append(...cards.children);
+    explore?.remove();
     flow.menu.insertBefore(links,flow.choices);
     document.body.classList.add('phone-flow','phone-athlete-home');
   } else if (athlete && (section==='training'||section==='program') && root.querySelector('.athlete-training-intro')) {
@@ -4713,7 +4718,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=98').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=99').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
