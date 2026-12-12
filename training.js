@@ -212,7 +212,7 @@ export function workoutBrief(text) {
   const intensity = /\b(easy|light|technique|recovery|low intensity)\b/.test(input) ? 'low' :
     /\b(explosive|high intent|powerful|intense|hard)\b/.test(input) ? 'power' : null;
   const workload = /\b(doubleheader|tournament|game yesterday|heavy workload|practice today|high workload)\b/.test(input) ? 'high' : null;
-  const recovery = /\b(tired|fatigued|poor sleep|sore|low recovery|not recovered)\b/.test(input) ? 'low' :
+  const recovery = /\b(tired|fatigued|poor sleep|sore|soreness|tight|tightness|low recovery|not recovered)\b/.test(input) ? 'low' :
     /\b(fresh|well rested|recovered)\b/.test(input) ? 'normal' : null;
   const spokenSport = input.match(/\b(softball|baseball|football|track(?: and field)?|sprint(?:ing)?)\b/)?.[1];
   const location = /\b(at home|home workout|from home)\b/.test(input) ? 'home' :

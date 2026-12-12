@@ -1,4 +1,4 @@
-import { exercises, workoutFocus } from './training.js?v=23';
+import { exercises, workoutFocus } from './training.js?v=24';
 
 function nameKey(value) {
   return value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -48,7 +48,7 @@ export function timedBrief(text, roster = []) {
       strength:'strength',stability:'movement','injury prevention':'movement'})[focus] : null,
     equipment:gear ? (/bodyweight|no equipment/.test(gear) ? 'bodyweight' : /med(?:icine)? ball/.test(gear) ? 'medball' : 'gym') : null,
     development:/\b(?:core|lower back|back|rotation|rotational|leg drive|acceleration|first step|shoulder|single leg|balance)\b/.exec(normalized)?.[0] || null,
-    recovery:/\b(?:tired|fatigued|sore|poor sleep|low recovery|not recovered)\b/.test(normalized) ? 'low' : null,
+    recovery:/\b(?:tired|fatigued|sore|soreness|tight|tightness|poor sleep|low recovery|not recovered)\b/.test(normalized) ? 'low' : null,
     workload:/\b(?:doubleheader|tournament|game yesterday|practice today|high workload)\b/.test(normalized) ? 'high' : null,
     intensity:/\b(?:easy|light|recovery|technique only)\b/.test(normalized) ? 'low' : /\b(?:explosive|high intent|intense)\b/.test(normalized) ? 'power' : null,
     home:/\b(?:at home|home workout|from home)\b/.test(normalized),

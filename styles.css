@@ -2231,3 +2231,23 @@ dialog .coach-password-form button { min-height:48px; }
 .session-closeout input[type="checkbox"] { width:auto; margin-top:4px; }
 .session-closeout small { color:#d8d2cf; }
 @media(max-width:600px) { .score-voice button { width:100%; } }
+/* Workout studio and athlete-led drafts. */
+body[data-page="program"] .training-framework-banner { border-radius:18px; padding:clamp(14px,2.5vw,22px); background:linear-gradient(110deg,#111c2bea,#182239bd 75%,#f376342b); }
+body[data-page="program"] .training-athlete-focus { margin-top:10px; }
+.training-studio-hero { border-radius:24px; }
+.workout-card { overflow:hidden; border-radius:20px; }
+.workout-card>summary { padding:16px; font-weight:800; }
+.exercise-edit { border-radius:18px; margin:10px 0; padding:clamp(14px,2vw,22px); background:linear-gradient(135deg,#222a36e8,#151b25ed); border:1px solid #ffffff20; }
+.exercise-edit h3 { overflow-wrap:anywhere; }
+.movement-swap { margin:10px 0; }
+.movement-swap summary { cursor:pointer; color:#ffb183; font-weight:800; }
+.athlete-builder { margin:0 0 16px; border:1px solid #ffab7850; border-radius:22px; background:linear-gradient(130deg,#1c2739ef,#141821ef); padding:clamp(16px,2vw,22px); }
+.athlete-builder>summary { cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.athlete-builder>summary strong { display:block; font:800 clamp(1.3rem,3vw,1.8rem)/1 var(--athletic); }
+.athlete-builder form { display:grid; gap:12px; margin-top:16px; }
+.athlete-builder fieldset { min-width:0; border:1px solid #ffffff30; border-radius:14px; padding:12px; }
+.athlete-builder-choices { max-height:230px; overflow:auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.athlete-builder-choices label { display:flex; gap:8px; align-items:center; padding:9px; border-radius:10px; background:#ffffff0c; font-size:.87rem; }
+.athlete-builder-choices input { width:auto; flex:none; }
+.athlete-draft-preview { margin-top:18px; padding-top:16px; border-top:1px solid #ffffff30; }
+@media(max-width:600px) { .athlete-builder-choices { grid-template-columns:minmax(0,1fr); } .exercise-edit .actions button { flex:1 1 120px; } }
