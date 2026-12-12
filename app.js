@@ -266,13 +266,14 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
   const selector = previewMode && isCoach() && includeSelector ? `<label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>`<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>` : '';
   return `<section class="athlete-home-hero athlete-simple-hero"><div class="eyebrow">YOUR GRIT HOME</div>${selector}<h1 class="hero-brand-lockup athlete-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1><figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote></figure></section>
   ${!previewMode?familyHomeScreenPrompt():''}
+  <a class="athlete-curiosity-entry" href="${routeFor('potential')}"><img src="./images/grit-curiosity-banner.png" alt=""><span><strong>Be curious. Be hungry.</strong><small>Explore your next direction →</small></span></a>
   ${!previewMode ? `<article class="athlete-home-card athlete-update-card" id="athlete-home-updates" hidden><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></article>` : ''}
   <section class="athlete-home-top athlete-home-essential"><article class="athlete-home-card athlete-next" id="athlete-home-next"><div class="eyebrow">NEXT GRIT SESSION</div><p>Checking your schedule…</p></article></section>
   <details class="athlete-explore-menu" open><summary><span><span class="eyebrow">YOUR GRIT</span><strong>Explore your next step</strong></span><span class="athlete-explore-toggle">Open / close</span></summary>
     <nav class="athlete-explore-grid" aria-label="Your main pages">
       <a class="athlete-explore-card" href="${routeFor('anatomy')}"><div class="athlete-explore-image"><img src="./images/anatomy-softball-pitching.jpg" alt="" loading="lazy"></div><div class="athlete-explore-copy"><span class="eyebrow">01 · LEARN</span><strong>Performance anatomy</strong><small>Understand how you move</small><span aria-hidden="true">→</span></div></a>
       <a class="athlete-explore-card" href="${routeFor('training')}"><div class="athlete-explore-image"><img src="./images/grit-background-portrait.jpg" alt="" loading="lazy"></div><div class="athlete-explore-copy"><span class="eyebrow">02 · TRAIN</span><strong>My training</strong><small>Focus, homework &amp; workouts</small><span aria-hidden="true">→</span></div></a>
-      <a class="athlete-explore-card" href="${routeFor('profile')}"><div class="athlete-explore-image athlete-explore-profile"><img id="athlete-home-photo" alt="" hidden><span id="athlete-home-photo-placeholder" aria-hidden="true">GRIT</span></div><div class="athlete-explore-copy"><span class="eyebrow">03 · DEVELOP</span><strong>My profile</strong><small>My story &amp; personal bests</small><span aria-hidden="true">→</span></div></a>
+      <a class="athlete-explore-card" href="${routeFor('profile')}"><div class="athlete-explore-image athlete-explore-profile"><img id="athlete-home-photo" alt="" hidden><span id="athlete-home-photo-placeholder" aria-hidden="true"><img src="./images/grit-placeholder-square.jpg" alt=""></span></div><div class="athlete-explore-copy"><span class="eyebrow">03 · DEVELOP</span><strong>My profile</strong><small>My story &amp; personal bests</small><span aria-hidden="true">→</span></div></a>
     </nav>
   </details>
   <section class="athlete-home-card athlete-training-card"><div class="row"><div><div class="eyebrow">KEEP BUILDING</div><h2>Your assigned training</h2></div><a href="${routeFor('training')}">Open training →</a></div><div id="athlete-home-training"><p>Loading assigned training…</p></div></section>
@@ -280,11 +281,12 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
     ${athleteCuriosityMarkup(previewMode)}
     <section class="athlete-home-card athlete-progress-notes" id="athlete-home-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2><div id="athlete-home-progress-list">Loading your notes…</div></section>
     <section class="athlete-home-card grit-level-card"><div class="eyebrow">GRIT SCORE · LAST 7 DAYS</div><h2>Show up hungry. Build discipline.</h2><div id="grit-level-summary">${previewMode?'Your weekly score and team leaderboard will appear here.':'Loading your score…'}</div></section>
-    <nav class="athlete-resource-links" aria-label="More GRIT resources"><a href="${routeFor('challenges')}">Challenges &amp; leaders →</a><a href="${routeFor('anatomy')}">Performance anatomy →</a><a href="${routeFor('potential')}">Pathways →</a><a href="${routeFor('library')}">Exercise vault →</a></nav>
+    <nav class="athlete-resource-links" aria-label="More GRIT resources"><a href="${routeFor('challenges')}">Challenges &amp; leaders →</a><a href="${routeFor('anatomy')}">Performance anatomy →</a><a href="${routeFor('potential')}">Pathways →</a></nav>
   </details>`;
 }
 function potentialView(previewMode=false) {
   const requestedGoal=location.hash.split('/')[previewMode?2:1];
+  if(requestedGoal==='sessions' && !matchMedia('(max-width:700px)').matches) return `<section class="panel potential-session-list"><div class="eyebrow">BE CURIOUS · BE HUNGRY</div><h1>Speed &amp; plyometric sessions</h1><p>Six one-hour sessions. Work with your coach and adjust for readiness.</p>${speedSessions.map(session=>`<details class="vault-session-card"><summary><strong>${escape(session.title)}</strong><small>${escape(session.focus)}</small></summary><ol>${session.phases.map(([time,title,description])=>`<li><time>${escape(time)}</time> <strong>${escape(title)}</strong><p>${escape(description)}</p></li>`).join('')}</ol></details>`).join('')}<a href="${previewMode?'#athlete-preview/potential':'#potential'}">← All pathways</a></section>`;
   const goals = [
     { id:'speed',title:'Get faster', tag:'SPEED + ACCELERATION', intro:'Build a strong first step and project forward with control.', moves:[
       ['Wall-drive march','3 × 5 controlled drives per side','Practice a firm push into the ground and a stable trunk.','Glutes, hamstrings, calves, trunk'],
@@ -306,9 +308,9 @@ function potentialView(previewMode=false) {
       ['Step-behind light-ball throw','3 × 3 each side','With a coach, use a light medicine ball to practice transferring force from the floor through the trunk.','Glutes, hips, obliques, upper back'],
       ['Split-squat isometric hold','3 × 15 seconds each side','Hold a comfortable split stance with control to build lower-body stability.','Glutes, quadriceps, hamstrings'],
       ['Band external rotation','2 × 8 each side','Keep the elbow gently at your side and rotate the forearm outward through a pain-free range.','Rotator cuff, rear shoulder'] ]},
-    { id:'throw-consistency',title:'Throw more consistently', tag:'BALANCE + REPEATABLE CONTROL', intro:'Build repeatable balance and direction with low-intensity work and feedback from your throwing coach.', moves:[
+    { id:'throw-consistency',title:'Throw more consistently', tag:'BALANCE + REPEATABLE CONTROL', intro:'Build balance, trunk control and shoulder support with low-intensity conditioning. Your throwing coach guides throwing mechanics.', moves:[
       ['Single-leg balance and hold','3 × 15 seconds each side','Stand tall on one leg and keep the hips level; use support if needed.','Glutes, foot and ankle stabilizers, trunk'],
-      ['Step-and-throw to a close target','3 × 5 easy throws','At a comfortable distance, repeat a smooth step toward the target and finish balanced.','Glutes, trunk, shoulder stabilizers'],
+      ['Pallof press','3 × 6 each side','Press a light band forward without letting the trunk turn; move with control.','Obliques, trunk, shoulder stabilizers'],
       ['Band row with steady finish','3 × 8','Pull a light band toward the ribs and pause without shrugging.','Upper back, rear shoulder, arms'] ]}
   ];
   const activeAthlete=profiles.find(item=>item.id===selected)||coached().find(item=>item.id===selected);
@@ -336,11 +338,11 @@ function potentialView(previewMode=false) {
       <summary><span class="potential-index">0${index+1}</span><span><span class="eyebrow">${goal.tag}</span><strong>${goal.title}</strong></span><span class="potential-toggle" aria-hidden="true">+</span></summary>
       <div class="potential-goal-body"><p>${goal.intro}</p><div class="potential-movements">${goal.moves.map(move=>`<article class="potential-movement"><div class="eyebrow">${move[0]}</div><h3>${move[1]}</h3><p>${move[2]}</p><p class="potential-muscles"><strong>Focus:</strong> ${move[3]}</p><a href="${relatedAnatomyHref(goal,move)}">Explore ${escape(move[3].split(',')[0])} in ${escape(goal.title.toLowerCase())} →</a></article>`).join('')}</div>
       </div></details>`).join('')}</div>
-    <a class="pathway-speed-sessions" href="${previewMode?'#athlete-preview/library/sessions':'#library/sessions'}"><span class="eyebrow">READY FOR A FULL SESSION?</span><strong>1-hour plyometric + speed sessions</strong><span>Open six structured sessions in the Exercise Vault <b aria-hidden="true">→</b></span></a>
+    <a class="pathway-speed-sessions" href="${previewMode?'#athlete-preview/potential/sessions':'#potential/sessions'}"><span class="eyebrow">READY FOR A FULL SESSION?</span><strong>1-hour plyometric + speed sessions</strong><span>Open six structured sessions <b aria-hidden="true">→</b></span></a>
     <section class="potential-coach-callout"><div class="eyebrow">MAKE IT YOUR PLAN</div><h2>Two focused weeks can build momentum.</h2>
       <p>Consistent, intentional practice can help you find a rhythm and notice early progress. Every athlete develops at a different pace, so choose the right starting point and progression with your coach.</p>
       <p class="potential-framework">GRIT gives you a framework. Your choices and consistent effort carry that work into the rest of your week.</p>
-      <div class="actions"><a class="button" href="${previewMode?'#athlete-preview/training':'#program'}">GRIT Training with your coach →</a><a class="button secondary" href="${previewMode?'#athlete-preview/library':'#library'}">Explore the exercise vault</a></div>
+      <div class="actions"><a class="button" href="${previewMode?'#athlete-preview/training':'#program'}">GRIT Training with your coach →</a></div>
     </section>
     <p class="potential-safety">Use age-appropriate technique and a coach-selected load. Stop if something hurts and tell your coach. Throwing work should follow your team or throwing coach’s workload guidance.</p>
     <details class="potential-sources"><summary>Research and coaching notes</summary><div><p>These are research-informed starting ideas, not individualized prescriptions. Studies report benefits from supervised, developmentally appropriate resistance training and from structured sprint, strength, and plyometric programs for specific athletic qualities. The studies below cover particular populations and do not guarantee an individual result.</p>
@@ -1824,8 +1826,10 @@ function refreshVisibleSessions() {
   if(page==='home') {
     if(isCoach()) void loadCoachTodaySessions(true);
     else if(isAthlete()) { void showNextSession(profiles[0]?.id,$('athlete-home-next'),true); void loadAthleteUpdates(profiles[0]?.id,$('athlete-home-updates')); }
+    else if(isFamily()) profiles.forEach(profile=>void showNextSession(profile.id,$('family-next-'+profile.id),true));
     return;
   }
+  if(page==='dashboard'&&isFamily()) { profiles.forEach(profile=>void showNextSession(profile.id,$('family-next-'+profile.id),true)); return; }
   if(page==='profile') { void showNextSession(selected,$('athlete-profile-next'),true); void loadAthleteUpdates(selected,$('athlete-profile-updates')); return; }
   if(page==='program'&&isAthlete()) { void showNextSession(profiles[0]?.id,$('athlete-training-next'),true); void loadAthleteHomework(profiles[0]?.id); void loadAthleteTrainingWorkouts(profiles[0]?.id); void loadAthleteSessionSelfScore(profiles[0]?.id,$('athlete-session-self-score')); return; }
   if(page==='portal') {
@@ -4066,6 +4070,14 @@ function setupPhoneFlows(page) {
     }
     container.append(deck); show(panels.has(initial)?initial:'menu'); return { deck,menu,choices,show,panels };
   }
+  function phoneSessionBrowser() {
+    const browser=make('section','phone-sessions-browser',`<div class="eyebrow">SPEED · QUICKNESS · POWER</div><h2>Choose a session</h2><div class="phone-session-choices">${speedSessions.map((item,index)=>`<button type="button" class="secondary" data-session-pick="${index}">${escape(item.title)} →</button>`).join('')}</div><div class="phone-session-phase" hidden></div>`);
+    let sessionIndex=0,phaseIndex=0;
+    const content=browser.querySelector('.phone-session-phase'),choices=browser.querySelector('.phone-session-choices');
+    const paint=()=>{const session=speedSessions[sessionIndex],phase=session.phases[phaseIndex];content.innerHTML=`<button type="button" class="secondary" data-session-list>← All sessions</button><div class="eyebrow">${escape(session.title)}</div><h3>${escape(phase[1])}</h3><strong>${escape(phase[0])}</strong><p>${escape(phase[2])}</p><p class="field-help">Adjust to readiness; stop or regress if discomfort or control changes.</p><div class="phone-movement-pager"><button type="button" class="secondary" data-phase-back ${phaseIndex===0?'disabled':''}>← Previous</button><span>${phaseIndex+1} / ${session.phases.length}</span><button type="button" data-phase-next ${phaseIndex===session.phases.length-1?'disabled':''}>Next →</button></div>`;};
+    browser.addEventListener('click',event=>{const pick=event.target.closest('[data-session-pick]');if(pick){sessionIndex=Number(pick.dataset.sessionPick);phaseIndex=0;choices.hidden=true;browser.querySelector('h2').hidden=true;content.hidden=false;paint();return;}if(event.target.closest('[data-session-list]')){content.hidden=true;choices.hidden=false;browser.querySelector('h2').hidden=false;return;}if(event.target.closest('[data-phase-next]')){phaseIndex=Math.min(speedSessions[sessionIndex].phases.length-1,phaseIndex+1);paint();}if(event.target.closest('[data-phase-back]')){phaseIndex=Math.max(0,phaseIndex-1);paint();}});
+    return browser;
+  }
   if (athlete && (section==='home'||section==='dashboard') && root.querySelector('.athlete-simple-hero')) {
     const children=[...root.children];
     const session=root.querySelector('.athlete-home-essential');
@@ -4081,33 +4093,41 @@ function setupPhoneFlows(page) {
     if(cards) { const items=[...cards.children]; [routes[2],routes[1],routes[0]].forEach((href,index)=>{const item=items.find(card=>card.getAttribute('href')===href);if(item){const label=item.querySelector('.eyebrow');if(label)label.textContent=['01 · DEVELOP','02 · TRAIN','03 · LEARN'][index];links.append(item);}}); }
     explore?.remove();
     flow.menu.insertBefore(links,flow.choices);
+    const curious=make('a','phone-curious-card',`<img src="./images/grit-curiosity-banner.png" alt=""><span><strong>Be curious. Be hungry.</strong><small>Choose your next direction →</small></span>`);curious.href=previewPage?'#athlete-preview/potential':'#potential';flow.menu.insertBefore(curious,links);
     document.body.classList.add('phone-flow','phone-athlete-home');
   } else if (athlete && (section==='training'||section==='program') && root.querySelector('.athlete-training-intro')) {
     const children=[...root.children];
     const focus=root.querySelector('.training-athlete-focus'), next=root.querySelector('#athlete-training-next'), homework=root.querySelector('#homework'), workouts=root.querySelector('.athlete-assigned-training');
-    const chosen=[focus,next,homework,workouts];
+    const gauntlet=root.querySelector('.core-gauntlet');
+    const chosen=[focus,next,homework,workouts,gauntlet];
     const flow=screens(root,'My training',[
       {key:'session',title:'Next session',description:'When we meet again',nodes:[next]},
       {key:'focus',title:'My focus',description:'What I’m developing',nodes:[focus]},
       {key:'homework',title:'Homework',description:'What to work on at home',nodes:[homework]},
       {key:'workouts',title:'My workouts',description:'Movements and coaching cues',nodes:[workouts]},
+      {key:'gauntlet',title:'Core Gauntlet',description:'A coach-led challenge',nodes:[gauntlet]},
       {key:'more',title:'More training',description:'Score, framework and pathways',nodes:children.filter(el=>!chosen.includes(el))}
     ],location.hash.endsWith('/homework')?'homework':'menu');
     const purpose=make('p','phone-training-purpose','Most growth comes from the work and discipline you build on your own. Use GRIT as your guide. Stay hungry. Develop discipline. Everything is earned.');
     flow.menu.insertBefore(purpose,flow.choices);
     flow.menu.insertAdjacentHTML('beforeend',`<a class="phone-home-link" href="${homeRoute}">← Athlete home</a>`);
-    document.body.classList.add('phone-flow');
+    document.body.classList.add('phone-flow','phone-training');
+  } else if (section==='potential' && root.querySelector('.potential-page')) {
+    const page=root.querySelector('.potential-page');
+    const goalNodes=[...page.querySelectorAll('.potential-goal')];
+    const browser=phoneSessionBrowser();
+    const groups=goalNodes.map((goal,index)=>{goal.open=true;const moves=[...goal.querySelectorAll('.potential-movement')];let current=0;const pager=make('div','phone-movement-pager',`<button type="button" class="secondary" data-goal-prev>← Previous</button><span aria-live="polite"></span><button type="button" data-goal-next>Next →</button>`);goal.querySelector('.potential-goal-body')?.append(pager);const update=()=>{moves.forEach((move,i)=>move.hidden=i!==current);pager.querySelector('span').textContent=`${current+1} / ${moves.length}`;pager.querySelector('[data-goal-prev]').disabled=current===0;pager.querySelector('[data-goal-next]').disabled=current===moves.length-1;};pager.querySelector('[data-goal-prev]').onclick=()=>{current=Math.max(0,current-1);update();};pager.querySelector('[data-goal-next]').onclick=()=>{current=Math.min(moves.length-1,current+1);update();};update();return {key:goal.id.replace('pathway-',''),title:athleteGoalPrompts[index][1],description:'Explore movements',nodes:[goal]};});
+    groups.push({key:'sessions',title:'Speed & plyometric sessions',description:'Six one-hour sessions',nodes:[browser]});
+    groups.push({key:'more',title:'More about pathways',description:'Coaching and resources',nodes:[page]});
+    const requested=location.hash.split('/').at(-1);screens(root,'Be curious. Be hungry.',groups,requested==='potential'?'menu':requested);
+    document.body.classList.add('phone-flow','phone-curiosity');
   } else if (section==='library' && root.querySelector('#vault-speed-sessions')) {
     const original=[...root.children];
-    const browser=make('section','phone-sessions-browser',`<div class="eyebrow">SPEED · QUICKNESS · POWER</div><h2>Choose a session</h2><div class="phone-session-choices">${speedSessions.map((item,index)=>`<button type="button" class="secondary" data-session-pick="${index}">${escape(item.title)} →</button>`).join('')}</div><div class="phone-session-phase" hidden></div>`);
+    const browser=phoneSessionBrowser();
     const flow=screens(root,'Exercise vault',[
       {key:'sessions',title:'One-hour sessions',description:'Six speed and plyometric sessions',nodes:[browser]},
       {key:'library',title:'Browse exercises',description:'Search movements and equipment',nodes:original}
     ],location.hash.endsWith('/sessions')?'sessions':location.hash.split('/').at(-1)!=='library'?'library':'menu');
-    let sessionIndex=0,phaseIndex=0;
-    const content=browser.querySelector('.phone-session-phase'),choices=browser.querySelector('.phone-session-choices');
-    const paint=()=>{const session=speedSessions[sessionIndex],phase=session.phases[phaseIndex];content.innerHTML=`<button type="button" class="secondary" data-session-list>← All sessions</button><div class="eyebrow">${escape(session.title)}</div><h3>${escape(phase[1])}</h3><strong>${escape(phase[0])}</strong><p>${escape(phase[2])}</p><p class="field-help">Adjust to readiness; stop or regress if discomfort or control changes.</p><div class="phone-movement-pager"><button type="button" class="secondary" data-phase-back ${phaseIndex===0?'disabled':''}>← Previous</button><span>${phaseIndex+1} / ${session.phases.length}</span><button type="button" data-phase-next ${phaseIndex===session.phases.length-1?'disabled':''}>Next →</button></div>`;};
-    browser.addEventListener('click',event=>{const pick=event.target.closest('[data-session-pick]');if(pick){sessionIndex=Number(pick.dataset.sessionPick);phaseIndex=0;choices.hidden=true;browser.querySelector('h2').hidden=true;content.hidden=false;paint();return;}if(event.target.closest('[data-session-list]')){content.hidden=true;choices.hidden=false;browser.querySelector('h2').hidden=false;return;}if(event.target.closest('[data-phase-next]')){phaseIndex=Math.min(speedSessions[sessionIndex].phases.length-1,phaseIndex+1);paint();}if(event.target.closest('[data-phase-back]')){phaseIndex=Math.max(0,phaseIndex-1);paint();}});
     document.body.classList.add('phone-flow');
   } else if (athlete && section==='profile' && root.querySelector('.athlete-profile-page')) {
     const profile=root.querySelector('.athlete-profile-page'); const children=[...profile.children];
@@ -4237,9 +4257,9 @@ function render() {
   const linkRows=isCoach()&&!athleteFacing
     ? [['Home','#home'],['Athlete roster','#roster'],['Athlete view','#athlete-preview/home'],['Coach workout studio','#program'],['Open session floor','#session'],['Challenges & Leaders','#challenges'],['Exercise library','#library'],['Anatomy','#anatomy'],['Pathways','#potential'],['Performance Metrics · Coming Soon','#lab'],['Family portal','#portal'],['About GRIT','#about']]
       : page==='athlete-preview'
-      ? [['Home','#athlete-preview/home'],['Profile','#athlete-preview/profile'],['GRIT Training','#athlete-preview/training'],['Challenges & Leaders','#athlete-preview/challenges'],['Anatomy','#athlete-preview/anatomy'],['Pathways','#athlete-preview/potential'],['Exercise vault','#athlete-preview/library'],['About GRIT','#about']]
+      ? [['Home','#athlete-preview/home'],['Profile','#athlete-preview/profile'],['GRIT Training','#athlete-preview/training'],['Challenges & Leaders','#athlete-preview/challenges'],['Anatomy','#athlete-preview/anatomy'],['Pathways','#athlete-preview/potential'],['About GRIT','#about']]
     : isAthlete()
-      ? [['Home','#home'],['Athlete home','#dashboard'],['My profile','#profile'],['GRIT Training','#program'],['Challenges & Leaders','#challenges'],['Exercise library','#library'],['Anatomy','#anatomy'],['Pathways','#potential'],['About GRIT','#about']]
+      ? [['Home','#home'],['Athlete home','#dashboard'],['My profile','#profile'],['GRIT Training','#program'],['Challenges & Leaders','#challenges'],['Anatomy','#anatomy'],['Pathways','#potential'],['About GRIT','#about']]
       : user ? [['Home','#home'],['Family home','#dashboard'],['Family portal','#portal'],['Athlete profile','#profile'],['Challenges & Leaders','#challenges'],['Pathways','#potential'],['About GRIT','#about']]
         : [['Home','#home'],['About GRIT','#about'],['Pathways','#potential']];
   navLinks.innerHTML=linkRows.map(([label,href])=>`<a href="${href}">${label}</a>`).join('');
@@ -4263,7 +4283,7 @@ function render() {
     menuLinks.classList.toggle('is-open',open);
   };
   menuLinks.classList.remove('is-open');
-  document.body.classList.remove('phone-flow','phone-athlete-home','phone-coach-home','phone-anatomy','phone-athlete-profile');
+  document.body.classList.remove('phone-flow','phone-athlete-home','phone-coach-home','phone-anatomy','phone-athlete-profile','phone-training','phone-curiosity');
   $('view').innerHTML = views[page]();
   setupPhoneFlows(page);
   bindings[page]?.();
@@ -4762,7 +4782,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=103').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=104').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
