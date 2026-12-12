@@ -462,7 +462,7 @@ function athletePreview() {
   else if(section==='potential') content=potentialView(true);
   else content=library(true);
   return `<section class="athlete-preview-shell"><div class="athlete-preview-controls">
-    <label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>`<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label></div>
+    <a class="coach-preview-return" href="#home">← Coach home</a><label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>`<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label></div>
     <div class="athlete-preview-content">${content}</div><a class="athlete-preview-exit" href="#home">Return to coach home →</a></section>`;
 }
 const PERSONAL_BESTS = [
@@ -3008,7 +3008,7 @@ function bindProgram() {
     if (!item) return;
     if (input.dataset.field) {
       item[input.dataset.field] = input.value;
-      input.closest('details').querySelector('summary').textContent = item.scheduled_on + ' · ' + item.title;
+      input.closest('.workout-card').querySelector(':scope > summary').textContent = item.scheduled_on + ' · ' + item.title;
     } else if (input.dataset.exercise) {
       const field = input.dataset.exercise;
       const step = item.exercises[Number(input.dataset.step)];
@@ -3653,7 +3653,7 @@ function bindAnatomy(readOnlyPreview=false) {
   const showStep = (step, focus = false) => {
     $('view').querySelectorAll('[data-anatomy-pane]').forEach(el => { el.hidden = Number(el.dataset.anatomyPane) !== step; });
     $('view').querySelectorAll('[data-anatomy-step]').forEach(el => { if (Number(el.dataset.anatomyStep) === step) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
-    if (focus) $('view').querySelector('.movement-panel')?.scrollIntoView({block:'start',behavior:'smooth'});
+    if (focus && !matchMedia('(max-width:700px)').matches) $('view').querySelector('.movement-panel')?.scrollIntoView({block:'start',behavior:'smooth'});
   };
   const stanceKey = () => $('anatomy-sport').value;
   const getStance = () => sportMovementFigures[stanceKey()]?.[movement.value] || null;
@@ -4010,6 +4010,11 @@ function setupPhoneFlows(page) {
   const athlete = previewPage || isAthlete();
   const root = previewPage ? document.querySelector('.athlete-preview-content') : $('view');
   if (!root) return;
+  if (section==='anatomy' && root.querySelector('.movement-panel')) {
+    document.body.classList.add('phone-anatomy');
+    const browser=root.querySelector('.muscle-browser');
+    if(browser){const drawer=document.createElement('details');drawer.className='phone-muscle-drawer';drawer.dataset.anatomyPane='1';drawer.hidden=true;drawer.innerHTML='<summary>Browse all muscles</summary>';browser.before(drawer);browser.removeAttribute('data-anatomy-pane');browser.hidden=false;drawer.append(browser);}
+  }
   const homeRoute = previewPage ? '#athlete-preview/home' : '#home';
   const routes = previewPage ? ['#athlete-preview/anatomy','#athlete-preview/training','#athlete-preview/profile'] : ['#anatomy','#program','#profile'];
   const make = (tag, cls, html='') => { const el=document.createElement(tag); el.className=cls; el.innerHTML=html; return el; };
@@ -4046,7 +4051,7 @@ function setupPhoneFlows(page) {
     if(session) flow.menu.insertBefore(session,flow.choices);
     const links=make('nav','phone-home-links',`<a href="${routes[0]}"><span>01 · LEARN</span><strong>Anatomy</strong><b>→</b></a><a href="${routes[1]}"><span>02 · TRAIN</span><strong>My training</strong><b>→</b></a><a href="${routes[2]}"><span>03 · DEVELOP</span><strong>My profile</strong><b>→</b></a>`);
     flow.menu.insertBefore(links,flow.choices);
-    document.body.classList.add('phone-flow');
+    document.body.classList.add('phone-flow','phone-athlete-home');
   } else if (athlete && (section==='training'||section==='program') && root.querySelector('.athlete-training-intro')) {
     const children=[...root.children];
     const focus=root.querySelector('.training-athlete-focus'), next=root.querySelector('#athlete-training-next'), homework=root.querySelector('#homework'), workouts=root.querySelector('.athlete-assigned-training');
@@ -4071,20 +4076,44 @@ function setupPhoneFlows(page) {
       {key:'more',title:'My progress',description:'Session, scores and updates',nodes:children.filter(el=>!known.includes(el))}
     ]);
     document.body.classList.add('phone-flow');
+  } else if (isCoach() && !previewPage && (section==='home'||section==='dashboard') && root.querySelector('.coach-today-disclosure')) {
+    const today=root.querySelector('.coach-today-disclosure'),week=root.querySelector('.coach-week'),requests=root.querySelector('.coach-program-requests'),tools=root.querySelector('.coach-tool-links');
+    const remaining=[...root.children].filter(el=>![today,week,requests,tools].includes(el));
+    const flow=screens(root,'Coach home',[
+      {key:'today',title:'Today’s sessions',description:'Athletes and sessions',nodes:[today]},
+      {key:'week',title:'This week',description:'Upcoming sessions',nodes:[week]},
+      {key:'requests',title:'Training requests',description:'Review athlete requests',nodes:[requests]},
+      {key:'tools',title:'Coach tools',description:'Roster, anatomy and more',nodes:[tools]},
+      {key:'more',title:'More',description:'Updates and resources',nodes:remaining}
+    ]);
+    flow.menu.insertAdjacentHTML('beforeend','<a class="phone-coach-build" href="#program/build"><span>WORKOUT STUDIO</span><strong>Build a workout</strong><b aria-hidden="true">→</b></a><nav class="phone-coach-shortcuts" aria-label="Coach shortcuts"><a href="#roster">Athlete roster →</a><a href="#session">Session floor →</a><a href="#athlete-preview/home">Athlete view →</a></nav>');
+    flow.menu.insertBefore(flow.menu.querySelector('.phone-coach-build'),flow.choices);
+    document.body.classList.add('phone-flow','phone-coach-home');
   } else if (isCoach() && !previewPage && section==='program' && $('plan-form')) {
     const form=$('plan-form'); const children=[...form.children];
-    const stage1=[],stage2=[],stage3=[]; let stage=1;
-    for(const child of children) {
-      if(child.matches('.builder-section-heading') && child.textContent.includes('Build around readiness')) stage=2;
-      if(child.matches('.workout-brief-disclosure')) stage=3;
-      (stage===1?stage1:stage===2?stage2:stage3).push(child);
-    }
-    const stages=[stage1,stage2,stage3].map((nodes,i)=>{const panel=make('section','coach-flow-stage');nodes.forEach(node=>panel.append(node));form.append(panel);panel.hidden=i!==0;return panel;});
+    const core=form.querySelector('.core-program-fields');
+    const labels=[...core.querySelectorAll(':scope > label')];
+    const identity=make('div','phone-builder-fields');
+    labels.slice(0,2).forEach(el=>identity.append(el));
+    const details=make('div','phone-builder-fields');
+    labels.slice(2).forEach(el=>details.append(el));
+    const goal=core.querySelector('#training-goal'); if(goal)details.append(goal);
+    const athleteVisual=form.querySelector(':scope > .program-athlete-visual');
+    const headings=[...form.querySelectorAll(':scope > .builder-section-heading')];
+    const questions=[...form.querySelectorAll(':scope > .build-questions')];
+    const brief=form.querySelector(':scope > .workout-brief-disclosure');
+    const assigned=new Set([core,athleteVisual,...headings,...questions,brief]);
+    const stages=[
+      [core,identity,athleteVisual],
+      [details,headings[0],questions[0]],
+      [headings[1],questions[1]],
+      [brief,...children.filter(el=>!assigned.has(el))]
+    ].map((nodes,i)=>{const panel=make('section','coach-flow-stage'); nodes.filter(Boolean).forEach(node=>panel.append(node));form.append(panel);panel.hidden=i!==0;return panel;});
     const controls=make('div','coach-flow-controls',`<button type="button" class="secondary" data-coach-back>← Back</button><span aria-live="polite"></span><button type="button" data-coach-next>Next →</button>`);form.append(controls);
-    let step=0;
-    const update=()=>{stages.forEach((panel,i)=>panel.hidden=i!==step); controls.querySelector('[data-coach-back]').disabled=step===0; controls.querySelector('[data-coach-next]').hidden=step===2; controls.querySelector('span').textContent=`${step+1} / 3`;};
+    let step=0; const names=['Athlete & date','Sport & focus','Readiness','Build & generate'];
+    const update=()=>{stages.forEach((panel,i)=>panel.hidden=i!==step); controls.querySelector('[data-coach-back]').disabled=step===0; controls.querySelector('[data-coach-next]').hidden=step===stages.length-1; controls.querySelector('span').textContent=`${step+1} / ${stages.length} · ${names[step]}`;};
     controls.querySelector('[data-coach-back]').addEventListener('click',()=>{step=Math.max(0,step-1);update();});
-    controls.querySelector('[data-coach-next]').addEventListener('click',()=>{if(step===0){const required=[...stages[0].querySelectorAll('[required]')];const invalid=required.find(field=>!field.checkValidity());if(invalid){invalid.reportValidity();return;}}step=Math.min(2,step+1);update();}); update();
+    controls.querySelector('[data-coach-next]').addEventListener('click',()=>{const invalid=[...stages[step].querySelectorAll('[required]')].find(field=>!field.checkValidity());if(invalid){invalid.reportValidity();return;}step=Math.min(stages.length-1,step+1);update();}); update();
     const builder=$('generator-disclosure'),review=$('workout-review'),tools=root.querySelector('.training-more-tools');
     const remaining=[...root.children].filter(el=>![builder,review,tools].includes(el));
     builder.open=true;
@@ -4093,10 +4122,16 @@ function setupPhoneFlows(page) {
       {key:'review',title:'Review workout',description:'Edit, swap and assign movements',nodes:[review]},
       {key:'programs',title:'Saved programs',description:'Open a reusable 4–8 week plan',nodes:[tools]},
       {key:'more',title:'More training',description:'Framework and other tools',nodes:remaining}
-    ]);
+    ],location.hash.endsWith('/build')?'build':'menu');
     const previewTarget=$('plan-preview');
     const paginateMovements=()=>{
       previewTarget?.querySelectorAll('.workout-card').forEach(card=>{
+        const sessionFields=card.querySelector(':scope > .program-fields');
+        if(sessionFields && !card.querySelector(':scope > .phone-session-details')) {
+          const details=make('details','phone-session-details','<summary>Session details &amp; muscle map</summary>');
+          const graphic=card.querySelector(':scope > .workout-focus');
+          (graphic||sessionFields).before(details); if(graphic)details.append(graphic);details.append(sessionFields);
+        }
         const movements=[...card.querySelectorAll(':scope > .exercise-edit')];
         if(movements.length<2 || card.querySelector(':scope > .phone-movement-pager')) return;
         const pager=make('div','phone-movement-pager',`<button type="button" class="secondary" data-previous>← Previous</button><span aria-live="polite"></span><button type="button" class="secondary" data-next>Next →</button>`);
@@ -4159,7 +4194,7 @@ function render() {
     menuLinks.classList.toggle('is-open',open);
   };
   menuLinks.classList.remove('is-open');
-  document.body.classList.remove('phone-flow');
+  document.body.classList.remove('phone-flow','phone-athlete-home','phone-coach-home','phone-anatomy');
   $('view').innerHTML = views[page]();
   setupPhoneFlows(page);
   bindings[page]?.();
@@ -4658,7 +4693,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=96').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=97').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
