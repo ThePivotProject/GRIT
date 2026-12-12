@@ -2210,3 +2210,12 @@ dialog .coach-password-form button { min-height:48px; }
   .anatomical-schematic, .anatomy-visuals.portrait-action .anatomical-schematic { width:min(100%,280px); margin:0 auto; }
   .schematic-figure { width:min(100%,220px); }
 }
+/* Visible, touch-friendly anatomy markers and compact athlete navigation. */
+.schematic-point span { width:11px; height:11px; box-shadow:0 0 0 2px #b43f13aa; }
+.schematic-point[aria-pressed=true] span { width:15px; height:15px; }
+.stance-map .muscle-point span { width:17px; height:17px; font-size:.55rem; }
+.profile-fun-section summary { cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.profile-fun-section[open] summary { margin-bottom:14px; }
+.athlete-assigned-training h2 { margin:5px 0 12px; font:800 clamp(1.5rem,3vw,2rem)/1 var(--athletic); }
+.athlete-assigned-training .compact-workout { margin-top:8px; }
+@media(max-width:700px) { .schematic-point span { width:11px; height:11px; } .schematic-point[aria-pressed=true] span { width:15px; height:15px; } }

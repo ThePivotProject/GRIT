@@ -81,7 +81,7 @@ const athleteGoalPrompts = [
   ['speed','I want to get faster'],['strength','I want to get stronger'],['quickness','I want to be quicker'],
   ['hitting','I want to hit harder'],['throw-speed','I want to throw faster'],['throw-consistency','I want to throw more consistently'],
 ];
-const featuredQuote={quote:'Talent is insignificant. I know a lot of talented ruins. Beyond talent lie all the usual words; discipline, structure, effort. But most of all, endurance.',by:'James Baldwin'};
+const featuredQuote={quote:'You are not your grandest plans, you are your everyday habits.'};
 function athleteCuriosityMarkup(previewMode=false) {
   const links=athleteGoalPrompts.map(([goal,label])=>{
     const destination=previewMode ? '#athlete-preview/potential/'+goal : '#potential/'+goal;
@@ -267,7 +267,7 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
   return `<section class="athlete-home-hero">
     ${previewMode ? `<div class="eyebrow">${isCoach()?'ATHLETE VIEW PREVIEW · COACH TOOLS HIDDEN':'ATHLETE HOME PREVIEW · SAMPLE VIEW'}</div>` : '<div class="eyebrow">YOUR GRIT HOME</div>'}
     ${selector}<h1 class="hero-brand-lockup athlete-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
-    <figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote><figcaption>— ${escape(featuredQuote.by)}</figcaption></figure>
+    <figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote></figure>
   </section>
   ${!previewMode?familyHomeScreenPrompt():''}
   <section class="athlete-home-top">
@@ -279,14 +279,14 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
       ${profile?.grit_motto ? `<blockquote>${escape(profile.grit_motto)}</blockquote>` : ''}<a href="${routeFor('profile')}">View athlete profile →</a></div></article>
   </section>
   <nav class="athlete-home-shortcuts" aria-label="Your GRIT shortcuts"><a href="${routeFor('training')}">Homework &amp; training <span>→</span></a><a href="${routeFor('challenges')}">Challenges &amp; leaders <span>→</span></a></nav>
+  <section class="athlete-home-card athlete-training-card"><div class="row"><div><div class="eyebrow">YOUR TRAINING</div><h2>What you’re working on</h2></div><a href="${routeFor('profile')}">Profile →</a></div>
+    <div id="athlete-home-training"><p>${previewMode?'Your coach-assigned workout will appear here.':'Loading assigned training…'}</p></div></section>
   ${athleteCuriosityMarkup(previewMode)}
   <section class="athlete-home-card athlete-progress-notes" id="athlete-home-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2>
     <div id="athlete-home-progress-list">${previewMode?'Your dated coaching notes will appear here.':'Loading your notes…'}</div></section>
   <section class="athlete-home-card grit-level-card"><div class="eyebrow">GRIT SCORE · LAST 7 DAYS</div><h2>Show up hungry. Build discipline.</h2>
     <p class="grit-level-principle">Earned through showing up, staying engaged, giving your best and resetting quickly after any outcome. Your score also tracks your own progress on this month’s focus movement.</p>
     <div id="grit-level-summary">${previewMode?'Your weekly score and team leaderboard will appear here.':'Loading your score and team leaderboard…'}</div></section>
-  <section class="athlete-home-card athlete-training-card"><div class="row"><div><div class="eyebrow">YOUR TRAINING</div><h2>What you’re working on</h2></div><a href="${routeFor('profile')}">Profile →</a></div>
-    <div id="athlete-home-training"><p>${previewMode?'Your coach-assigned workout will appear here.':'Loading assigned training…'}</p></div></section>
   <section class="athlete-home-links" aria-label="Athlete resources">
     <a class="athlete-home-card" href="${selfBuildLink}"><span class="eyebrow">COACH-LED PROGRAMMING</span><strong>Request a 4–12 week program <span>→</span></strong></a>
     <a class="athlete-home-card" href="${routeFor('challenges')}"><span class="eyebrow">CHALLENGES &amp; LEADERS</span><strong>Set a standard. Chase the next step. <span>→</span></strong></a>
@@ -412,7 +412,7 @@ function familyHome() {
       <h2 class="athlete-home-name">Train to become the person who can achieve your goals.</h2>
       <p>Coach updates, your athlete’s next GRIT session, and training in one place.</p>
       <div class="actions"><a class="button" href="#portal">Open family portal</a><a class="button secondary" href="#about">Explore GRIT</a></div>
-      <figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote><figcaption>— ${escape(featuredQuote.by)}</figcaption></figure>
+      <figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote></figure>
     </section>
     ${familyHomeScreenPrompt()}
     ${familyNotificationsMarkup()}
@@ -515,14 +515,16 @@ function athleteProfile(readOnlyPreview=false) {
         ${isCoach()&&!readOnlyPreview?'<a class="button secondary" href="#roster">Edit athlete identity</a>':''}
       </div>
     </header>
+    <section class="panel profile-training-shortcut"><div><div class="eyebrow">MY WEEK IN GRIT</div><strong>Pick up where you left off.</strong></div>
+      <div class="profile-training-actions"><a class="button secondary" href="${homeworkHref}">Homework <span aria-hidden="true">→</span></a><a class="button" href="${trainingHref}">Training <span aria-hidden="true">→</span></a></div></section>
     <section class="panel athlete-profile-section personal-best-section"><div class="row"><div><div class="eyebrow">PERSONAL RECORDS</div><h2>${escape(profile.display_name)}’s personal bests</h2></div></div>
       <form id="athlete-personal-bests-form" data-athlete="${escape(profile.id)}"><div class="athlete-best-grid">${bestCards}</div>
       ${editable?'<div class="actions profile-save-actions"><button type="submit">Save personal bests</button><p class="field-help" id="athlete-personal-bests-status" role="status">Leave fields blank until you have a result to record.</p></div>':'<p class="field-help">Personal records are shared with your coach and linked family.</p>'}</form>
     </section>
-    <section class="panel athlete-profile-section profile-fun-section"><div class="eyebrow">A LITTLE MORE ABOUT ME</div>
+    <details class="panel athlete-profile-section profile-fun-section"><summary><span class="eyebrow">A LITTLE MORE ABOUT ME</span> <strong>My details</strong></summary>
       <form id="athlete-profile-fun-form" data-athlete="${escape(profile.id)}"><div class="profile-fun-grid">${personalityFields}</div>
       ${editable?'<div class="actions profile-save-actions"><button type="submit">Save my details</button><p class="field-help" id="athlete-profile-fun-status" role="status"></p></div>':'<p class="field-help">Personal profile details are shared with your coach and linked family.</p>'}</form>
-    </section>
+    </details>
     <section class="profile-weekly-row">
       <article id="athlete-profile-next" class="panel next-session" aria-live="polite"><div class="eyebrow">NEXT GRIT SESSION</div><p>Loading calendar…</p></article>
       <article class="panel profile-weekly-reflection"><div class="eyebrow">GRIT SCORE · LAST 7 DAYS</div><h2>Track your own progress.</h2>
@@ -530,8 +532,6 @@ function athleteProfile(readOnlyPreview=false) {
       </article>
     </section>
     ${!readOnlyPreview ? `<section id="athlete-profile-updates" class="panel athlete-update-card"><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></section>` : ''}
-    <section class="panel profile-training-shortcut"><div><div class="eyebrow">MY WEEK IN GRIT</div><strong>Pick up where you left off.</strong></div>
-      <div class="profile-training-actions"><a class="button secondary" href="${homeworkHref}">Homework <span aria-hidden="true">→</span></a><a class="button" href="${trainingHref}">Training <span aria-hidden="true">→</span></a></div></section>
     ${coachOnlySections?`<details class="panel athlete-grit-focus profile-grit-focus-lower"><summary><span class="eyebrow">YOUR GRIT FOCUS</span><strong>Your next step, built through consistent effort.</strong></summary>
       <p class="athlete-grit-focus-intro">${gritFocus?`<strong>Developing:</strong> ${escape(gritFocus)}.`:'Your coach will add the focus you are building next.'} ${gritStrength?`<strong>Strength to build on:</strong> ${escape(gritStrength)}.`:''}</p>
       <p>Practice this focus in session and carry your assigned work into the week. <a href="${trainingHref}">Open my training →</a></p>
@@ -655,7 +655,7 @@ function bindAthletePreview() {
   if(!profile)return;
   if(section==='home') void bindAthleteHome(profile,true);
   if(section==='profile') void bindAthleteProfile(true);
-  if(section==='training') void loadAthleteHomework(profile.id);
+  if(section==='training') { void loadAthleteHomework(profile.id); void loadAthleteTrainingWorkouts(profile.id); }
   if(section==='challenges') bindChallenges(true);
   if(section==='anatomy') bindAnatomy(true);
   if(section==='library') bindLibrary(true);
@@ -1084,6 +1084,7 @@ function athleteTraining(readOnlyPreview=false) {
       <div class="athlete-homework-heading"><h2 id="athlete-homework-title">Homework</h2><span id="athlete-homework-status" class="homework-status">Loading…</span></div>
       <div id="athlete-homework-content" class="athlete-homework-content"><p>Loading your assigned work…</p></div>
     </section>
+    <section class="athlete-homework-panel athlete-assigned-training"><div class="eyebrow">YOUR TRAINING</div><h2>Assigned workouts</h2><div id="athlete-training-workouts" aria-live="polite">Loading your workouts…</div></section>
     <section id="athlete-session-self-score" class="panel athlete-session-self-score" aria-live="polite">${readOnlyPreview?'After a session, athletes can rate themselves and compare with their coach’s score.':'Loading your latest session score…'}</section>
     <section class="training-paradox" aria-labelledby="training-paradox-title">
       <header class="training-paradox-heading"><h2 id="training-paradox-title">The Paradox of Talent</h2><span>How hungry are you?</span></header>
@@ -1093,6 +1094,16 @@ function athleteTraining(readOnlyPreview=false) {
       <div class="training-goal-prompts">${athleteGoalPrompts.map(([goal,label])=>`<a href="${goalHref(goal)}">${label}<span aria-hidden="true">→</span></a>`).join('')}</div>
     </section>
     ${coreGauntletMarkup()}${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
+}
+async function loadAthleteTrainingWorkouts(id) {
+  const target=$('athlete-training-workouts');
+  if (!target || !id) return;
+  target.dataset.athlete=id;
+  try {
+    const plans=await readSchedule(id);
+    if (!target.isConnected || target.dataset.athlete!==id) return;
+    target.innerHTML=plans.length ? plans.slice().reverse().map(plan=>compactWorkoutMarkup(plan.title,plan.scheduled_on,plan.exercises,'compact-workout',plan.brief_text)).join('') : '<p>No workouts assigned yet. Your coach will add them here.</p>';
+  } catch(error) { if(target.isConnected && target.dataset.athlete===id) target.textContent='Your workouts could not be loaded. '+explain(error); }
 }
 function homeworkAssignmentText(options,selectedOption=0) {
   const items=(Array.isArray(options)?options:[]).map(option=>typeof option==='string'?{movement:option}:option&&typeof option==='object'?option:{});
@@ -2619,7 +2630,7 @@ function validPlan() {
 function bindProgram() {
   if (!isCoach()) {
     bindTrainingRequests();
-    if (isAthlete()) { void loadAthleteHomework(profiles[0]?.id); void loadAthleteSessionSelfScore(profiles[0]?.id,$('athlete-session-self-score')); }
+    if (isAthlete()) { void loadAthleteHomework(profiles[0]?.id); void loadAthleteTrainingWorkouts(profiles[0]?.id); void loadAthleteSessionSelfScore(profiles[0]?.id,$('athlete-session-self-score')); }
     return;
   }
   void loadCoachProgramTemplates();
@@ -4400,7 +4411,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=87').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=88').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
