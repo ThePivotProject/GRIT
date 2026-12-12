@@ -2565,3 +2565,39 @@ body:not(.landing):not(.phone-athlete-home):not(.tv)::before {
   .upward-viewport { display:flex; flex-direction:column-reverse; overflow-y:auto; overscroll-behavior:contain; height:160px; margin:10px 0; border:1px solid #ffffff35; border-radius:8px; scroll-snap-type:y mandatory; }
   .upward-item { flex:0 0 160px; display:grid; place-items:center; padding:16px; scroll-snap-align:end; background:linear-gradient(135deg,#df693638,#101c2a); color:#fff; font-size:1.05rem; }
 }
+/* Athlete navigation: balanced placement, a cleaner face and upward profile flow. */
+@media (max-width:700px) {
+  body.phone-flow { --athletic:'DM Sans',system-ui,sans-serif; }
+  body.phone-flow:not(.phone-athlete-home):not(.phone-coach-home) #view > .phone-deck { margin-top:clamp(30px,8vh,72px) !important; }
+  body.phone-flow:not(.phone-athlete-home) .athlete-preview-content { min-height:0; }
+  body.phone-flow:not(.phone-athlete-home) .athlete-preview-content .phone-deck { margin-top:clamp(18px,5vh,44px); }
+  body.phone-athlete-profile .athlete-profile-page { min-height:0 !important; }
+  body.phone-athlete-profile .athlete-profile-page > .phone-deck { margin-top:clamp(30px,8vh,72px) !important; }
+  .phone-screen-menu h1,.phone-screen-bar strong,.phone-choice strong,.phone-home-links .athlete-explore-copy strong { font-family:'DM Sans',system-ui,sans-serif; font-weight:650; letter-spacing:-.025em; }
+  .phone-screen-menu h1 { font-size:1.5rem; }
+  .phone-choice strong,.phone-home-links .athlete-explore-copy strong { font-size:1rem; }
+  body.phone-athlete-home .phone-screen-menu > h1 { display:none; }
+  body.phone-athlete-home .phone-home-quote { margin:0; padding:0; border:0; }
+  body.phone-athlete-home .phone-home-quote blockquote { max-width:none; margin:0; color:#fff5ec; font:italic 400 clamp(1.3rem,4.4vw,1.65rem)/1.12 var(--serif); }
+  .phone-training-purpose { margin:0; color:#e8e4e0; font-size:.84rem; line-height:1.35; }
+  .phone-screen-content.phone-up-profile { display:flex; flex-direction:column-reverse; overflow-y:auto; overscroll-behavior:contain; }
+  .phone-up-profile > * { flex:0 0 auto; }
+  .phone-up-profile .athlete-profile-view-hero { margin:0; }
+  .phone-up-profile .profile-fun-section { margin:0 0 10px; }
+  .phone-up-button { margin-left:auto; font-size:.76rem; white-space:nowrap; }
+  .phone-up-records { display:flex; flex-direction:column-reverse; gap:8px; max-height:min(43vh,350px); overflow-y:auto; overscroll-behavior:contain; }
+  .phone-up-records > * { flex:0 0 auto; }
+  .phone-up-records .profile-save-actions { margin:0; }
+}
+@media (max-width:700px) and (max-height:700px) {
+  body.phone-athlete-home .phone-home-quote blockquote { font-size:1.28rem; }
+  body.phone-athlete-home .phone-screen-menu { gap:5px; }
+  .phone-training-purpose { font-size:.76rem; line-height:1.25; }
+  body.phone-flow:not(.phone-athlete-home) #view > .phone-deck { margin-top:20px !important; }
+  body.phone-athlete-profile .athlete-profile-page > .phone-deck { margin-top:20px !important; }
+}
+@media (max-width:700px) and (max-height:700px) {
+  body.phone-flow:not(.phone-athlete-home) .phone-screen-menu { padding:12px; gap:5px; }
+  body.phone-flow:not(.phone-athlete-home) .phone-screen-choices { gap:5px; }
+  body.phone-flow:not(.phone-athlete-home) .phone-choice { padding:8px 12px; }
+}

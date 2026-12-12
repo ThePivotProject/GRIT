@@ -4064,20 +4064,21 @@ function setupPhoneFlows(page) {
       const active=key==='menu'?menu:panels.get(key);
       active?.querySelector('.phone-screen-content')?.scrollTo(0,0);
     }
-    container.append(deck); show(panels.has(initial)?initial:'menu'); return { deck,menu,choices,show };
+    container.append(deck); show(panels.has(initial)?initial:'menu'); return { deck,menu,choices,show,panels };
   }
   if (athlete && (section==='home'||section==='dashboard') && root.querySelector('.athlete-simple-hero')) {
     const children=[...root.children];
     const session=root.querySelector('.athlete-home-essential');
     const extras=children.filter(el=>el!==session);
     const flow=screens(root,'Your GRIT', [{key:'more',title:'More from GRIT',description:'Updates, scores and resources',nodes:extras}]);
-    const greeting=make('p','phone-welcome','Choose where you want to go.'); flow.menu.insertBefore(greeting,flow.choices);
+    const quote=root.querySelector('.athlete-home-quote');
+    if(quote){quote.classList.add('phone-home-quote');flow.menu.insertBefore(quote,flow.choices);}
     if(session) flow.menu.insertBefore(session,flow.choices);
     const links=make('nav','phone-home-links');
     links.setAttribute('aria-label','Your main pages');
     const explore=root.querySelector('.athlete-explore-menu');
     const cards=explore?.querySelector('.athlete-explore-grid');
-    if(cards) links.append(...cards.children);
+    if(cards) { const items=[...cards.children]; [routes[2],routes[1],routes[0]].forEach((href,index)=>{const item=items.find(card=>card.getAttribute('href')===href);if(item){const label=item.querySelector('.eyebrow');if(label)label.textContent=['01 · DEVELOP','02 · TRAIN','03 · LEARN'][index];links.append(item);}}); }
     explore?.remove();
     flow.menu.insertBefore(links,flow.choices);
     document.body.classList.add('phone-flow','phone-athlete-home');
@@ -4092,6 +4093,8 @@ function setupPhoneFlows(page) {
       {key:'workouts',title:'My workouts',description:'Movements and coaching cues',nodes:[workouts]},
       {key:'more',title:'More training',description:'Score, framework and pathways',nodes:children.filter(el=>!chosen.includes(el))}
     ],location.hash.endsWith('/homework')?'homework':'menu');
+    const purpose=make('p','phone-training-purpose','Most growth comes from the work and discipline you build on your own. Use GRIT as your guide. Stay hungry. Develop discipline. Everything is earned.');
+    flow.menu.insertBefore(purpose,flow.choices);
     flow.menu.insertAdjacentHTML('beforeend',`<a class="phone-home-link" href="${homeRoute}">← Athlete home</a>`);
     document.body.classList.add('phone-flow');
   } else if (section==='library' && root.querySelector('#vault-speed-sessions')) {
@@ -4110,13 +4113,20 @@ function setupPhoneFlows(page) {
     const profile=root.querySelector('.athlete-profile-page'); const children=[...profile.children];
     const hero=profile.querySelector('.athlete-profile-view-hero'),fun=profile.querySelector('.profile-fun-section'),bests=profile.querySelector('.personal-best-section');
     const known=[hero,fun,bests];
-    screens(profile,'My profile',[
-      {key:'identity',title:'My profile',description:'Photo, sport and GRIT score',nodes:[hero]},
-      {key:'details',title:'More about me',description:'Motto, favorites and more',nodes:[fun]},
+    if(fun)fun.open=true;
+    if(bests)bests.open=true;
+    const bestForm=bests?.querySelector('#athlete-personal-bests-form'),bestGrid=bestForm?.querySelector('.athlete-best-grid');
+    if(bestForm&&bestGrid){const records=[...bestGrid.children];bestGrid.replaceWith(...records);bestForm.classList.add('phone-up-records');}
+    const flow=screens(profile,'My profile',[
+      {key:'identity',title:'My profile',description:'Photo, sport, score and more about me',nodes:[hero,fun]},
       {key:'records',title:'Personal records',description:'View and update my bests',nodes:[bests]},
       {key:'more',title:'My progress',description:'Session, scores and updates',nodes:children.filter(el=>!known.includes(el))}
     ]);
-    document.body.classList.add('phone-flow');
+    const profilePane=flow.panels.get('identity')?.querySelector('.phone-screen-content');
+    if(profilePane){profilePane.classList.add('phone-up-profile');const bar=flow.panels.get('identity').querySelector('.phone-screen-bar');bar.insertAdjacentHTML('beforeend','<button type="button" class="secondary phone-up-button">Details ↑</button>');bar.querySelector('.phone-up-button').onclick=()=>profilePane.scrollBy({top:-Math.max(200,profilePane.clientHeight*.8),behavior:'smooth'});}
+    const recordsBar=flow.panels.get('records')?.querySelector('.phone-screen-bar');
+    if(recordsBar&&bestForm){recordsBar.insertAdjacentHTML('beforeend','<button type="button" class="secondary phone-up-button">More ↑</button>');recordsBar.querySelector('.phone-up-button').onclick=()=>bestForm.scrollBy({top:-Math.max(160,bestForm.clientHeight*.8),behavior:'smooth'});}
+    document.body.classList.add('phone-flow','phone-athlete-profile');
   } else if (isCoach() && !previewPage && (section==='home'||section==='dashboard') && root.querySelector('.coach-today-disclosure')) {
     const today=root.querySelector('.coach-today-disclosure'),week=root.querySelector('.coach-week'),requests=root.querySelector('.coach-program-requests'),tools=root.querySelector('.coach-tool-links');
     const remaining=[...root.children].filter(el=>![today,week,requests,tools].includes(el));
@@ -4253,7 +4263,7 @@ function render() {
     menuLinks.classList.toggle('is-open',open);
   };
   menuLinks.classList.remove('is-open');
-  document.body.classList.remove('phone-flow','phone-athlete-home','phone-coach-home','phone-anatomy');
+  document.body.classList.remove('phone-flow','phone-athlete-home','phone-coach-home','phone-anatomy','phone-athlete-profile');
   $('view').innerHTML = views[page]();
   setupPhoneFlows(page);
   bindings[page]?.();
@@ -4752,7 +4762,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=102').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=103').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
