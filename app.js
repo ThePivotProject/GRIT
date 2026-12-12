@@ -2,14 +2,14 @@ import { invoiceAmount, invoiceCents, invoiceDraft } from './family-records.js?v
 import { movementFocus, sessionFocus } from './workout-focus.js?v=19';
 import { nextSession } from './appointments.js?v=19';
 import { startNativeDictation, startLocalDictation } from './private-dictation.js?v=18';
-import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=25';
+import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=26';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
-import { addedCore, categories, exercises, makePlan, homeWorkout, workoutBrief, workoutFocus } from './training.js?v=25';
+import { addedCore, addedConditioning, categories, exercises, makePlan, homeWorkout, workoutBrief, workoutFocus } from './training.js?v=26';
 import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportMovementFigures, muscleLabels } from './anatomy.js?v=25';
 import { oneRepBarSpeed } from './hip-thrust-test.js?v=1';
 import { sportAnatomy } from './sports-anatomy.js?v=17';
-import { speedSessions, changeOfDirectionGuide } from './speed-sessions.js?v=1';
+import { speedSessions, changeOfDirectionGuide } from './speed-sessions.js?v=2';
 import { stepsForExercise } from './exercise-instructions.js?v=1';
 import { calendarConnect } from './calendar.js';
 
@@ -336,7 +336,7 @@ function potentialView(previewMode=false) {
       <summary><span class="potential-index">0${index+1}</span><span><span class="eyebrow">${goal.tag}</span><strong>${goal.title}</strong></span><span class="potential-toggle" aria-hidden="true">+</span></summary>
       <div class="potential-goal-body"><p>${goal.intro}</p><div class="potential-movements">${goal.moves.map(move=>`<article class="potential-movement"><div class="eyebrow">${move[0]}</div><h3>${move[1]}</h3><p>${move[2]}</p><p class="potential-muscles"><strong>Focus:</strong> ${move[3]}</p><a href="${relatedAnatomyHref(goal,move)}">Explore ${escape(move[3].split(',')[0])} in ${escape(goal.title.toLowerCase())} →</a></article>`).join('')}</div>
       </div></details>`).join('')}</div>
-    <a class="pathway-speed-sessions" href="${previewMode?'#athlete-preview/library/sessions':'#library/sessions'}"><span class="eyebrow">READY FOR A FULL SESSION?</span><strong>1-hour plyometric + speed sessions</strong><span>Open three structured sessions in the Exercise Vault <b aria-hidden="true">→</b></span></a>
+    <a class="pathway-speed-sessions" href="${previewMode?'#athlete-preview/library/sessions':'#library/sessions'}"><span class="eyebrow">READY FOR A FULL SESSION?</span><strong>1-hour plyometric + speed sessions</strong><span>Open six structured sessions in the Exercise Vault <b aria-hidden="true">→</b></span></a>
     <section class="potential-coach-callout"><div class="eyebrow">MAKE IT YOUR PLAN</div><h2>Two focused weeks can build momentum.</h2>
       <p>Consistent, intentional practice can help you find a rhythm and notice early progress. Every athlete develops at a different pace, so choose the right starting point and progression with your coach.</p>
       <p class="potential-framework">GRIT gives you a framework. Your choices and consistent effort carry that work into the rest of your week.</p>
@@ -1450,7 +1450,7 @@ function program() {
   <section id="injury-review-gate" class="injury-review-gate" hidden><div class="eyebrow">COACH REVIEW</div><p id="injury-review-text"></p><label class="visibility-check"><input id="confirm-injury-review" type="checkbox"> I reviewed this draft against the athlete’s restrictions.</label><small>The note stays on this device and is not shared with the athlete or family.</small></section>
   <div id="plan-preview">${preview.length ? editablePlan() : '<p class="empty-preview">Your workout draft will appear here.</p>'}</div></section>`;
 }
-const workoutPicker = [...coachExercises,...addedCore];
+const workoutPicker = [...coachExercises,...addedCore,...addedConditioning];
 function customBuilderSlot(name,title,caption,accept){
   const items=[...new Map(workoutPicker.filter(accept).map(item=>[item.name,item])).values()].sort((a,b)=>a.name.localeCompare(b.name));
   return `<label class="builder-movement-card" data-builder-card="${escape(name)}"><span class="builder-card-heading"><span class="builder-step">${escape(title)}</span><small>${escape(caption)}</small></span>
@@ -1571,7 +1571,7 @@ function session() {
 
 function library(readOnlyPreview=false) {
   return heading('Exercise vault', 'Browse ' + exercises.length + ' exercises, including your GRIT coaching vault.') + `
-    <details class="vault-sessions" id="vault-speed-sessions"><summary><span class="vault-grit-mark">GRIT<span>.</span></span><span class="vault-session-summary"><strong>1-hour plyometric + speed sessions</strong><small>Three plans · acceleration · change of direction</small></span><span class="vault-open-label">Open sessions</span></summary>
+    <details class="vault-sessions" id="vault-speed-sessions"><summary><span class="vault-grit-mark">GRIT<span>.</span></span><span class="vault-session-summary"><strong>1-hour plyometric + speed sessions</strong><small>Six plans · speed · quickness · explosiveness</small></span><span class="vault-open-label">Open sessions</span></summary>
       <div class="vault-session-content"><div class="eyebrow">GRIT PERFORMANCE SESSIONS</div><p class="vault-session-intro">General session templates. Adjust volume to training age, readiness, surface and movement quality.</p>
         <div class="vault-session-grid">${speedSessions.map((session,index)=>`<details class="vault-session-card"><summary><span class="eyebrow">SESSION 0${index+1} · 60 MIN</span><strong>${escape(session.title)}</strong><small>${escape(session.focus)}</small></summary>
           <ol>${session.phases.map(([time,title,description])=>`<li><time>${escape(time)}</time><div><strong>${escape(title)}</strong><p>${escape(description)}</p></div></li>`).join('')}</ol>
@@ -4094,6 +4094,18 @@ function setupPhoneFlows(page) {
     ],location.hash.endsWith('/homework')?'homework':'menu');
     flow.menu.insertAdjacentHTML('beforeend',`<a class="phone-home-link" href="${homeRoute}">← Athlete home</a>`);
     document.body.classList.add('phone-flow');
+  } else if (section==='library' && root.querySelector('#vault-speed-sessions')) {
+    const original=[...root.children];
+    const browser=make('section','phone-sessions-browser',`<div class="eyebrow">SPEED · QUICKNESS · POWER</div><h2>Choose a session</h2><div class="phone-session-choices">${speedSessions.map((item,index)=>`<button type="button" class="secondary" data-session-pick="${index}">${escape(item.title)} →</button>`).join('')}</div><div class="phone-session-phase" hidden></div>`);
+    const flow=screens(root,'Exercise vault',[
+      {key:'sessions',title:'One-hour sessions',description:'Six speed and plyometric sessions',nodes:[browser]},
+      {key:'library',title:'Browse exercises',description:'Search movements and equipment',nodes:original}
+    ],location.hash.endsWith('/sessions')?'sessions':location.hash.split('/').at(-1)!=='library'?'library':'menu');
+    let sessionIndex=0,phaseIndex=0;
+    const content=browser.querySelector('.phone-session-phase'),choices=browser.querySelector('.phone-session-choices');
+    const paint=()=>{const session=speedSessions[sessionIndex],phase=session.phases[phaseIndex];content.innerHTML=`<button type="button" class="secondary" data-session-list>← All sessions</button><div class="eyebrow">${escape(session.title)}</div><h3>${escape(phase[1])}</h3><strong>${escape(phase[0])}</strong><p>${escape(phase[2])}</p><p class="field-help">Adjust to readiness; stop or regress if discomfort or control changes.</p><div class="phone-movement-pager"><button type="button" class="secondary" data-phase-back ${phaseIndex===0?'disabled':''}>← Previous</button><span>${phaseIndex+1} / ${session.phases.length}</span><button type="button" data-phase-next ${phaseIndex===session.phases.length-1?'disabled':''}>Next →</button></div>`;};
+    browser.addEventListener('click',event=>{const pick=event.target.closest('[data-session-pick]');if(pick){sessionIndex=Number(pick.dataset.sessionPick);phaseIndex=0;choices.hidden=true;browser.querySelector('h2').hidden=true;content.hidden=false;paint();return;}if(event.target.closest('[data-session-list]')){content.hidden=true;choices.hidden=false;browser.querySelector('h2').hidden=false;return;}if(event.target.closest('[data-phase-next]')){phaseIndex=Math.min(speedSessions[sessionIndex].phases.length-1,phaseIndex+1);paint();}if(event.target.closest('[data-phase-back]')){phaseIndex=Math.max(0,phaseIndex-1);paint();}});
+    document.body.classList.add('phone-flow');
   } else if (athlete && section==='profile' && root.querySelector('.athlete-profile-page')) {
     const profile=root.querySelector('.athlete-profile-page'); const children=[...profile.children];
     const hero=profile.querySelector('.athlete-profile-view-hero'),fun=profile.querySelector('.profile-fun-section'),bests=profile.querySelector('.personal-best-section');
@@ -4108,7 +4120,12 @@ function setupPhoneFlows(page) {
   } else if (isCoach() && !previewPage && (section==='home'||section==='dashboard') && root.querySelector('.coach-today-disclosure')) {
     const today=root.querySelector('.coach-today-disclosure'),week=root.querySelector('.coach-week'),requests=root.querySelector('.coach-program-requests'),tools=root.querySelector('.coach-tool-links');
     const remaining=[...root.children].filter(el=>![today,week,requests,tools].includes(el));
+    const upward=make('section','upward-test',`<h2>Try moving upward</h2><p>Pull down in the panel to reveal the next card above, or use the buttons.</p><div class="upward-viewport" tabindex="0" aria-label="Upward scrolling experiment"><div class="upward-item">01 · Start with purpose</div><div class="upward-item">02 · Stay curious</div><div class="upward-item">03 · Put in the work</div><div class="upward-item">04 · Keep going</div></div><div class="phone-movement-pager"><button type="button" class="secondary" data-up-back>Previous</button><span data-up-position aria-live="polite">1 / 4</span><button type="button" data-up-next>Next ↑</button></div>`);
+    let upwardIndex=0;const upwardViewport=upward.querySelector('.upward-viewport');const updateUpward=()=>{upwardViewport.scrollTo({top:-upwardIndex*upwardViewport.clientHeight,behavior:'smooth'});upward.querySelector('[data-up-position]').textContent=`${upwardIndex+1} / 4`;};
+    upwardViewport.addEventListener('scroll',()=>{upwardIndex=Math.max(0,Math.min(3,Math.round(-upwardViewport.scrollTop/upwardViewport.clientHeight)));upward.querySelector('[data-up-position]').textContent=`${upwardIndex+1} / 4`;},{passive:true});
+    upward.querySelector('[data-up-next]').onclick=()=>{upwardIndex=Math.min(3,upwardIndex+1);updateUpward();};upward.querySelector('[data-up-back]').onclick=()=>{upwardIndex=Math.max(0,upwardIndex-1);updateUpward();};
     const flow=screens(root,'Coach home',[
+      {key:'upward',title:'Try upward scrolling',description:'Test the upward idea',nodes:[upward]},
       {key:'today',title:'Today’s sessions',description:'Athletes and sessions',nodes:[today]},
       {key:'week',title:'This week',description:'Upcoming sessions',nodes:[week]},
       {key:'requests',title:'Training requests',description:'Review athlete requests',nodes:[requests]},
@@ -4735,7 +4752,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=101').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=102').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });

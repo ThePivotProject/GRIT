@@ -35,6 +35,42 @@ export const speedSessions = [
       ['55–60 min', 'Cool down', 'Easy walk and comfortable mobility.'],
     ],
   },
+  {
+    title: 'First-step speed + landing control',
+    focus: 'Short starts, controlled stops and low-volume jumps',
+    phases: [
+      ['0–10 min','Dynamic warm-up','Easy movement, mobility, marching and gradual short buildups.'],
+      ['10–18 min','Start preparation','Wall marches and two relaxed 10-yard starts.'],
+      ['18–32 min','Acceleration','5 × 10-yard starts and 3 × 15-yard starts; walk back and rest until ready.'],
+      ['32–45 min','Landing and power','Snap-downs 3 × 3 and broad jump to stick 3 × 3; reset and rest between sets.'],
+      ['45–55 min','Braking','Deceleration stick 4 × 2 short approaches, progressing only with control.'],
+      ['55–60 min','Cool down','Easy walk and comfortable mobility.'],
+    ],
+  },
+  {
+    title: 'Quickness + lateral stability',
+    focus: 'Lateral movement, controlled changes of direction and balance',
+    phases: [
+      ['0–10 min','Dynamic warm-up','Easy movement and progressive lateral mobility.'],
+      ['10–18 min','Movement preparation','Lateral shuffles, crossover steps and balanced holds.'],
+      ['18–30 min','Lateral strength and landing','Lateral lunge 2 × 6 each side; lateral bound and stick 3 × 3 each side.'],
+      ['30–45 min','Quickness','Shuffle to stick 3 × 3 each side; planned 45-degree cut 3 × 2 each side, with full recovery.'],
+      ['45–55 min','Short acceleration','4 × 10-yard starts; rest and keep every effort controlled.'],
+      ['55–60 min','Cool down','Easy walk and comfortable mobility.'],
+    ],
+  },
+  {
+    title: 'Elastic power + acceleration',
+    focus: 'Rhythm, low-volume reactive contacts and short acceleration',
+    phases: [
+      ['0–10 min','Dynamic warm-up','Easy movement, mobility and gradual buildups.'],
+      ['10–18 min','Rhythm preparation','Marches, skips and low ankling at a comfortable pace.'],
+      ['18–30 min','Low plyometrics','Low pogo hops 3 × 6; squat jump to stick 3 × 3. Rest between sets.'],
+      ['30–45 min','Acceleration','4 × 10-yard and 3 × 20-yard accelerations with full recovery.'],
+      ['45–55 min','Controlled direction change','Lateral shuffle to stick 3 × 2 each side. Keep the area clear and reset each rep.'],
+      ['55–60 min','Cool down','Easy walk and comfortable mobility.'],
+    ],
+  },
 ];
 
 export const changeOfDirectionGuide = [
