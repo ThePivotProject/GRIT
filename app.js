@@ -1696,10 +1696,10 @@ function display() {
       </section>
       <section class="tv-workout"><div class="eyebrow">TODAY’S WORK</div><h3 id="display-session-title">Select an athlete on the Session Floor</h3>
         <div class="tv-current-movement"><span class="eyebrow">NOW TRAINING</span><strong id="display-current-movement">Ready for today’s work</strong><small id="display-current-prescription"></small></div><ol id="display-workout" class="tv-workout-list"><li>Assigned workout will appear here.</li></ol>
-        <div id="display-grit-run" class="tv-grit-run" aria-live="polite"><div><span class="eyebrow" id="display-grit-run-label">GRIT RUN · READY</span><strong id="display-grit-run-name">GRIT Run</strong></div><output id="display-grit-run-clock">00:30</output><p id="display-grit-run-athlete">Ready when you are.</p></div></section>
+        <div id="display-challenge" class="tv-challenge" hidden><span class="eyebrow">FINISH STRONG · CHALLENGE</span><strong id="display-challenge-name"></strong><small id="display-challenge-cue"></small></div><div id="display-grit-run" class="tv-grit-run" aria-live="polite"><div><span class="eyebrow" id="display-grit-run-label">GRIT RUN · READY</span><strong id="display-grit-run-name">GRIT Run</strong></div><output id="display-grit-run-clock">00:30</output><p id="display-grit-run-athlete">Ready when you are.</p></div></section>
       <section class="tv-scores"><div class="eyebrow">GRIT IN ACTION</div><div class="tv-total"><span>SESSION SCORE · 50 POINT TARGET</span><strong id="display-score-total">—</strong></div>
         <div class="goal-meter tv-goal-meter"><span class="goal-marker" aria-hidden="true"></span><meter id="display-score-meter" class="tv-score-meter" min="0" max="50" value="0" aria-label="Session points toward 50-point goal"></meter></div>
-        <div class="tv-score-breakdown"><p><span>Showed up</span><b id="display-value-attendance">—</b></p>
+        <p id="display-score-extra" class="tv-score-extra" aria-live="polite"></p><div class="tv-score-breakdown"><p><span>Showed up</span><b id="display-value-attendance">—</b></p>
           <div class="tv-score-entry"><div><span>Focus · engaged in the work</span><b id="display-value-effort">0 / 10</b></div>${scoreControls('score_effort',-1,1)}</div>
           <div class="tv-score-entry"><div><span>Effort · best for today</span><b id="display-value-attitude">0 / 10</b></div>${scoreControls('score_attitude',-1,1)}</div>
           <div class="tv-score-entry"><div><span>Resilience + elasticity · reset and re-engage</span><b id="display-value-resilience">0 / 10</b></div>${scoreControls('score_resilience',-1,1)}</div>
@@ -3248,12 +3248,18 @@ function paintClock(state) {
     const current=items.find(item=>item.current) || items[0];
     if ($('display-current-movement')) $('display-current-movement').textContent=current?.name || 'No workout assigned yet';
     if ($('display-current-prescription')) $('display-current-prescription').textContent=current ? [current.sets && `${current.sets} sets`,current.reps,current.rest && `${current.rest}s rest`].filter(Boolean).join(' · ') : '';
+    const challenge=items.find(item=>item.section==='GRIT GAME · FINISH STRONG');
+    if ($('display-challenge')) $('display-challenge').hidden=!challenge;
+    if ($('display-challenge-name')) $('display-challenge-name').textContent=challenge?.name||'';
+    if ($('display-challenge-cue')) $('display-challenge-cue').textContent=challenge?.cue||challenge?.reps||'';
   }
   if (workout && Array.isArray(state.workout_display)) {
     const next = JSON.stringify(state.workout_display);
     if (workout.dataset.value !== next) {
       workout.dataset.value = next;
-      workout.innerHTML = state.workout_display.length ? state.workout_display.map((exercise,index)=>{
+      const currentIndex=Math.max(0,state.workout_display.findIndex(item=>item.current));
+      const nearby=state.workout_display.map((exercise,index)=>({exercise,index})).filter(({index})=>index>=Math.max(0,currentIndex-1)&&index<=currentIndex+2);
+      workout.innerHTML = nearby.length ? nearby.map(({exercise,index})=>{
         const prescription = [exercise.sets && `${exercise.sets} sets`, exercise.reps, exercise.rest && `${exercise.rest}s rest`, exercise.minutes && `${exercise.minutes} min`].filter(Boolean).join(' · ');
         return `<li class="${exercise.section==='GRIT GAME · FINISH STRONG'?'tv-grit-game ':''}${exercise.current?'tv-current':''}"><span class="tv-workout-index">${String(index+1).padStart(2,'0')}</span><div><strong>${escape(exercise.name)}</strong>${prescription ? `<small>${escape(prescription)}</small>`:''}${exercise.section==='GRIT GAME · FINISH STRONG'&&exercise.cue?`<small class="tv-game-cue">${escape(exercise.cue)}</small>`:''}</div>${exercise.section?`<em>${escape(exercise.section)}</em>`:''}</li>`;
       }).join('') : '<li>No workout assigned yet.</li>';
@@ -3270,7 +3276,8 @@ function paintClock(state) {
   const points = hasScore ? Math.max(0,20+scoreValues.reduce((sum,value)=>sum+value,0)+bonus-Number(state.score_deductions||0)) : 0;
   const scoreMeter=$('display-score-meter');
   if(scoreMeter){scoreMeter.max=50;scoreMeter.value=Math.min(50,points);}
-  if($('display-score-total')) $('display-score-total').textContent=hasScore ? `${points} / 50${points>=50?' · TARGET REACHED':''}${points>50?` · +${points-50} EXTRA CREDIT`:''}` : '—';
+  if($('display-score-total')) $('display-score-total').textContent=hasScore ? `${points} / 50` : '—';
+  if($('display-score-extra')) $('display-score-extra').textContent=hasScore ? (points>50 ? `+${points-50} EXTRA CREDIT` : points===50 ? 'TARGET REACHED' : `${50-points} TO THE TARGET`) : 'SELECT AN ATHLETE TO BEGIN';
   if($('display-value-attendance')) $('display-value-attendance').textContent=hasScore?'+20':'—';
   if($('display-value-effort')) $('display-value-effort').textContent=hasScore?`${scoreValues[0]} / 10`:'0 / 10';
   if($('display-value-attitude')) $('display-value-attitude').textContent=hasScore?`${scoreValues[1]} / 10`:'0 / 10';
@@ -4315,16 +4322,22 @@ function setupPhoneFlows(page) {
         if(sessionFields && !card.querySelector(':scope > .phone-session-details')) {
           const details=make('details','phone-session-details','<summary>Session details &amp; muscle map</summary>');
           const graphic=card.querySelector(':scope > .workout-focus');
-          (graphic||sessionFields).before(details); if(graphic)details.append(graphic);details.append(sessionFields);
+          (graphic||sessionFields).before(details); if(graphic)details.append(graphic);details.append(sessionFields); const libraryRow=card.querySelector(':scope > .row');if(libraryRow)details.append(libraryRow);
         }
         const movements=[...card.querySelectorAll(':scope > .exercise-edit')];
+        movements.forEach(movement=>{
+          if(movement.querySelector(':scope > .phone-movement-options'))return;
+          const options=make('details','phone-movement-options','<summary>Coaching cue, swap &amp; order</summary>');
+          const cue=movement.querySelector(':scope > label'),swap=movement.querySelector(':scope > .movement-swap'),actions=movement.querySelector(':scope > .actions');
+          if(cue||swap||actions){movement.append(options);[cue,swap,actions].filter(Boolean).forEach(node=>options.append(node));}
+        });
         if(movements.length<2 || card.querySelector(':scope > .phone-movement-pager')) return;
         const pager=make('div','phone-movement-pager',`<button type="button" class="secondary" data-previous>← Previous</button><span aria-live="polite"></span><button type="button" class="secondary" data-next>Next →</button>`);
         let current=0;
         const paint=()=>{movements.forEach((movement,i)=>movement.hidden=i!==current);pager.querySelector('span').textContent=`Movement ${current+1} / ${movements.length}`;pager.querySelector('[data-previous]').disabled=current===0;pager.querySelector('[data-next]').disabled=current===movements.length-1;};
         pager.querySelector('[data-previous]').onclick=()=>{current=Math.max(0,current-1);paint();};
         pager.querySelector('[data-next]').onclick=()=>{current=Math.min(movements.length-1,current+1);paint();};
-        movements[0].before(pager);card.querySelectorAll(':scope > .timed-section').forEach(heading=>heading.hidden=true);paint();
+        movements[movements.length-1].after(pager);card.querySelectorAll(':scope > .timed-section').forEach(heading=>heading.hidden=true);paint();
       });
     };
     paginateMovements();
@@ -4880,7 +4893,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=112').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=113').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });

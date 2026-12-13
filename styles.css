@@ -2875,3 +2875,82 @@ body:not(.tv)::after { display:none!important; }
 body:not(.tv) :is(.training-paradox,.training-framework-banner,.athlete-training-intro,.athlete-explore-menu,.athlete-profile-view-hero,.athlete-home-card,.next-session,.workout-review,.exercise-edit,.program-settings,.brief-panel,.coach-builder-footer,.athlete-curiosity-entry,.pathway-speed-sessions,.training-path,.builder-movement-card) { background:#141413!important;box-shadow:none!important;border-radius:3px; }
 body:not(.tv) :is(.training-paradox,.training-framework-banner,.athlete-training-intro) { border-color:#ffffff18; }
 body.phone-athlete-home .phone-home-quote blockquote {font-family:Arial,Helvetica,sans-serif!important;font-style:normal!important;font-weight:600!important;color:#fff!important;line-height:1.2!important;letter-spacing:-.02em!important;}
+
+/* Session display: strong hierarchy for viewing from across the gym. */
+@media(min-width:701px) {
+ body.tv {background:#090909!important;}
+ body.tv main {height:100dvh;min-height:0;padding:0;}
+ .tv-display {height:100%;padding:clamp(18px,2vw,32px);gap:10px;border:0;box-shadow:none;background:linear-gradient(125deg,#18100c,#0b0b0b 44%);grid-template-rows:auto minmax(0,1fr) auto auto auto;}
+ .tv-branding {padding-bottom:10px;border-color:#ffffff22;}
+ .tv-brand-mark {font:italic 800 clamp(2.2rem,4vw,4rem)/1 Arial,sans-serif;letter-spacing:-.07em;}
+ .tv-live-grid {grid-template-columns:minmax(175px,.62fr) minmax(330px,1.28fr) minmax(300px,1fr);gap:18px;}
+ .tv-athlete,.tv-workout,.tv-scores {background:#111110;border:0;padding:clamp(14px,1.5vw,24px);}
+ .tv-athlete h2 {font:700 clamp(2rem,3.2vw,3.8rem)/1 Arial,sans-serif;letter-spacing:-.04em;}
+ .tv-workout {grid-template-rows:auto auto auto minmax(0,1fr) auto auto;gap:5px;}
+ .tv-workout h3 {font:600 clamp(1.05rem,1.4vw,1.5rem)/1.15 Arial,sans-serif;color:#c8c4c0;}
+ .tv-current-movement {min-height:0;margin:4px 0;padding:14px 16px;background:#211813;border-left:4px solid #ed6b2b;}
+ .tv-current-movement strong {font:700 clamp(1.8rem,3.2vw,3.6rem)/1.05 Arial,sans-serif;letter-spacing:-.04em;}
+ .tv-workout-list li {padding:5px 4px;}
+ .tv-total strong {font:700 clamp(2.6rem,4vw,5rem)/1 Arial,sans-serif;letter-spacing:-.055em;white-space:nowrap;}
+ .tv-score-extra {margin:0 0 8px;color:#ff9c60;font-size:clamp(.75rem,1vw,1rem);font-weight:700;letter-spacing:.08em;}
+ .tv-score-entry,.tv-score-breakdown p {font-size:clamp(.85rem,1vw,1.1rem);padding:6px 0;}
+ .tv-challenge {display:grid;gap:3px;padding:10px 12px;background:#211813;border-left:3px solid #ed6b2b;}
+ .tv-challenge strong {color:#fff;font-size:clamp(1rem,1.3vw,1.4rem);}
+ .tv-challenge small {color:#e1d8d1;font-size:.8rem;}
+ .tv-prompt-card {margin:0;padding:8px 12px;background:#111110;border-left:3px solid #ed6b2b;}
+ .tv-prompt-card ol {margin:4px 0 0;}
+ .tv-controls {margin:0;}
+}
+@media(max-width:700px) {
+ body[data-page="program"].phone-flow .coach-flow-stage {background:transparent;border:0;box-shadow:none;padding:6px 0;}
+ body[data-page="program"].phone-flow .quick-workout-focus {margin:4px 0 12px;}
+ body[data-page="program"].phone-flow .coach-flow-controls {margin:10px 0;}
+ body[data-page="program"].phone-flow .phone-session-details,body[data-page="program"].phone-flow .phone-movement-options {margin:8px 0;padding:8px 10px;border:1px solid #ffffff25;background:#171716;}
+ body[data-page="program"].phone-flow .phone-movement-options > summary,body[data-page="program"].phone-flow .phone-session-details > summary {color:#ffad80;font-weight:600;}
+ body[data-page="program"].phone-flow .exercise-prescription {gap:6px;}
+ body[data-page="program"].phone-flow .phone-movement-pager {margin:6px 0;}
+ body[data-page="program"].phone-flow .phone-movement-pager button {padding:7px 10px;}
+}
+body.interior-art:not(.landing):not(.phone-athlete-home):not(.tv)::before { background:#0b0b0b!important; }
+@media(max-width:700px) {
+ body[data-page="program"].phone-flow .exercise-prescription {grid-template-columns:.7fr 1.4fr .8fr;}
+ body[data-page="program"].phone-flow .exercise-prescription label:nth-child(2) {grid-column:auto;}
+ body[data-page="program"].phone-flow .exercise-prescription label {font-size:.7rem;}
+ body[data-page="program"].phone-flow .exercise-prescription input {min-width:0;padding:7px;}
+ body[data-page="program"].phone-flow .exercise-edit {padding:9px!important;margin:6px 0;}
+ body[data-page="program"].phone-flow .exercise-card-heading h3 {font-size:1rem;margin:2px 0;}
+ body[data-page="program"].phone-flow .movement-why {font-size:.75rem;margin:4px 0;}
+}
+@media(max-width:700px) {
+ body[data-page="program"].phone-flow #notice {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+ body[data-page="program"].phone-flow .workout-card {padding:6px!important;margin:4px 0!important;}
+ body[data-page="program"].phone-flow .exercise-card-top {gap:5px;}
+ body[data-page="program"].phone-flow .exercise-number {display:none;}
+ body[data-page="program"].phone-flow .exercise-focus-tags {gap:3px;}
+}
+@media(min-width:701px) {
+ body.tv main {display:block;}
+ body.tv #view {height:100%;min-height:0;}
+ body.tv #view > .tv-display {margin:0;height:100%;min-height:0;}
+}
+@media(min-width:701px) and (max-height:800px) {
+ .tv-display {padding:12px 18px;gap:5px;}
+ .tv-branding {padding-bottom:5px;}
+ .tv-brand-mark {font-size:2.4rem;}
+ .tv-wall-clock time {font-size:2rem;}
+ .tv-prompt-card {padding:5px 9px;}
+ .tv-encouragement {padding-top:4px;}
+ .tv-athlete,.tv-workout,.tv-scores {padding:10px 12px;}
+ .tv-score-principle,.tv-next {display:none;}
+ .tv-total {margin:2px 0;padding:2px 0;}
+ .tv-total strong {font-size:2.35rem;}
+ .tv-score-meter {height:10px;margin:4px 0;}
+ .tv-score-extra {margin:2px 0;font-size:.7rem;}
+ .tv-score-breakdown {gap:0;}
+ .tv-score-entry,.tv-score-breakdown p {font-size:.75rem;padding:2px 0;}
+ .tv-score-entry-actions button {min-width:29px;min-height:28px;padding:1px 6px;}
+ .tv-score-control-status {margin:2px 0;font-size:.62rem;}
+ .tv-current-movement {padding:8px 10px;}
+ .tv-current-movement strong {font-size:2rem;}
+ .tv-challenge,.tv-grit-run {padding:6px 8px;margin-top:4px;}
+}
