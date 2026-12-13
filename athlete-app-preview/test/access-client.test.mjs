@@ -41,3 +41,17 @@ test('sends a verified enrollment token and preserves a leading-zero PIN', async
   assert.equal(calls[0].body.pin, '0123');
   assert.throws(() => client.setPin(id, '', '0123'));
 });
+
+test('does not mistake rejected PIN or locked accounts for successful sign-in', async () => {
+  for (const state of ['wrong', 'locked', 'invalid', 'unavailable']) {
+    const client = createAccessClient({ endpoint: 'https://example.test/access', fetchImpl: async () => ({ ok: true, json: async () => ({ state }) }) });
+    await assert.rejects(client.signIn(id, '1234'));
+  }
+});
+
+test('rejects malformed or explicitly failed server responses', async () => {
+  for (const body of [null, [], {error:'rejected'}]) {
+    const client = createAccessClient({ endpoint: 'https://example.test/access', fetchImpl: async () => ({ok:true, json:async()=>body}) });
+    await assert.rejects(client.signIn(id, '1234'));
+  }
+});

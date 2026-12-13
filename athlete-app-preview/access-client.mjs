@@ -9,7 +9,13 @@ export function createAccessClient({ endpoint, fetchImpl = fetch }) {
       body:JSON.stringify({action,...payload})
     });
     if (!response.ok) throw new Error('Sign-in is temporarily unavailable. Please try again.');
-    return response.json();
+    let result;
+    try { result = await response.json(); } catch { throw new Error('Sign-in is temporarily unavailable. Please try again.'); }
+    if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('Sign-in is temporarily unavailable. Please try again.');
+    const messages = { wrong: 'That code or PIN did not match. Please try again.', locked: 'Too many attempts. Please try again later.', invalid: 'This request has expired or is invalid. Please start again.', unavailable: 'Sign-in is temporarily unavailable. Please try again.' };
+    if (Object.hasOwn(messages, result.state)) throw new Error(messages[result.state]);
+    if (result.error) throw new Error('Sign-in could not be completed. Please try again.');
+    return result;
   }
   function athleteId(value) {
     if (typeof value !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)) throw new Error('Choose an athlete.');
