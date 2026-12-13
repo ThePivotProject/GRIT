@@ -4246,6 +4246,8 @@ function render() {
   if (page!=='portal' || isCoach()) clearAthleteLoginBackdrop();
   document.body.classList.toggle('tv', page === 'display');
   document.body.classList.toggle('landing', page === 'home' || (page === 'dashboard' && !isCoach()));
+  const previewHome = page === 'athlete-preview' && (location.hash.split('/')[1] || 'home') === 'home';
+  document.body.classList.toggle('interior-art', page !== 'home' && page !== 'dashboard' && !previewHome);
   document.body.dataset.page = page;
   document.body.dataset.page = page;
   $('route-label').textContent = names[page].toUpperCase();
@@ -4783,7 +4785,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=105').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=106').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });

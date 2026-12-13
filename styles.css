@@ -2715,3 +2715,19 @@ body:not(.landing):not(.phone-athlete-home):not(.tv)::before {
   body.phone-curiosity .phone-screen-content > .potential-goal > summary { display:none; }
   body.phone-curiosity .potential-goal-body > p { font-size:.88rem; line-height:1.35; margin:0 0 8px; }
 }
+
+/* Interior pages use the supplied Pivot Project image without stretching. */
+body.interior-art:not(.landing):not(.phone-athlete-home):not(.tv)::before {
+  background-color:#070e1b;
+  background-image:linear-gradient(#07111b22,#07111b55),url('./images/pivot-interior.jpg');
+  background-size:100% 100%,cover;
+  background-position:center,center;
+  background-repeat:no-repeat;
+}
+body.tv.interior-art { background:#070e1b url('./images/pivot-interior.jpg') center / contain no-repeat fixed; }
+@media (max-width:700px) {
+  body.interior-art:not(.landing):not(.phone-athlete-home):not(.tv)::before {
+    background-size:100% 100%,100% auto;
+    background-position:center,center top;
+  }
+}
