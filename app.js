@@ -2,16 +2,15 @@ import { invoiceAmount, invoiceCents, invoiceDraft } from './family-records.js?v
 import { movementFocus, sessionFocus } from './workout-focus.js?v=19';
 import { nextSession } from './appointments.js?v=19';
 import { startNativeDictation, startLocalDictation } from './private-dictation.js?v=18';
-import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=26';
+import { makeTimedWorkout, timedBrief } from './timed-workout.js?v=23';
 import { coachCategories, coachExercises } from './coach-exercises.js?v=7';
 import { url, key } from './config.js';
-import { addedCore, addedConditioning, categories, exercises, makePlan, homeWorkout, workoutBrief, workoutFocus } from './training.js?v=26';
+import { addedCore, categories, exercises, makePlan, workoutBrief, workoutFocus } from './training.js?v=23';
 import { muscles, muscleLoad, muscleCapacity, muscleEngagement, athleteRegions, sportMovementFigures, muscleLabels } from './anatomy.js?v=25';
 import { oneRepBarSpeed } from './hip-thrust-test.js?v=1';
 import { sportAnatomy } from './sports-anatomy.js?v=17';
-import { speedSessions, changeOfDirectionGuide } from './speed-sessions.js?v=2';
+import { speedSessions, changeOfDirectionGuide } from './speed-sessions.js?v=1';
 import { stepsForExercise } from './exercise-instructions.js?v=1';
-import { visualForExercise } from './exercise-visuals.js?v=2';
 import { calendarConnect } from './calendar.js';
 
 const rememberKey = 'grit-remember-device';
@@ -82,7 +81,7 @@ const athleteGoalPrompts = [
   ['speed','I want to get faster'],['strength','I want to get stronger'],['quickness','I want to be quicker'],
   ['hitting','I want to hit harder'],['throw-speed','I want to throw faster'],['throw-consistency','I want to throw more consistently'],
 ];
-const featuredQuote={quote:'You are not your grandest plans, you are your everyday habits.'};
+const featuredQuote={quote:'Talent is insignificant. I know a lot of talented ruins. Beyond talent lie all the usual words; discipline, structure, effort. But most of all, endurance.',by:'James Baldwin'};
 function athleteCuriosityMarkup(previewMode=false) {
   const links=athleteGoalPrompts.map(([goal,label])=>{
     const destination=previewMode ? '#athlete-preview/potential/'+goal : '#potential/'+goal;
@@ -137,8 +136,6 @@ let calendarEvents = [];
 let videoUrl = '';
 let profilePhotoPreviewUrl = '';
 let recognition;
-let sessionScoreVoiceHandle;
-let sessionScoreVoiceGeneration=0;
 let commandRecognition;
 let commandLocalHandle;
 let commandListening = false;
@@ -263,31 +260,44 @@ async function cleanProfilePhoto(file) {
 }
 
 function athleteHomeMarkup(profile, previewMode = false, includeSelector = true) {
-  const routeFor = section => previewMode ? `#athlete-preview/${section}` : ({home:'#home',profile:'#profile',training:'#program',challenges:'#challenges',anatomy:'#anatomy',potential:'#potential',library:'#library'}[section]||'#home');
-  const selector = previewMode && isCoach() && includeSelector ? `<label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>`<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>` : '';
-  return `<section class="athlete-home-hero athlete-simple-hero"><div class="eyebrow">YOUR GRIT HOME</div>${selector}<h1 class="hero-brand-lockup athlete-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1><figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote></figure></section>
+  const routeFor = section => previewMode ? `#athlete-preview/${section}` : ({home:'#home',profile:'#profile',training:'#program',progress:'#profile',challenges:'#challenges',anatomy:'#anatomy',potential:'#potential',library:'#library'}[section]||'#home');
+  const selfBuildLink = routeFor('training');
+  const selector = previewMode && isCoach() && includeSelector ? `<label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>
+    `<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label>` : '';
+  return `<section class="athlete-home-hero">
+    ${previewMode ? `<div class="eyebrow">${isCoach()?'ATHLETE VIEW PREVIEW · COACH TOOLS HIDDEN':'ATHLETE HOME PREVIEW · SAMPLE VIEW'}</div>` : '<div class="eyebrow">YOUR GRIT HOME</div>'}
+    ${selector}<h1 class="hero-brand-lockup athlete-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
+    <figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote><figcaption>— ${escape(featuredQuote.by)}</figcaption></figure>
+  </section>
   ${!previewMode?familyHomeScreenPrompt():''}
-  <a class="athlete-curiosity-entry" href="${routeFor('potential')}"><img src="./images/grit-curiosity-banner.png" alt=""><span><strong>Be curious. Be hungry.</strong><small>Explore your next direction →</small></span></a>
-  ${!previewMode ? `<article class="athlete-home-card athlete-update-card" id="athlete-home-updates" hidden><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></article>` : ''}
-  <section class="athlete-home-top athlete-home-essential"><article class="athlete-home-card athlete-next" id="athlete-home-next"><div class="eyebrow">NEXT GRIT SESSION</div><p>Checking your schedule…</p></article></section>
-  <details class="athlete-explore-menu" open><summary><span><span class="eyebrow">YOUR GRIT</span><strong>Explore your next step</strong></span><span class="athlete-explore-toggle">Open / close</span></summary>
-    <nav class="athlete-explore-grid" aria-label="Your main pages">
-      <a class="athlete-explore-card" href="${routeFor('anatomy')}"><div class="athlete-explore-image"><img src="./images/anatomy-softball-pitching.jpg" alt="" loading="lazy"></div><div class="athlete-explore-copy"><span class="eyebrow">01 · LEARN</span><strong>Performance anatomy</strong><small>Understand how you move</small><span aria-hidden="true">→</span></div></a>
-      <a class="athlete-explore-card" href="${routeFor('training')}"><div class="athlete-explore-image"><img src="./images/grit-background-portrait.jpg" alt="" loading="lazy"></div><div class="athlete-explore-copy"><span class="eyebrow">02 · TRAIN</span><strong>My training</strong><small>Focus, homework &amp; workouts</small><span aria-hidden="true">→</span></div></a>
-      <a class="athlete-explore-card" href="${routeFor('profile')}"><div class="athlete-explore-image athlete-explore-profile"><img id="athlete-home-photo" alt="" hidden><span id="athlete-home-photo-placeholder" aria-hidden="true"><img src="./images/grit-placeholder-square.jpg" alt=""></span></div><div class="athlete-explore-copy"><span class="eyebrow">03 · DEVELOP</span><strong>My profile</strong><small>My story &amp; personal bests</small><span aria-hidden="true">→</span></div></a>
-    </nav>
-  </details>
-  <section class="athlete-home-card athlete-training-card"><div class="row"><div><div class="eyebrow">KEEP BUILDING</div><h2>Your assigned training</h2></div><a href="${routeFor('training')}">Open training →</a></div><div id="athlete-home-training"><p>Loading assigned training…</p></div></section>
-  <details class="athlete-home-more"><summary><span>Explore more GRIT</span><small>Notes, score &amp; resources</small></summary>
-    ${athleteCuriosityMarkup(previewMode)}
-    <section class="athlete-home-card athlete-progress-notes" id="athlete-home-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2><div id="athlete-home-progress-list">Loading your notes…</div></section>
-    <section class="athlete-home-card grit-level-card"><div class="eyebrow">GRIT SCORE · LAST 7 DAYS</div><h2>Show up hungry. Build discipline.</h2><div id="grit-level-summary">${previewMode?'Your weekly score and team leaderboard will appear here.':'Loading your score…'}</div></section>
-    <nav class="athlete-resource-links" aria-label="More GRIT resources"><a href="${routeFor('challenges')}">Challenges &amp; leaders →</a><a href="${routeFor('anatomy')}">Performance anatomy →</a><a href="${routeFor('potential')}">Pathways →</a></nav>
-  </details>`;
+  <section class="athlete-home-top">
+    ${!previewMode ? `<article class="athlete-home-card athlete-update-card" id="athlete-home-updates"><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></article>` : ''}
+    <article class="athlete-home-card athlete-next" id="athlete-home-next"><div class="eyebrow">NEXT GRIT SESSION</div><p>${previewMode?'Your upcoming session appears here after sign-in.':'Checking your schedule…'}</p></article>
+    <article class="athlete-home-card athlete-profile-card"><div class="athlete-home-profile-photo"><img id="athlete-home-photo" alt="${escape(profile?.display_name||'Athlete')}" hidden><span id="athlete-home-photo-placeholder">GRIT</span></div>
+      <div class="athlete-home-profile-copy"><div class="eyebrow">YOUR ATHLETE PROFILE</div><h2>${escape(profile?.display_name||'Your profile')}</h2>
+      <p>${escape([profile?.sport,profile?.position].filter(Boolean).join(' · ')||'Your sport and position')}</p>
+      ${profile?.grit_motto ? `<blockquote>${escape(profile.grit_motto)}</blockquote>` : ''}<a href="${routeFor('profile')}">View athlete profile →</a></div></article>
+  </section>
+  <nav class="athlete-home-shortcuts" aria-label="Your GRIT shortcuts"><a href="${routeFor('training')}">Homework &amp; training <span>→</span></a><a href="${routeFor('challenges')}">Challenges &amp; leaders <span>→</span></a></nav>
+  ${athleteCuriosityMarkup(previewMode)}
+  <section class="athlete-home-card athlete-progress-notes" id="athlete-home-progress-notes"><div class="eyebrow">YOUR GRIT HISTORY</div><h2>Progress notes</h2>
+    <div id="athlete-home-progress-list">${previewMode?'Your dated coaching notes will appear here.':'Loading your notes…'}</div></section>
+  <section class="athlete-home-card grit-level-card"><div class="eyebrow">GRIT SCORE · LAST 7 DAYS</div><h2>Show up hungry. Build discipline.</h2>
+    <p class="grit-level-principle">Earned through showing up, staying engaged, giving your best and resetting quickly after any outcome. Your score also tracks your own progress on this month’s focus movement.</p>
+    <div id="grit-level-summary">${previewMode?'Your weekly score and team leaderboard will appear here.':'Loading your score and team leaderboard…'}</div></section>
+  <section class="athlete-home-card athlete-training-card"><div class="row"><div><div class="eyebrow">YOUR TRAINING</div><h2>What you’re working on</h2></div><a href="${routeFor('profile')}">Profile →</a></div>
+    <div id="athlete-home-training"><p>${previewMode?'Your coach-assigned workout will appear here.':'Loading assigned training…'}</p></div></section>
+  <section class="athlete-home-links" aria-label="Athlete resources">
+    <a class="athlete-home-card" href="${selfBuildLink}"><span class="eyebrow">COACH-LED PROGRAMMING</span><strong>Request a 4–12 week program <span>→</span></strong></a>
+    <a class="athlete-home-card" href="${routeFor('challenges')}"><span class="eyebrow">CHALLENGES &amp; LEADERS</span><strong>Set a standard. Chase the next step. <span>→</span></strong></a>
+    <a class="athlete-home-card" href="${routeFor('anatomy')}"><span class="eyebrow">PERFORMANCE ANATOMY</span><strong>Understand how you move <span>→</span></strong></a>
+    <a class="athlete-home-card" href="${routeFor('potential')}"><span class="eyebrow">PATHWAYS · TURN MOTIVATION INTO DISCIPLINE</span><strong>Choose your next direction <span>→</span></strong></a>
+    <a class="athlete-home-card" href="${routeFor('library')}"><span class="eyebrow">EXERCISE VAULT</span><strong>Explore the movements <span>→</span></strong></a>
+  </section>
+  `;
 }
 function potentialView(previewMode=false) {
   const requestedGoal=location.hash.split('/')[previewMode?2:1];
-  if(requestedGoal==='sessions' && !matchMedia('(max-width:700px)').matches) return `<section class="panel potential-session-list"><div class="eyebrow">BE CURIOUS · BE HUNGRY</div><h1>Speed &amp; plyometric sessions</h1><p>Six one-hour sessions. Work with your coach and adjust for readiness.</p>${speedSessions.map(session=>`<details class="vault-session-card"><summary><strong>${escape(session.title)}</strong><small>${escape(session.focus)}</small></summary><ol>${session.phases.map(([time,title,description])=>`<li><time>${escape(time)}</time> <strong>${escape(title)}</strong><p>${escape(description)}</p></li>`).join('')}</ol></details>`).join('')}<a href="${previewMode?'#athlete-preview/potential':'#potential'}">← All pathways</a></section>`;
   const goals = [
     { id:'speed',title:'Get faster', tag:'SPEED + ACCELERATION', intro:'Build a strong first step and project forward with control.', moves:[
       ['Wall-drive march','3 × 5 controlled drives per side','Practice a firm push into the ground and a stable trunk.','Glutes, hamstrings, calves, trunk'],
@@ -309,9 +319,9 @@ function potentialView(previewMode=false) {
       ['Step-behind light-ball throw','3 × 3 each side','With a coach, use a light medicine ball to practice transferring force from the floor through the trunk.','Glutes, hips, obliques, upper back'],
       ['Split-squat isometric hold','3 × 15 seconds each side','Hold a comfortable split stance with control to build lower-body stability.','Glutes, quadriceps, hamstrings'],
       ['Band external rotation','2 × 8 each side','Keep the elbow gently at your side and rotate the forearm outward through a pain-free range.','Rotator cuff, rear shoulder'] ]},
-    { id:'throw-consistency',title:'Throw more consistently', tag:'BALANCE + REPEATABLE CONTROL', intro:'Build balance, trunk control and shoulder support with low-intensity conditioning. Your throwing coach guides throwing mechanics.', moves:[
+    { id:'throw-consistency',title:'Throw more consistently', tag:'BALANCE + REPEATABLE CONTROL', intro:'Build repeatable balance and direction with low-intensity work and feedback from your throwing coach.', moves:[
       ['Single-leg balance and hold','3 × 15 seconds each side','Stand tall on one leg and keep the hips level; use support if needed.','Glutes, foot and ankle stabilizers, trunk'],
-      ['Pallof press','3 × 6 each side','Press a light band forward without letting the trunk turn; move with control.','Obliques, trunk, shoulder stabilizers'],
+      ['Step-and-throw to a close target','3 × 5 easy throws','At a comfortable distance, repeat a smooth step toward the target and finish balanced.','Glutes, trunk, shoulder stabilizers'],
       ['Band row with steady finish','3 × 8','Pull a light band toward the ribs and pause without shrugging.','Upper back, rear shoulder, arms'] ]}
   ];
   const activeAthlete=profiles.find(item=>item.id===selected)||coached().find(item=>item.id===selected);
@@ -339,11 +349,11 @@ function potentialView(previewMode=false) {
       <summary><span class="potential-index">0${index+1}</span><span><span class="eyebrow">${goal.tag}</span><strong>${goal.title}</strong></span><span class="potential-toggle" aria-hidden="true">+</span></summary>
       <div class="potential-goal-body"><p>${goal.intro}</p><div class="potential-movements">${goal.moves.map(move=>`<article class="potential-movement"><div class="eyebrow">${move[0]}</div><h3>${move[1]}</h3><p>${move[2]}</p><p class="potential-muscles"><strong>Focus:</strong> ${move[3]}</p><a href="${relatedAnatomyHref(goal,move)}">Explore ${escape(move[3].split(',')[0])} in ${escape(goal.title.toLowerCase())} →</a></article>`).join('')}</div>
       </div></details>`).join('')}</div>
-    <a class="pathway-speed-sessions" href="${previewMode?'#athlete-preview/potential/sessions':'#potential/sessions'}"><span class="eyebrow">READY FOR A FULL SESSION?</span><strong>1-hour plyometric + speed sessions</strong><span>Open six structured sessions <b aria-hidden="true">→</b></span></a>
+    <a class="pathway-speed-sessions" href="${previewMode?'#athlete-preview/library/sessions':'#library/sessions'}"><span class="eyebrow">READY FOR A FULL SESSION?</span><strong>1-hour plyometric + speed sessions</strong><span>Open three structured sessions in the Exercise Vault <b aria-hidden="true">→</b></span></a>
     <section class="potential-coach-callout"><div class="eyebrow">MAKE IT YOUR PLAN</div><h2>Two focused weeks can build momentum.</h2>
       <p>Consistent, intentional practice can help you find a rhythm and notice early progress. Every athlete develops at a different pace, so choose the right starting point and progression with your coach.</p>
       <p class="potential-framework">GRIT gives you a framework. Your choices and consistent effort carry that work into the rest of your week.</p>
-      <div class="actions"><a class="button" href="${previewMode?'#athlete-preview/training':'#program'}">GRIT Training with your coach →</a></div>
+      <div class="actions"><a class="button" href="${previewMode?'#athlete-preview/training':'#program'}">GRIT Training with your coach →</a><a class="button secondary" href="${previewMode?'#athlete-preview/library':'#library'}">Explore the exercise vault</a></div>
     </section>
     <p class="potential-safety">Use age-appropriate technique and a coach-selected load. Stop if something hurts and tell your coach. Throwing work should follow your team or throwing coach’s workload guidance.</p>
     <details class="potential-sources"><summary>Research and coaching notes</summary><div><p>These are research-informed starting ideas, not individualized prescriptions. Studies report benefits from supervised, developmentally appropriate resistance training and from structured sprint, strength, and plyometric programs for specific athletic qualities. The studies below cover particular populations and do not guarantee an individual result.</p>
@@ -402,7 +412,7 @@ function familyHome() {
       <h2 class="athlete-home-name">Train to become the person who can achieve your goals.</h2>
       <p>Coach updates, your athlete’s next GRIT session, and training in one place.</p>
       <div class="actions"><a class="button" href="#portal">Open family portal</a><a class="button secondary" href="#about">Explore GRIT</a></div>
-      <figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote></figure>
+      <figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote><figcaption>— ${escape(featuredQuote.by)}</figcaption></figure>
     </section>
     ${familyHomeScreenPrompt()}
     ${familyNotificationsMarkup()}
@@ -416,8 +426,6 @@ function familyHome() {
 function aboutPage() { return guestHome(); }
 function home() {
   if (!user) return guestHome();
-  if (isAthlete() && profiles.length) return athleteHomeMarkup(profiles[0]);
-  if (isFamily()) return familyHome();
   if (!isCoach()) return guestHome();
   return `<section class="performance-hero">
     <h1 class="hero-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
@@ -466,7 +474,7 @@ function athletePreview() {
   else if(section==='potential') content=potentialView(true);
   else content=library(true);
   return `<section class="athlete-preview-shell"><div class="athlete-preview-controls">
-    <a class="coach-preview-return" href="#home">← Coach home</a><label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>`<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label></div>
+    <label class="athlete-preview-select">Preview athlete<select id="athlete-preview-profile">${coached().map(item=>`<option value="${escape(item.id)}" ${item.id===profile?.id?'selected':''}>${escape(item.display_name)}</option>`).join('')}</select></label></div>
     <div class="athlete-preview-content">${content}</div><a class="athlete-preview-exit" href="#home">Return to coach home →</a></section>`;
 }
 const PERSONAL_BESTS = [
@@ -507,16 +515,14 @@ function athleteProfile(readOnlyPreview=false) {
         ${isCoach()&&!readOnlyPreview?'<a class="button secondary" href="#roster">Edit athlete identity</a>':''}
       </div>
     </header>
-    <section class="panel profile-training-shortcut"><div><div class="eyebrow">MY WEEK IN GRIT</div><strong>Pick up where you left off.</strong></div>
-      <div class="profile-training-actions"><a class="button secondary" href="${homeworkHref}">Homework <span aria-hidden="true">→</span></a><a class="button" href="${trainingHref}">Training <span aria-hidden="true">→</span></a></div></section>
-    <details class="panel athlete-profile-section profile-fun-section" open><summary><span class="eyebrow">A LITTLE MORE ABOUT ME</span> <strong>My details</strong></summary>
-      <form id="athlete-profile-fun-form" data-athlete="${escape(profile.id)}"><div class="profile-fun-grid">${personalityFields}</div>
-      ${editable?'<div class="actions profile-save-actions"><button type="submit">Save my details</button><p class="field-help" id="athlete-profile-fun-status" role="status"></p></div>':'<p class="field-help">Personal profile details are shared with your coach and linked family.</p>'}</form>
-    </details>
-    <details class="panel athlete-profile-section personal-best-section"><summary><span class="eyebrow">PERSONAL RECORDS</span><strong>${escape(profile.display_name)}’s personal bests</strong></summary>
+    <section class="panel athlete-profile-section personal-best-section"><div class="row"><div><div class="eyebrow">PERSONAL RECORDS</div><h2>${escape(profile.display_name)}’s personal bests</h2></div></div>
       <form id="athlete-personal-bests-form" data-athlete="${escape(profile.id)}"><div class="athlete-best-grid">${bestCards}</div>
       ${editable?'<div class="actions profile-save-actions"><button type="submit">Save personal bests</button><p class="field-help" id="athlete-personal-bests-status" role="status">Leave fields blank until you have a result to record.</p></div>':'<p class="field-help">Personal records are shared with your coach and linked family.</p>'}</form>
-    </details>
+    </section>
+    <section class="panel athlete-profile-section profile-fun-section"><div class="eyebrow">A LITTLE MORE ABOUT ME</div>
+      <form id="athlete-profile-fun-form" data-athlete="${escape(profile.id)}"><div class="profile-fun-grid">${personalityFields}</div>
+      ${editable?'<div class="actions profile-save-actions"><button type="submit">Save my details</button><p class="field-help" id="athlete-profile-fun-status" role="status"></p></div>':'<p class="field-help">Personal profile details are shared with your coach and linked family.</p>'}</form>
+    </section>
     <section class="profile-weekly-row">
       <article id="athlete-profile-next" class="panel next-session" aria-live="polite"><div class="eyebrow">NEXT GRIT SESSION</div><p>Loading calendar…</p></article>
       <article class="panel profile-weekly-reflection"><div class="eyebrow">GRIT SCORE · LAST 7 DAYS</div><h2>Track your own progress.</h2>
@@ -524,6 +530,8 @@ function athleteProfile(readOnlyPreview=false) {
       </article>
     </section>
     ${!readOnlyPreview ? `<section id="athlete-profile-updates" class="panel athlete-update-card"><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></section>` : ''}
+    <section class="panel profile-training-shortcut"><div><div class="eyebrow">MY WEEK IN GRIT</div><strong>Pick up where you left off.</strong></div>
+      <div class="profile-training-actions"><a class="button secondary" href="${homeworkHref}">Homework <span aria-hidden="true">→</span></a><a class="button" href="${trainingHref}">Training <span aria-hidden="true">→</span></a></div></section>
     ${coachOnlySections?`<details class="panel athlete-grit-focus profile-grit-focus-lower"><summary><span class="eyebrow">YOUR GRIT FOCUS</span><strong>Your next step, built through consistent effort.</strong></summary>
       <p class="athlete-grit-focus-intro">${gritFocus?`<strong>Developing:</strong> ${escape(gritFocus)}.`:'Your coach will add the focus you are building next.'} ${gritStrength?`<strong>Strength to build on:</strong> ${escape(gritStrength)}.`:''}</p>
       <p>Practice this focus in session and carry your assigned work into the week. <a href="${trainingHref}">Open my training →</a></p>
@@ -647,7 +655,7 @@ function bindAthletePreview() {
   if(!profile)return;
   if(section==='home') void bindAthleteHome(profile,true);
   if(section==='profile') void bindAthleteProfile(true);
-  if(section==='training') { bindAthleteTrainingNavigation(); void showNextSession(profile.id,$('athlete-training-next')); void loadAthleteHomework(profile.id); void loadAthleteTrainingWorkouts(profile.id); }
+  if(section==='training') void loadAthleteHomework(profile.id);
   if(section==='challenges') bindChallenges(true);
   if(section==='anatomy') bindAnatomy(true);
   if(section==='library') bindLibrary(true);
@@ -704,8 +712,6 @@ function bindHome() {
   }
   listen('home-login','click',()=>openCoachPin());
   if (isCoach()) { void loadCoachProgramRequests(); bindCoachNotifications(); }
-  if (isAthlete() && profiles.length) { void bindAthleteHome(profiles[0]); return; }
-  if (isFamily()) { bindDashboard(); return; }
   if (!isCoach()) { bindFamilyHomeScreenPrompt(); return; }
   const handleSessionAction = event => {
     const button=event.target.closest('[data-daily-session],[data-week-workout],[data-week-note]');
@@ -764,9 +770,8 @@ async function loadAthleteUpdates(athleteId, container) {
     const feed=container.querySelector('.athlete-update-feed');
     if(!feed) return;
     const familyAlerts=rows.filter(row=>/^\[(?:URGENT|NEWS)\]\s/i.test(row.title)).slice(0,5);
-    container.hidden=familyAlerts.length===0;
     feed.innerHTML=familyAlerts.length ? `<ul class="athlete-update-list">${familyAlerts.map(row=>`<li><strong>${escape(row.title)}</strong><p>${escape(row.body)}</p><time>${escape(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(row.created_at)))}</time></li>`).join('')}</ul>` : '<p>No urgent updates or news right now.</p>';
-  } catch(error) { container.hidden=false; const feed=container.querySelector('.athlete-update-feed'); if(feed) feed.innerHTML='<p>Updates are temporarily unavailable.</p>'; }
+  } catch(error) { const feed=container.querySelector('.athlete-update-feed'); if(feed) feed.innerHTML='<p>Updates will appear here when available.</p>'; }
 }
 async function refreshFamilyNotificationFeed() {
   const feed=$('family-notification-feed');
@@ -953,11 +958,7 @@ const calendarMarkup = () => calendarEvents.map((group, index) => {
     ${group.doc ? `<a href="${escape(group.doc)}" target="_blank" rel="noopener noreferrer">Open coaching document ↗</a>` : ''}</li>`;
 }).join('');
 
-function howToMarkup(exercise) {
-  const visual=visualForExercise(exercise);
-  const images=visual ? `<div class="movement-visuals" aria-label="Example positions for ${escape(exercise.name)}">${visual.images.map((src,index)=>`<figure><img src="${escape(src)}" alt="${escape(visual.name)}: example position ${index+1}" loading="lazy"><figcaption>Position ${index+1}</figcaption></figure>`).join('')}</div><small class="movement-visual-credit">Movement images: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer">free-exercise-db</a> · public domain</small>` : '<p class="movement-visual-unavailable">No movement image yet. Ask your coach to demonstrate this exercise.</p>';
-  return `<details class="exercise-how-to"><summary>How to do this movement</summary>${images}<ol>${stepsForExercise(exercise).map(step=>`<li>${escape(step)}</li>`).join('')}</ol></details>`;
-}
+const howToMarkup = exercise => `<details class="exercise-how-to"><summary>Step-by-step instructions</summary><ol>${stepsForExercise(exercise).map(step=>`<li>${escape(step)}</li>`).join('')}</ol></details>`;
 function compactNoteMarkup(value, label = 'Read note') {
   const text=String(value||'').trim();
   if(!text)return '';
@@ -969,7 +970,7 @@ const exerciseRows = (items, editableTrainingId = '') => `<ul class="list exerci
   (item.section && item.section !== items[index-1]?.section ? `<li class="timed-section"><strong>${escape(item.section)}</strong></li>` : '') +
 
   `<li class="exercise-row"><div><strong>${escape(item.name)}</strong><small>${item.minutes ? escape(item.minutes) + ' min · ' : ''}${escape(item.sets)} sets · ${escape(item.reps)} · ${escape(item.rest)} s rest</small>
-  ${item.cue ? `<small>${escape(item.cue)}</small>` : ''}${item.progressionNote ? `<small>${escape(item.progressionNote)}</small>` : ''}${movementContext(item)}${howToMarkup(item)}${editableTrainingId?`<button class="secondary remove-assigned-movement" type="button" data-remove-assigned-movement data-training-id="${escape(editableTrainingId)}" data-step="${index}" ${items.length<=1?'disabled':''}>Remove movement</button>`:''}</div></li>`
+  ${item.cue ? `<small>${escape(item.cue)}</small>` : ''}${item.progressionNote ? `<small>${escape(item.progressionNote)}</small>` : ''}${howToMarkup(item)}${editableTrainingId?`<button class="secondary remove-assigned-movement" type="button" data-remove-assigned-movement data-training-id="${escape(editableTrainingId)}" data-step="${index}" ${items.length<=1?'disabled':''}>Remove movement</button>`:''}</div></li>`
 ).join('')}</ul>`;
 function compactWorkoutMarkup(title, meta, exercises, className='compact-workout', briefText='') {
   const items=Array.isArray(exercises)?exercises:[];
@@ -981,7 +982,7 @@ const planRows = (items, allowFullscreen = false, allowDelete = false) => items.
     <small>${exercises.length} movement${exercises.length===1?'':'s'} · Open workout</small></span></summary>
     <div class="assigned-workout-content">${compactNoteMarkup(item.brief_text,'Workout brief')}${exerciseRows(exercises,allowDelete?item.id:'')}
     ${allowFullscreen && Array.isArray(item.exercises) && item.exercises.length ? `<button type="button" data-open-assigned="${index}">Open fullscreen workout</button>` : ''}
-    ${allowDelete ? `<button class="secondary" type="button" data-edit-training="${escape(item.id)}">Edit workout</button><button class="secondary remove-assigned-workout" type="button" data-remove-training="${escape(item.id)}" data-training-title="${escape(item.title)}">Remove this workout</button>` : ''}</div></details>`;
+    ${allowDelete ? `<button class="secondary remove-assigned-workout" type="button" data-remove-training="${escape(item.id)}" data-training-title="${escape(item.title)}">Remove this workout</button>` : ''}</div></details>`;
 }).join('');
 const programRequestTypes = {
   offseason:'Off-season program · 4–12 weeks',
@@ -1066,7 +1067,7 @@ function gritRunPanel(mode='athlete',readOnlyPreview=false) {
   </section>`;
 }
 function trainingFrameworkBanner() {
-  return `<section class="training-framework-banner" aria-label="The GRIT framework"><span class="eyebrow">THE GRIT FRAMEWORK</span><strong>A framework for reaching your highest potential.</strong><p>GRIT is the discipline to keep moving when motivation fades: stay hungry, curious, and purposeful while respecting the process. What you practice in sport carries into how you show up for life, your family, your community, and yourself.</p></section>`;
+  return `<details class="training-framework-dropdown"><summary>THE GRIT FRAMEWORK</summary><p>GRIT is the discipline to keep moving when motivation fades: stay hungry, curious, and purposeful while respecting the process. What you practice in sport carries into how you show up for life, your family, your community, and yourself.</p></details>`;
 }
 function athleteTraining(readOnlyPreview=false) {
   const goalHref = goal => `${readOnlyPreview?'#athlete-preview/potential/':'#potential/'}${goal}`;
@@ -1079,13 +1080,11 @@ function athleteTraining(readOnlyPreview=false) {
   const focusMuscle=Object.entries({hamstrings:/hamstring/i,glutes:/glute/i,quads:/quad/i,calves:/calf|calves|gastroc|soleus/i,lats:/\blats?\b|latissimus/i,core:/core|abdominal|\babs\b/i,hipflexors:/hip flexor/i,lowback:/low back|lumbar/i}).find(([,pattern])=>pattern.test(focus))?.[0]||'';
   const anatomyHref=`${readOnlyPreview?'#athlete-preview/anatomy':'#anatomy'}${sportKey?`/${sportKey}${movementKey?`/${movementKey}`:''}${focusMuscle?`/${focusMuscle}`:''}`:''}`;
   const focusStrip=athlete?`<section class="training-athlete-focus" aria-label="Athlete monthly training focus"><div class="training-athlete-focus-main"><span class="eyebrow">${escape(athlete.display_name)} · MONTHLY GRIT FOCUS</span><h2>${escape(focus||'Your focus area will appear here')}</h2><p class="training-focus-movement"><span>Movement to develop</span><strong>${escape(focusMovement||'Your coach will choose a lift or movement to track.')}</strong></p></div><div class="training-athlete-focus-links">${sportKey?`<a href="${anatomyHref}">${escape(sportAnatomy[sportKey].title)}${position?` · ${escape(position)}`:''}<span aria-hidden="true">↗</span></a>`:`<span>${escape([athlete.sport,position].filter(Boolean).join(' · ')||'Sport and position not set')}</span>`}${focusMuscle?`<a href="${anatomyHref}">${escape(focusMuscle==='lowback'?'Low back':focusMuscle==='hipflexors'?'Hip flexors':focusMuscle[0].toUpperCase()+focusMuscle.slice(1))} <span aria-hidden="true">↗</span></a>`:`<a href="${anatomyHref}">Explore sport anatomy <span aria-hidden="true">↗</span></a>`}</div></section>`:'';
-  return `<header class="athlete-training-intro"><div class="eyebrow">YOUR WEEK IN GRIT</div><h1>Keep building between sessions.</h1><p>The work you do outside the gym carries your progress forward.</p><nav aria-label="Training sections"><button type="button" data-training-jump="homework">Homework ↓</button><button type="button" data-training-jump="athlete-training-workouts">My workouts ↓</button><a href="${readOnlyPreview?'#athlete-preview/profile':'#profile'}">My profile →</a></nav></header>${trainingFrameworkBanner()}${focusStrip}<section class="athlete-training-next panel" id="athlete-training-next" aria-live="polite"><div class="eyebrow">NEXT GRIT SESSION</div><p>Checking your schedule…</p></section><section id="homework" class="athlete-homework-panel" aria-labelledby="athlete-homework-title"><div class="eyebrow">YOUR NEXT STEP</div>
+  return `${focusStrip}<section id="homework" class="athlete-homework-panel" aria-labelledby="athlete-homework-title"><div class="eyebrow">YOUR NEXT STEP</div>
       <div class="athlete-homework-heading"><h2 id="athlete-homework-title">Homework</h2><span id="athlete-homework-status" class="homework-status">Loading…</span></div>
       <div id="athlete-homework-content" class="athlete-homework-content"><p>Loading your assigned work…</p></div>
-      <div class="homework-movement-help"><span>Need a refresher?</span><a href="${readOnlyPreview?'#athlete-preview/library':'#library'}">See movement instructions →</a></div>
     </section>
-    <section class="athlete-homework-panel athlete-assigned-training"><div class="eyebrow">IN SESSION &amp; BEYOND</div><h2>Your workout overview</h2><div id="athlete-training-workouts" aria-live="polite">Loading your workouts…</div></section>
-
+    ${trainingFrameworkBanner()}
     <section id="athlete-session-self-score" class="panel athlete-session-self-score" aria-live="polite">${readOnlyPreview?'After a session, athletes can rate themselves and compare with their coach’s score.':'Loading your latest session score…'}</section>
     <section class="training-paradox" aria-labelledby="training-paradox-title">
       <header class="training-paradox-heading"><h2 id="training-paradox-title">The Paradox of Talent</h2><span>How hungry are you?</span></header>
@@ -1095,64 +1094,6 @@ function athleteTraining(readOnlyPreview=false) {
       <div class="training-goal-prompts">${athleteGoalPrompts.map(([goal,label])=>`<a href="${goalHref(goal)}">${label}<span aria-hidden="true">→</span></a>`).join('')}</div>
     </section>
     ${coreGauntletMarkup()}${trainingProgramCards()}${trainingRequestPanel(readOnlyPreview)}`;
-}
-function bindAthleteTrainingNavigation(){
-  document.querySelectorAll('[data-training-jump]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.trainingJump)?.scrollIntoView({behavior:'smooth',block:'start'})));
-}
-async function loadAthleteTrainingWorkouts(id) {
-  const target=$('athlete-training-workouts');
-  if (!target || !id) return;
-  target.dataset.athlete=id;
-  try {
-    const plans=await readSchedule(id);
-    if (!target.isConnected || target.dataset.athlete!==id) return;
-    const next=plans.find(plan=>plan.scheduled_on>=today())||plans[plans.length-1];
-    const others=plans.filter(plan=>plan!==next).slice().reverse();
-    target.innerHTML=next ? `<p class="field-help">Your closest upcoming workout, or your most recent one if none is upcoming. Open it for instructions and coaching cues.</p>${compactWorkoutMarkup(next.title,next.scheduled_on,next.exercises,'compact-workout',next.brief_text)}${others.length?`<details class="training-workout-history"><summary>More assigned workouts · ${others.length}</summary>${others.map(plan=>compactWorkoutMarkup(plan.title,plan.scheduled_on,plan.exercises,'compact-workout',plan.brief_text)).join('')}</details>`:''}` : '<p>No workouts assigned yet. Your coach will add them here.</p>';
-  } catch(error) { if(target.isConnected && target.dataset.athlete===id) target.textContent='Your workouts could not be loaded. '+explain(error); }
-}
-function bindAthleteBuilder() {
-  const form=$('athlete-builder-form'), target=$('athlete-builder-result'), status=$('athlete-builder-status');
-  if(!form || !isAthlete())return;
-  let draft=[];
-  const loadSaved=async()=>{
-    const target=$('athlete-saved-drafts'),id=profiles[0]?.id;if(!target||!id)return;
-    target.dataset.athlete=id;
-    try{const rows=await get(db.from('grit_athlete_workout_drafts').select('id,scheduled_on,title,exercises').eq('athlete_id',id).order('created_at',{ascending:false}).limit(30));
-      if(!target.isConnected||target.dataset.athlete!==id)return;
-      target.innerHTML=`<h3>My saved drafts</h3>${rows.length?rows.map(item=>`<details class="athlete-self-saved-card"><summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>${exerciseRows(Array.isArray(item.exercises)?item.exercises:[])}</details>`).join(''):'<p>No personal drafts saved yet.</p>'}`;
-    }catch(error){if(target.isConnected&&target.dataset.athlete===id)target.textContent='Saved drafts could not be loaded. '+explain(error);}
-  };
-  void loadSaved();
-  const filterChoices=()=>{
-    const equipment=form.elements.equipment.value;
-    for(const label of form.querySelectorAll('[data-equipment]')){
-      const item=exercises.find(ex=>ex.name===label.querySelector('input').value);
-      const type=String(item?.equipment||'').toLowerCase();
-      const allowed=equipment==='gym'||(/bodyweight|wall|clear|none/.test(type))||(equipment==='portable'&&/band|medicine ball/.test(type));
-      label.hidden=!allowed;if(!allowed)label.querySelector('input').checked=false;
-    }
-  };
-  form.elements.equipment.addEventListener('change',filterChoices);filterChoices();
-  form.addEventListener('submit',event=>{
-    event.preventDefault();target.replaceChildren();draft=[];
-    try {
-      if(form.elements.readiness.value!=='ready')throw new Error('Talk with your coach before adding a workout while sore, injured, or not feeling ready.');
-      const cleared=[...form.querySelectorAll('input[name="cleared"]:checked')].map(input=>input.value);
-      if(cleared.length<4)throw new Error('Choose at least four movements your coach has taught you.');
-      draft=homeWorkout(form.elements.focus.value,cleared,'ready');
-      if(draft.length!==4)throw new Error('Choose four eligible movements to make a draft.');
-      target.innerHTML=`<div class="athlete-draft-preview"><div class="eyebrow">YOUR PERSONAL DRAFT</div><h3>Ready to review</h3><p>Share with your coach before adding this to your week.</p>${exerciseRows(draft)}<button type="button" id="athlete-save-draft">Save and share with coach</button><p role="status" id="athlete-save-status"></p></div>`;
-      status.textContent='Draft created. Review the movements below.';
-      $('athlete-save-draft').addEventListener('click',async event=>{
-        const button=event.currentTarget,id=profiles[0]?.id,account=user?.id;
-        if(!isAthlete()||!id||!draft.length)return;
-        button.disabled=true;const saveStatus=$('athlete-save-status');saveStatus.textContent='Saving…';
-        try {await get(db.from('grit_athlete_workout_drafts').insert({athlete_id:id,scheduled_on:today(),title:'Personal workout · '+form.elements.focus.selectedOptions[0].textContent,exercises:draft}).select('id').single());if(button.isConnected&&user?.id===account){saveStatus.textContent='Saved and shared with your coach.';button.hidden=true;void loadSaved();}}
-        catch(error){if(button.isConnected){button.disabled=false;saveStatus.textContent='Could not save your draft. '+explain(error);}}
-      });
-    } catch(error){status.textContent=explain(error);}
-  });
 }
 function homeworkAssignmentText(options,selectedOption=0) {
   const items=(Array.isArray(options)?options:[]).map(option=>typeof option==='string'?{movement:option}:option&&typeof option==='object'?option:{});
@@ -1224,7 +1165,7 @@ async function loadAthleteSessionSelfScore(athleteId,target) {
     if(rating){
       const ownScore=Number(rating.self_score),gap=ownScore-coachScore;
       const compare=gap===0?'Your score matched your coach’s score.':`Your score was ${Math.abs(gap)} point${Math.abs(gap)===1?'':'s'} ${gap>0?'higher':'lower'} than your coach’s.`;
-      target.innerHTML=`<div class="eyebrow">SESSION SELF-SCORE · ${escape(fmt(latest.logged_at))}</div><h2>Your view and your coach’s view</h2><div class="self-score-comparison"><div><span class="eyebrow">YOU</span><strong>${ownScore}<small> / 50</small></strong></div><div class="self-score-divider" aria-hidden="true">↔</div><div><span class="eyebrow">COACH</span><strong>${coachScore}<small> / 50</small></strong></div></div><p class="field-help">${escape(compare)} Both views matter. Talk about what you noticed, what you are proud of, and one step to carry into next time.</p><button type="button" class="secondary" data-self-score-edit>Update my score</button>`;
+      target.innerHTML=`<div class="eyebrow">SESSION SELF-SCORE · ${escape(fmt(latest.logged_at))}</div><h2>Your view and your coach’s view</h2><div class="self-score-comparison"><div><span class="eyebrow">YOU</span><strong>${ownScore}<small> / 50</small></strong></div><div class="self-score-divider" aria-hidden="true">↔</div><div><span class="eyebrow">COACH</span><strong>${coachScore}<small> / 50</small></strong></div></div><p class="field-help">${escape(compare)} Use the difference to talk about what you noticed.</p><button type="button" class="secondary" data-self-score-edit>Update my score</button>`;
       target.querySelector('[data-self-score-edit]')?.addEventListener('click',()=>renderScoreForm(target,latest.id,ownScore));
       return;
     }
@@ -1327,7 +1268,7 @@ async function loadCoachProgramTemplates() {
   const coach=user?.id;
   list.textContent='Loading private templates…';
   try {
-    const rows=await get(db.from('grit_program_templates').select('id,template_name,program_phase,sport,focus,weeks,sessions_per_week,plan,created_at')
+    const rows=await get(db.from('grit_program_templates').select('id,template_name,program_phase,sport,focus,weeks,sessions_per_week,plan,created_at').eq('sessions_per_week',1)
       .order('created_at',{ascending:false}).limit(40));
     if(!list.isConnected||coach!==user?.id||!isCoach())return;
     programTemplateRows=rows;
@@ -1350,11 +1291,11 @@ async function loadCoachProgramTemplates() {
 }
 function program() {
   if (!isCoach()) return athleteTraining();
-  return `${trainingFrameworkBanner()}
-  <section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
+  return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
     ${heading('GRIT Training', 'One athlete. One focus. One clear session plan.')}</section>
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
-  <section class="training-studio-hero"><div><div class="eyebrow">COACH WORKOUT STUDIO</div><h2>Build a session for this athlete, today.</h2><p>Choose the athlete and focus, build the flow, then make it yours.</p><div class="studio-steps" aria-label="Workout building steps"><span><b>01</b> Athlete &amp; focus</span><span><b>02</b> Build</span><span><b>03</b> Review &amp; assign</span></div></div><span class="training-studio-mark">THE<br>GRIT<span>.</span></span></section>
+  <section class="training-studio-hero"><div><div class="eyebrow">COACH WORKOUT STUDIO</div><h2>Build a session for this athlete, today.</h2><p>Start with the athlete, sport and movement goal. GRIT shapes a warm-up, focused work, athletic movement and a simple finisher. Check the injury and workload notes, then review and assign.</p></div><span class="training-studio-mark">THE<br>GRIT<span>.</span></span></section>
+  ${trainingFrameworkBanner()}
   <details class="training-more-tools"><summary><span><span class="eyebrow">PROGRAM LIBRARY</span><strong>Open saved 4–8 week templates</strong></span><span>Optional</span></summary><div class="training-more-actions">
     <button type="button" class="training-path" data-training-path="templates"><strong>Load a saved program</strong><small>Choose an athlete and start date, then review the copied sessions.</small></button>
   </div>
@@ -1404,7 +1345,7 @@ function program() {
       <label>Session date<input name="start" type="date" required value="${today()}"></label>
       <label>Sport<select name="sport"><option>Diamond sports</option><option>Softball</option><option>Baseball</option><option>Football</option><option>Track</option><option>Multi-sport</option></select></label>
       <label>Position or event<input name="position" maxlength="80" placeholder="Catcher, outfield, 100 m"></label>
-      <input type="hidden" name="time" value="">
+      <input type="hidden" name="time" value=""><input type="hidden" name="frequency" value="1">
       <p id="training-goal" class="training-goal"></p>
     </div>
     <section class="program-athlete-visual" aria-label="Selected athlete">
@@ -1422,14 +1363,14 @@ function program() {
       <label>Injury consideration<select name="injuryArea" id="injury-area"><option value="">No known restrictions to add</option><option value="Shoulder / throwing arm">Shoulder or throwing arm</option><option value="Back / trunk">Back or trunk</option><option value="Hip / groin">Hip or groin</option><option value="Knee">Knee</option><option value="Ankle / lower leg">Ankle or lower leg</option><option value="Other coach-reviewed restriction">Other restriction · add coach note</option></select></label>
       <label>Coach note for this draft<textarea id="injury-notes" name="injuryNotes" maxlength="500" rows="2" placeholder="Optional. Note the movement to adapt or avoid; check with the athlete directly about pain."></textarea></label>
     </div>
-    <details class="workout-brief-disclosure" open><summary><span><span class="eyebrow">COACH INPUT</span><strong>Add a voice or written note</strong></span><span class="disclosure-hint">Optional</span></summary>
+    <details class="workout-brief-disclosure"><summary><span><span class="eyebrow">COACH INPUT</span><strong>Add a voice or written note</strong></span><span class="disclosure-hint">Optional</span></summary>
     <div class="brief-entry"><label class="brief-mode-label">How would you like to start?<select id="brief-mode"><option value="">Choose Dictate or Type</option><option value="dictate">Dictate</option><option value="type">Type</option></select></label><div id="brief-input-area" hidden><div class="brief-label"><div><div class="eyebrow">WORKOUT BRIEF</div><p id="brief-athlete-status" class="field-help" hidden></p></div><button id="dictate-brief" type="button" class="secondary mic-button" aria-label="Dictate workout brief" title="Dictate workout brief"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg><span>Dictate</span></button></div>
     <label class="sr-only" for="workout-brief">Describe your workout</label><textarea id="workout-brief" maxlength="1000" placeholder="Example: Regan’s focus is hamstrings. Keep the hinge controlled, include core and movement prep, and finish with a simple bridge challenge. Any recovery notes…"></textarea>
     <div class="brief-actions"><button id="generate-brief" type="button">Generate from brief</button><button id="view-workout-draft" type="button" class="secondary" ${preview.length ? '' : 'hidden'}>View draft</button></div>
     </div>
     </div>
     </details>
-    <div class="build-submit-actions"><button name="mode" value="single">Generate session flow <span>→</span></button><span class="field-help">Plan around 30 minutes; adjust for the athlete and the day.</span></div>
+    <div class="build-submit-actions"><button name="mode" value="single">Generate session flow <span>→</span></button><span class="field-help">No countdown or fixed session length.</span></div>
     <details class="session-focus-map"><summary>Optional session focus map</summary><p>Choose specific movements for today, or leave any field on auto-select. The top training focus guides the full workout.</p><div class="program-fields">
       ${sessionMapOptions('map_stretch','Stretch and prep',item=>item.vaultCategory==='Dynamic Stretch')}
       ${sessionMapOptions('map_core','Core focus',item=>item.vaultCategory==='Core'||item.category==='Core and stability')}
@@ -1449,7 +1390,7 @@ function program() {
       <label>Strength reps<input type="number" min="1" max="20" name="reps" value="8" required></label>
       <label>Speed / power reps<input type="number" min="1" max="10" name="speedReps" value="3" required></label>
     </div></details>
-    <details class="program-block-options"><summary>Build a 4–8 week program</summary><div class="program-fields"><label>Plan length<select name="weeks">${[4,5,6,7,8].map(n => `<option value="${n}" ${n===4?'selected':''}>${n} weeks</option>`).join('')}</select></label><label>Sessions per week<select name="frequency"><option value="1">1 session</option><option value="2">2 sessions</option><option value="3">3 sessions</option></select></label><label>Program title<input name="program_title" maxlength="90" value="GRIT Performance Block"></label><label>Program pathway<select name="phase"><option value="offseason">Off-season</option><option value="inseason">In-season</option><option value="injury_prevention">Injury prevention</option><option value="sport_specific">Sport-specific</option></select></label><button class="secondary" name="mode" value="block">Create weekly block</button></div></details>
+    <details class="program-block-options"><summary>Need a longer block? Build one session per week.</summary><div class="program-fields"><label>Plan length<select name="weeks">${[4,5,6,7,8].map(n => `<option value="${n}" ${n===4?'selected':''}>${n} weeks</option>`).join('')}</select></label><label>Program title<input name="program_title" maxlength="90" value="GRIT Performance Block"></label><label>Program pathway<select name="phase"><option value="offseason">Off-season</option><option value="inseason">In-season</option><option value="injury_prevention">Injury prevention</option><option value="sport_specific">Sport-specific</option></select></label><button class="secondary" name="mode" value="block">Create weekly block</button></div></details>
   </form></section></details>
   <section class="panel workout-review" id="workout-review"><div class="row"><div><div class="eyebrow">NEXT STEP</div><h2>Review and assign</h2></div><div class="actions"><button id="print-plan" class="secondary" ${preview.length ? '' : 'disabled'}>Print / export PDF</button><button id="save-program-template" class="secondary" disabled>Save reusable template</button><button id="publish-plan" ${isCoach() && preview.length && planOwner ? '' : 'disabled'}>Assign to athlete</button></div></div>
   <section class="program-athlete-visual review-athlete-visual" aria-label="Program athlete"><div class="program-athlete-photo"><img id="review-athlete-photo" alt="" hidden><span id="review-athlete-photo-placeholder">GRIT</span></div><div><div class="eyebrow">PROGRAM FOR</div><h3 id="review-athlete-name">Select an athlete</h3><p id="review-athlete-meta">Sport · phase · program length</p></div></section>
@@ -1457,7 +1398,7 @@ function program() {
   <section id="injury-review-gate" class="injury-review-gate" hidden><div class="eyebrow">COACH REVIEW</div><p id="injury-review-text"></p><label class="visibility-check"><input id="confirm-injury-review" type="checkbox"> I reviewed this draft against the athlete’s restrictions.</label><small>The note stays on this device and is not shared with the athlete or family.</small></section>
   <div id="plan-preview">${preview.length ? editablePlan() : '<p class="empty-preview">Your workout draft will appear here.</p>'}</div></section>`;
 }
-const workoutPicker = [...coachExercises,...addedCore,...addedConditioning];
+const workoutPicker = [...coachExercises,...addedCore];
 function customBuilderSlot(name,title,caption,accept){
   const items=[...new Map(workoutPicker.filter(accept).map(item=>[item.name,item])).values()].sort((a,b)=>a.name.localeCompare(b.name));
   return `<label class="builder-movement-card" data-builder-card="${escape(name)}"><span class="builder-card-heading"><span class="builder-step">${escape(title)}</span><small>${escape(caption)}</small></span>
@@ -1481,19 +1422,12 @@ function muscleFocusGraphic(exercises) {
     }).join('')}</div></section>`;
 }
 
-function movementContext(exercise) {
-  const { groups, why } = movementFocus(exercise);
-  const labels = groups.filter(group => Object.hasOwn(muscleLabels, group)).map(group => muscleLabels[group]);
-  if (!labels.length && !why) return '';
-  return `<details class="movement-context"><summary>Muscles &amp; purpose</summary>${labels.length ? `<p><strong>Works:</strong> ${labels.map(escape).join(', ')}</p>` : ''}${why ? `<p>${escape(why)}</p>` : ''}${exercise.anatomy && Object.hasOwn(muscles, exercise.anatomy) ? `<a href="#anatomy/${escape(exercise.anatomy)}">Explore anatomy →</a>` : ''}</details>`;
-}
-
 function movementWhy(exercise) {
   const { why } = movementFocus(exercise);
   return why ? `<p class="movement-why"><strong>Why this movement</strong> ${escape(why)}</p>` : '';
 }
 
-function editablePlan(openIndex = 0) {
+function editablePlan(openIndex = -1) {
   return preview.map((item, index) => `<details class="workout-card" ${index === openIndex ? 'open' : ''}>
     <summary>${escape(item.scheduled_on)} · ${escape(item.title)}</summary>
     ${muscleFocusGraphic(item.exercises)}
@@ -1506,18 +1440,14 @@ function editablePlan(openIndex = 0) {
       const divider = ex.section && ex.section !== item.exercises[step-1]?.section
         ? `<h3 class="timed-section">${escape(ex.section)}</h3>` : '';
       const attrs = `data-period="${index}" data-step="${step}"`;
-      const focus = movementFocus(ex);
-      const focusLabels = focus.groups.filter(group => Object.hasOwn(muscleLabels, group)).map(group => muscleLabels[group]);
-      return `${divider}<div class="exercise-edit ${ex.section==='GRIT GAME · FINISH STRONG'?'grit-game-exercise':''}"><div class="exercise-card-top"><span class="exercise-number" aria-hidden="true">${String(step + 1).padStart(2, '0')}</span><div class="exercise-card-heading"><span class="eyebrow">${escape(ex.section || 'MOVEMENT')}</span><h3>${escape(ex.name)}${ex.minutes ? ' · ' + escape(ex.minutes) + ' min' : ''}</h3>${focusLabels.length ? `<div class="exercise-focus-tags">${focusLabels.map(label => `<span>${escape(label)}</span>`).join('')}</div>` : ''}</div>${ex.anatomy && !ex.reviewRequired ? `<a href="#anatomy/${escape(ex.anatomy)}">Anatomy →</a>` : ''}</div>
+      return `${divider}<div class="exercise-edit ${ex.section==='GRIT GAME · FINISH STRONG'?'grit-game-exercise':''}"><div class="row"><h3>${escape(ex.name)}${ex.minutes ? ' · ' + escape(ex.minutes) + ' min' : ''}</h3>${ex.anatomy && !ex.reviewRequired ? `<a href="#anatomy/${escape(ex.anatomy)}">Anatomy →</a>` : ''}</div>
       ${movementWhy(ex)}
-      ${howToMarkup(ex)}
       <div class="exercise-prescription">
       <label>Sets<input ${attrs} data-exercise="sets" type="number" min="1" max="10" value="${escape(ex.sets)}"></label>
       <label>Reps or time<input ${attrs} data-exercise="reps" maxlength="80" value="${escape(ex.reps)}"></label>
       <label>Rest (seconds)<input ${attrs} data-exercise="rest" type="number" min="0" max="600" value="${escape(ex.rest)}"></label>
       </div><label>Shared coaching cue<textarea ${attrs} data-exercise="cue" maxlength="300">${escape(ex.cue)}</textarea></label>
-      <details class="movement-swap"><summary>Swap movement</summary><label>Replacement<select ${attrs} data-swap-movement><option value="">Choose a movement</option>${workoutPicker.map((choice,i)=>`<option value="${i}">${escape(choice.name)}</option>`).join('')}</select></label></details>
-      <div class="actions"><button type="button" class="secondary" data-dictate-cue>Dictate cue</button><button type="button" class="secondary" ${attrs} data-move-exercise="-1" ${step===0?'disabled':''} aria-label="Move ${escape(ex.name)} earlier">↑ Earlier</button><button type="button" class="secondary" ${attrs} data-move-exercise="1" ${step===item.exercises.length-1?'disabled':''} aria-label="Move ${escape(ex.name)} later">↓ Later</button>
+      <div class="actions"><button type="button" class="secondary" data-dictate-cue>Dictate cue</button>
       <button type="button" class="secondary" ${attrs} data-remove-exercise ${item.exercises.length <= 1 ? 'disabled' : ''}>Remove exercise</button></div></div>`;
     }).join('')}
     <div class="row">
@@ -1536,7 +1466,7 @@ function session() {
     <section id="session-next" class="panel next-session" hidden></section><section id="session-athlete-card" class="panel session-athlete-card" hidden></section>
     ${isCoach() ? `<section id="session-flow" class="session-flow" hidden>
       <section class="panel session-opening"><div class="eyebrow">SET YOUR INTENTION</div><h2>Why are you here?</h2>
-        <div id="session-workout-outline" class="session-workout-outline"><p>Select an athlete to load the exact assigned workout.</p></div><div id="session-movement-control" class="session-movement-control" hidden><div><span class="eyebrow">ON THE TV NOW</span><strong id="session-movement-current"></strong><small id="session-movement-count"></small></div><div class="actions"><button type="button" class="secondary" id="session-movement-prev">← Previous</button><button type="button" id="session-movement-next">Next movement →</button></div></div>
+        <div id="session-workout-outline" class="session-workout-outline"><p>Select an athlete to load the exact assigned workout.</p></div>
         <ul class="session-intention-prompts"><li>What are you grateful for?</li><li>What are you curious to learn?</li></ul>
         <p class="field-help">A quick conversation to set a purpose for today. Nothing is recorded.</p>
       </section>
@@ -1559,9 +1489,8 @@ function session() {
       <div class="goal-meter"><span class="goal-marker" aria-hidden="true"></span><meter id="session-score-meter" min="0" max="50" value="0" aria-label="Current session score, 50 point target"></meter></div>
       <p class="score-showed-up"><span>Showing up</span><strong id="score-attendance">+20 points when selected</strong></p>
       <div id="grit-scores" class="session-point-awards"></div>
-      <div class="session-point-row session-point-bonus"><div><strong>Extra effort, curiosity + encouragement</strong><small>Recognize thoughtful questions, understanding, encouragement, or exceptional effort.</small></div><div class="session-point-action"><output id="score-bonus">0 extra-credit points</output><div class="score-adjust-actions"><button class="secondary" type="button" data-bonus="-1" aria-label="Remove one encouragement point">−1</button><button class="secondary" type="button" data-bonus="1" aria-label="Add one extra-credit point">+1</button><button class="secondary" type="button" data-bonus="5" aria-label="Add five extra-credit points">+5</button></div></div></div>
-      <div class="session-point-row session-point-deduction"><div><strong>Coach adjustment</strong><small>Use your judgment. If an athlete says “I can’t,” invite a reset: “What could you try?” Listen to concerns about pain, fatigue, or needed adjustments.</small></div><div class="session-point-action"><output id="score-deductions">0 points off</output><div class="score-adjust-actions"><button class="secondary" type="button" data-deduct="-5" aria-label="Restore five points">Undo 5</button><button class="secondary" type="button" data-deduct="5" aria-label="Deduct five points">−5</button></div></div></div>
-      <div class="score-voice"><button type="button" id="score-voice-start" class="secondary">Listen for a score command</button><span id="score-voice-status" role="status">Say “add five points” or “subtract five points.”</span><button type="button" id="score-voice-confirm" hidden>Apply command</button></div>
+      <div class="session-point-row session-point-bonus"><div><strong>Encouragement + positive response</strong><small>Log a teammate encouragement or positive response. +1 extra-credit point per tap.</small></div><div class="session-point-action"><output id="score-bonus">0 extra-credit points</output><div class="score-adjust-actions"><button class="secondary" type="button" data-bonus="-1" aria-label="Remove one encouragement point">−1</button><button class="secondary" type="button" data-bonus="1" aria-label="Add one encouragement point">+1</button></div></div></div>
+      <div class="session-point-row session-point-deduction"><div><strong>Discouraging or dismissive remarks</strong><small>Deduct 5 for statements like “I can’t,” “I won’t,” or “I don’t want to.” Honest feedback about pain, fatigue, or needed adjustments earns a safe plan.</small></div><div class="session-point-action"><output id="score-deductions">0 points off</output><div class="score-adjust-actions"><button class="secondary" type="button" data-deduct="-5" aria-label="Restore five points">Undo 5</button><button class="secondary" type="button" data-deduct="5" aria-label="Deduct five points">−5</button></div></div></div>
       <p id="session-score-moment" class="score-moment" aria-live="polite">Fail or succeed, the next step is the same: get up quickly and keep going.</p>
       <div class="session-focus-progress"><label>Monthly focus movement<input id="score-focus-movement" maxlength="120" placeholder="Movement being developed this month"></label>
         <label>Marginal growth on this movement since last session<select id="score-focus-progress"><option value="">Not rated</option><option value="0">0 · Still working toward it</option><option value="1">1 · Small step</option><option value="2">2 · Clear progress</option><option value="3">3 · Strong progress</option><option value="4">4 · Major step forward</option><option value="5">5 · New level reached</option></select></label></div>
@@ -1569,7 +1498,6 @@ function session() {
     <label>Private coach notes<textarea id="notes" name="notes" maxlength="4000"></textarea></label>
     <div class="actions"><button ${coached().length ? '' : 'disabled'}>Save Grit score</button><button type="button" id="dictate" class="secondary">Dictate</button><span id="score-save-status" class="field-help" role="status"></span></div>
     </form>
-    <section id="session-closeout" class="session-closeout" hidden><div class="eyebrow">FINISH STRONG · TOGETHER</div><h3>Reflect and look ahead</h3><p>Save the coach score above. The athlete can rate their session on their training page, then compare and discuss both views.</p><ul><li>What are you proud of?</li><li>What did each of you notice?</li><li>What is one thing to carry into next time?</li></ul><h4>Homework <span id="session-closeout-status"></span></h4><div id="session-closeout-homework">Choose an athlete to see homework.</div><p>Ask the athlete to explain the assignment back. Confirmation is optional and does not change the assignment.</p><label><input type="checkbox" id="closeout-understood"> We discussed the homework and the athlete understands it.</label><small>This check is for this conversation and is not saved.</small></section>
     <p>${coached().length ? 'Choose an athlete to see their scheduled training and recent scores.' : prompt()}</p>
   </section></div>
   <div class="grid"><section class="panel"><h2>Training schedule</h2><div id="session-progress-link"></div><div id="session-plans"></div></section>
@@ -1579,7 +1507,7 @@ function session() {
 
 function library(readOnlyPreview=false) {
   return heading('Exercise vault', 'Browse ' + exercises.length + ' exercises, including your GRIT coaching vault.') + `
-    <details class="vault-sessions" id="vault-speed-sessions"><summary><span class="vault-grit-mark">GRIT<span>.</span></span><span class="vault-session-summary"><strong>1-hour plyometric + speed sessions</strong><small>Six plans · speed · quickness · explosiveness</small></span><span class="vault-open-label">Open sessions</span></summary>
+    <details class="vault-sessions" id="vault-speed-sessions"><summary><span class="vault-grit-mark">GRIT<span>.</span></span><span class="vault-session-summary"><strong>1-hour plyometric + speed sessions</strong><small>Three plans · acceleration · change of direction</small></span><span class="vault-open-label">Open sessions</span></summary>
       <div class="vault-session-content"><div class="eyebrow">GRIT PERFORMANCE SESSIONS</div><p class="vault-session-intro">General session templates. Adjust volume to training age, readiness, surface and movement quality.</p>
         <div class="vault-session-grid">${speedSessions.map((session,index)=>`<details class="vault-session-card"><summary><span class="eyebrow">SESSION 0${index+1} · 60 MIN</span><strong>${escape(session.title)}</strong><small>${escape(session.focus)}</small></summary>
           <ol>${session.phases.map(([time,title,description])=>`<li><time>${escape(time)}</time><div><strong>${escape(title)}</strong><p>${escape(description)}</p></div></li>`).join('')}</ol>
@@ -1687,7 +1615,7 @@ function portal() {
       <p id="coach-payment-status" class="field-help" role="status">JPG, PNG or WebP · Max 2 MB · Uploaded unchanged.</p></form></section>` : ''}`;
 }
 function display() {
-  const scoreControls=(field,down,up)=>isCoach()?`<div class="tv-score-entry-actions"><button class="secondary" type="button" data-tv-score-field="${field}" data-tv-score-delta="${down}" aria-label="Subtract ${Math.abs(down)} ${field.replace('score_','')} points">−</button><button type="button" data-tv-score-field="${field}" data-tv-score-delta="${up}" aria-label="Add ${up} ${field.replace('score_','')} points">${up===1?'+':'+'+up}</button></div>`:'';
+  const scoreControls=(field,down,up)=>isCoach()?`<div class="tv-score-entry-actions"><button class="secondary" type="button" data-tv-score-field="${field}" data-tv-score-delta="${down}" aria-label="Subtract ${Math.abs(down)} ${field.replace('score_','')} points">−</button><button type="button" data-tv-score-field="${field}" data-tv-score-delta="${up}" aria-label="Add ${up} ${field.replace('score_','')} points">+</button></div>`:'';
   return `<section class="tv-display">
     <header class="tv-branding"><div class="tv-brand-mark">GRIT<span>.</span></div><div class="tv-wall-clock" aria-label="Gym clock"><time id="display-wall-time">--:--</time><span id="display-wall-date">Loading date…</span></div><div class="tv-live-tag"><i></i> LIVE GRIT SESSION</div></header>
     <div class="tv-live-grid">
@@ -1695,15 +1623,15 @@ function display() {
         <div class="eyebrow">ON THE FLOOR</div><h2 id="display-athlete">GRIT Athlete</h2><p id="display-context">Ready for today’s work.</p>
       </section>
       <section class="tv-workout"><div class="eyebrow">TODAY’S WORK</div><h3 id="display-session-title">Select an athlete on the Session Floor</h3>
-        <div class="tv-current-movement"><span class="eyebrow">NOW TRAINING</span><strong id="display-current-movement">Ready for today’s work</strong><small id="display-current-prescription"></small></div><ol id="display-workout" class="tv-workout-list"><li>Assigned workout will appear here.</li></ol>
-        <div id="display-challenge" class="tv-challenge" hidden><span class="eyebrow">FINISH STRONG · CHALLENGE</span><strong id="display-challenge-name"></strong><small id="display-challenge-cue"></small></div><div id="display-grit-run" class="tv-grit-run" aria-live="polite"><div><span class="eyebrow" id="display-grit-run-label">GRIT RUN · READY</span><strong id="display-grit-run-name">GRIT Run</strong></div><output id="display-grit-run-clock">00:30</output><p id="display-grit-run-athlete">Ready when you are.</p></div></section>
+        <ol id="display-workout" class="tv-workout-list"><li>Assigned workout will appear here.</li></ol>
+        <div id="display-grit-run" class="tv-grit-run" aria-live="polite"><div><span class="eyebrow" id="display-grit-run-label">GRIT RUN · READY</span><strong id="display-grit-run-name">GRIT Run</strong></div><output id="display-grit-run-clock">00:30</output><p id="display-grit-run-athlete">Ready when you are.</p></div></section>
       <section class="tv-scores"><div class="eyebrow">GRIT IN ACTION</div><div class="tv-total"><span>SESSION SCORE · 50 POINT TARGET</span><strong id="display-score-total">—</strong></div>
         <div class="goal-meter tv-goal-meter"><span class="goal-marker" aria-hidden="true"></span><meter id="display-score-meter" class="tv-score-meter" min="0" max="50" value="0" aria-label="Session points toward 50-point goal"></meter></div>
-        <p id="display-score-extra" class="tv-score-extra" aria-live="polite"></p><div class="tv-score-breakdown"><p><span>Showed up</span><b id="display-value-attendance">—</b></p>
-          <div class="tv-score-entry"><div><span>Focus · engaged in the work</span><b id="display-value-effort">0 / 10</b></div>${scoreControls('score_effort',-1,1)}</div>
-          <div class="tv-score-entry"><div><span>Effort · best for today</span><b id="display-value-attitude">0 / 10</b></div>${scoreControls('score_attitude',-1,1)}</div>
+        <div class="tv-score-breakdown"><p><span>Showed up</span><b id="display-value-attendance">—</b></p>
+          <div class="tv-score-entry"><div><span>On task + completed movement</span><b id="display-value-effort">0 / 10</b></div>${scoreControls('score_effort',-1,1)}</div>
+          <div class="tv-score-entry"><div><span>Best effort</span><b id="display-value-attitude">0 / 10</b></div>${scoreControls('score_attitude',-1,1)}</div>
           <div class="tv-score-entry"><div><span>Resilience + elasticity · reset and re-engage</span><b id="display-value-resilience">0 / 10</b></div>${scoreControls('score_resilience',-1,1)}</div>
-          <div class="tv-score-entry"><div><span>Effort, curiosity + encouragement · extra credit</span><b id="display-value-bonus">+0</b></div>${scoreControls('score_bonus',-1,5)}</div>
+          <div class="tv-score-entry"><div><span>Encouragement · extra credit</span><b id="display-value-bonus">+0</b></div>${scoreControls('score_bonus',-1,1)}</div>
           <div class="tv-score-entry"><div><span>Points off</span><b id="display-value-deductions">0</b></div>${scoreControls('score_deductions',-5,5)}</div>
         </div>
         ${isCoach()?'<p id="display-score-control-status" class="tv-score-control-status" role="status">Coach controls · pair this display to update the live score.</p>':''}
@@ -1832,12 +1760,10 @@ function refreshVisibleSessions() {
   if(page==='home') {
     if(isCoach()) void loadCoachTodaySessions(true);
     else if(isAthlete()) { void showNextSession(profiles[0]?.id,$('athlete-home-next'),true); void loadAthleteUpdates(profiles[0]?.id,$('athlete-home-updates')); }
-    else if(isFamily()) profiles.forEach(profile=>void showNextSession(profile.id,$('family-next-'+profile.id),true));
     return;
   }
-  if(page==='dashboard'&&isFamily()) { profiles.forEach(profile=>void showNextSession(profile.id,$('family-next-'+profile.id),true)); return; }
   if(page==='profile') { void showNextSession(selected,$('athlete-profile-next'),true); void loadAthleteUpdates(selected,$('athlete-profile-updates')); return; }
-  if(page==='program'&&isAthlete()) { void showNextSession(profiles[0]?.id,$('athlete-training-next'),true); void loadAthleteHomework(profiles[0]?.id); void loadAthleteTrainingWorkouts(profiles[0]?.id); void loadAthleteSessionSelfScore(profiles[0]?.id,$('athlete-session-self-score')); return; }
+  if(page==='program'&&isAthlete()) { void loadAthleteHomework(profiles[0]?.id); void loadAthleteSessionSelfScore(profiles[0]?.id,$('athlete-session-self-score')); return; }
   if(page==='portal') {
     void showNextSession($('portal-athlete')?.value||profiles[0]?.id,$('portal-next'),true);
     void loadAthleteHomework($('portal-athlete')?.value||profiles[0]?.id,'portal-homework-content','portal-homework-status');
@@ -1854,7 +1780,7 @@ function refreshVisibleSessions() {
     const target=section==='profile' ? $('athlete-profile-next')
       : section==='home' ? $('athlete-home-next') : null;
     if(target) void showNextSession(selected,target,true);
-    if(section==='training'){void showNextSession(selected,$('athlete-training-next'),true);void loadAthleteHomework(selected);void loadAthleteTrainingWorkouts(selected);}
+    if(section==='training')void loadAthleteHomework(selected);
   }
 }
 async function showRosterPlans(id) {
@@ -1879,7 +1805,7 @@ async function loadCoachHomework(id) {
   if(status)status.textContent=id?'Loading current homework…':'Choose an athlete.';
   if(!id)return;
   try {
-    const rows=await get(db.from('grit_homework_assignments').select('id,due_on,options,selected_option')
+    const rows=await get(db.from('grit_homework_assignments').select('id,due_on,options')
       .eq('athlete_id',id).order('assigned_at',{ascending:false}).limit(1));
     if(!form.isConnected||form.dataset.athlete!==id)return;
     const row=rows[0];
@@ -1924,7 +1850,7 @@ async function syncDisplayIdentity(id, plans = []) {
   if (!profile) displayIdentity = { ...displayIdentity, athlete_name:'', athlete_context:'', athlete_photo_url:'', session_title:'', next_session:'', workout_display:[], score_message:'', session_prompt_state:'idle', session_prompts:[], homework_display:[] };
   else {
     const currentPlan = plans.find(item=>item.scheduled_on >= today()) || plans[0];
-    const exercises = Array.isArray(currentPlan?.exercises) ? currentPlan.exercises.slice(0,20).map((ex,index)=>({ current:index===0, cue:ex.section==='GRIT GAME · FINISH STRONG' ? String(ex.cue||'').slice(0,180) : '',
+    const exercises = Array.isArray(currentPlan?.exercises) ? currentPlan.exercises.slice(0,10).map(ex=>({
       name:String(ex.name||'Exercise').slice(0,100), section:String(ex.section||'').slice(0,50),
       sets:String(ex.sets||'').slice(0,20), reps:String(ex.reps||'').slice(0,40), rest:String(ex.rest||'').slice(0,20), minutes:String(ex.minutes||'').slice(0,20),
     })) : [];
@@ -1949,7 +1875,6 @@ async function syncDisplayIdentity(id, plans = []) {
         session_prompts:['Why are you here?','What are you grateful for?','What are you curious to learn?'],homework_display:[],
     };
   }
-  paintSessionMovementControl();
   paintClock({ ...timer, ...displayIdentity });
   channel?.postMessage({ ...timer, ...displayIdentity });
   if (pairing) {
@@ -2541,18 +2466,6 @@ function bindRoster() {
     finally{if(button.isConnected)button.disabled=false;}
   });
   listen('roster-assigned-plans','click',async event=>{
-    const edit=event.target.closest('[data-edit-training]');
-    if(edit){
-      const athleteId=$('roster-assigned-plans')?.dataset.athlete,planId=edit.dataset.editTraining;
-      if(!isCoach()||!coached().some(item=>item.id===athleteId)||!planId)return announce('Choose an athlete first.');
-      edit.disabled=true;
-      try {
-        const plan=await get(db.from('grit_training').select('id,scheduled_on,title,brief_text,exercises').eq('id',planId).eq('athlete_id',athleteId).single());
-        if(!Array.isArray(plan.exercises)||!plan.exercises.length)throw new Error('This workout has no editable movements.');
-        preview=[plan];planOwner=athleteId;selected=athleteId;workoutAthleteIntent=athleteId;lastSavedPlan=null;location.hash='#program';
-      }catch(error){if(edit.isConnected){edit.disabled=false;announce(explain(error));}}
-      return;
-    }
     const movementButton=event.target.closest('[data-remove-assigned-movement]');
     if(movementButton){
       const athleteId=$('roster-assigned-plans')?.dataset.athlete,planId=movementButton.dataset.trainingId,step=Number(movementButton.dataset.step);
@@ -2707,7 +2620,7 @@ function validPlan() {
 function bindProgram() {
   if (!isCoach()) {
     bindTrainingRequests();
-    if (isAthlete()) { bindAthleteTrainingNavigation(); void showNextSession(profiles[0]?.id,$('athlete-training-next')); void loadAthleteHomework(profiles[0]?.id); void loadAthleteTrainingWorkouts(profiles[0]?.id); void loadAthleteSessionSelfScore(profiles[0]?.id,$('athlete-session-self-score')); }
+    if (isAthlete()) { void loadAthleteHomework(profiles[0]?.id); void loadAthleteSessionSelfScore(profiles[0]?.id,$('athlete-session-self-score')); }
     return;
   }
   void loadCoachProgramTemplates();
@@ -2745,7 +2658,7 @@ function bindProgram() {
     planOwner=athlete.id; selected=athlete.id; injuryReviewRequired=false;
     $('plan-preview').innerHTML=editablePlan();
     $('plan-for').textContent='Custom draft for '+athlete.display_name+'. Review each prescription and adjust it to the athlete before saving.';
-    updateAssignment();
+    $('publish-plan').disabled=true; $('print-plan').disabled=true;
     $('view-workout-draft').hidden=true;
     $('generator-disclosure').open=false;
     $('workout-review').scrollIntoView({block:'start',behavior:'smooth'});
@@ -2806,9 +2719,9 @@ function bindProgram() {
   const updateInjuryReview = () => {
     const note = $('injury-notes').value.trim();
     const area = $('injury-area').value;
-    $('injury-review-text').textContent = [area ? `Area to review: ${area}.` : '',note,timedBrief($('workout-brief')?.value||'').pain?'The brief mentions pain or injury. Review the athlete’s readiness and adjust the draft.':''].filter(Boolean).join(' ');
+    $('injury-review-text').textContent = [area ? `Area to review: ${area}.` : '',note].filter(Boolean).join(' ');
     $('confirm-injury-review').checked = false;
-    injuryReviewRequired = Boolean(note || area || timedBrief($('workout-brief')?.value||'').pain);
+    injuryReviewRequired = Boolean(note || area);
     $('injury-review-gate').hidden = !injuryReviewRequired || !preview.length;
     updateAssignment();
   };
@@ -2959,14 +2872,14 @@ function bindProgram() {
     const brief = timedBrief($('workout-brief').value);
     const injuryNotes = String(data.injuryNotes || '').trim();
     const settings = { ...data, weeks:+data.weeks, frequency:+data.frequency, age:+data.age, sets:+data.sets,
-      backFriendly:data.backFriendly === 'on' || Boolean(data.injuryArea) || brief.pain || brief.caution || /\b(back|lumbar)\b/i.test(injuryNotes), rotation:brief.rotation || data.focus === 'rotation',
+      backFriendly:data.backFriendly === 'on' || Boolean(data.injuryArea) || brief.caution || /\b(back|lumbar)\b/i.test(injuryNotes), rotation:brief.rotation || data.focus === 'rotation',
       core:brief.core, drive:brief.drive, reps:+data.reps, speedReps:+data.speedReps,
       development:data.development || goal, groups:[], seed:crypto.getRandomValues(new Uint32Array(1))[0] % 1000000,
-      position:['speed','quickness','explosive'].includes(data.focus) ? '' : (data.position || profile?.position || ''), sport:brief.sport || data.sport };
-    if (brief.pain && !$('injury-notes').value.trim()) $('injury-notes').value='The workout brief mentions pain or injury. Review the athlete’s readiness and adjust the draft.';
+      position:data.position || profile?.position || '', sport:brief.sport || data.sport };
+    if (brief.pain) throw new Error('The brief mentions pain or injury. Review readiness with the appropriate professional before prescribing. Edit the brief after review.');
     const movementGoal=setup.elements.focus_group.selectedOptions[0]?.textContent||'General athletic development';
     preview = data.mode === 'single' ? [makeTimedWorkout({...settings,development:settings.development||movementGoal},data.start)] : makePlan(settings).map((item,index)=>({
-      ...item,title:`Week ${Math.floor(index/settings.frequency)+1} · Session ${index % settings.frequency + 1} · ${data.program_title.trim()||'GRIT Performance Block'}`,
+      ...item,title:`Week ${Math.floor(index/settings.frequency)+1} · ${data.program_title.trim()||'GRIT Performance Block'}`,
     }));
     if(data.mode==='single') {
       const focusMeta={
@@ -2978,18 +2891,13 @@ function bindProgram() {
         shoulders:{label:'Shoulders and cuff',exercise:['Prone W raise','Prone Y raise','Band external rotation'],game:'Steady shoulder',reps:'3 rounds · 8 easy reps each side · earn 1 point for each steady round',cue:'Use a light, pain-free range and keep the upper arm close to the body.'},
         full_body:{label:'Full body',exercise:[],game:'GRIT circuit',reps:'3 rounds · 5 clean reps at each station · earn 1 point per clean round',cue:'Keep every rep controlled. The round only counts when the whole sequence stays sharp.'}
       }[data.focus_group]||{label:'Full body',exercise:[],game:'GRIT circuit',reps:'3 rounds · 5 clean reps at each station · earn 1 point per clean round',cue:'Keep every rep controlled and finish the full sequence.'};
-      const workout=preview[0];
-      const quickTitles={softball:['pitching','Softball pitching'],baseball:['pitching','Baseball pitching'],speed:['speed','Speed'],quickness:['quickness','Quickness'],explosive:['explosive','Explosiveness']};
-      const quickTitle=quickTitles[data.quick_focus];
-      workout.title=`${quickTitle && quickTitle[0]===data.focus ? quickTitle[1] : focusMeta.label} · GRIT Session`;
+      const workout=preview[0]; workout.title=`${focusMeta.label} · GRIT Session`;
       workout.exercises=workout.exercises.map(({minutes,...exercise})=>exercise);
       if(focusMeta.exercise.length){
         const picked=focusMeta.exercise.map(name=>workoutPicker.find(item=>item.name.toLowerCase()===name.toLowerCase())).find(Boolean);
         const index=workout.exercises.findIndex(item=>/main lift|leg drive/i.test(item.section||''));
         if(picked){const focused={...picked,section:`${focusMeta.label} focus`,sets:3,reps:'6 controlled reps each side',rest:60,cue:picked.cue||`Move with control and keep the ${focusMeta.label.toLowerCase()} working.`};if(index>=0)workout.exercises.splice(index,1,focused);else workout.exercises.push(focused);}
       }
-      const stability=exercises.find(item=>item.name==='Single-leg balance'&&!item.reviewRequired);
-      if(stability){const speedIndex=workout.exercises.findIndex(item=>item.section==='Movement, speed & agility');workout.exercises.splice(speedIndex<0?workout.exercises.length:speedIndex,0,{...stability,section:'Stability',sets:2,reps:'15–20 seconds each side',rest:30,cue:stability.cue||'Stand tall and steady; use support as needed.'});}
       workout.exercises.push({name:focusMeta.game,section:'GRIT GAME · FINISH STRONG',sets:3,reps:focusMeta.reps,rest:45,cue:focusMeta.cue});
     }
     if(data.mode==='single') {
@@ -3006,9 +2914,9 @@ function bindProgram() {
     planOwner = data.athlete;
     $('print-plan').disabled = false;
     $('plan-preview').innerHTML = (preview[0]?.brief ? `<p class="field-help">${escape(preview[0].brief)}</p>` : '') + editablePlan();
-    injuryReviewRequired = Boolean(injuryNotes || data.injuryArea || brief.pain);
+    injuryReviewRequired = Boolean(injuryNotes || data.injuryArea);
     $('injury-review-gate').hidden = !injuryReviewRequired;
-    $('injury-review-text').textContent = [data.injuryArea ? `Area to review: ${data.injuryArea}.` : '',injuryNotes,brief.pain?'The brief mentions pain or injury. Review the athlete’s readiness and adjust the draft.':''].filter(Boolean).join(' ');
+    $('injury-review-text').textContent = [data.injuryArea ? `Area to review: ${data.injuryArea}.` : '',injuryNotes].filter(Boolean).join(' ');
     $('confirm-injury-review').checked = false;
     showGoal();
     updateAssignment();
@@ -3024,7 +2932,7 @@ function bindProgram() {
     if (!item) return;
     if (input.dataset.field) {
       item[input.dataset.field] = input.value;
-      input.closest('.workout-card').querySelector(':scope > summary').textContent = item.scheduled_on + ' · ' + item.title;
+      input.closest('details').querySelector('summary').textContent = item.scheduled_on + ' · ' + item.title;
     } else if (input.dataset.exercise) {
       const field = input.dataset.exercise;
       const step = item.exercises[Number(input.dataset.step)];
@@ -3032,16 +2940,7 @@ function bindProgram() {
     }
     updateAssignment();
   });
-  listen('plan-preview','change',event=>{
-    const select=event.target.closest('[data-swap-movement]');if(!select||select.value==='')return;
-    const index=Number(select.dataset.period),step=Number(select.dataset.step),item=preview[index],replacement=workoutPicker[Number(select.value)];
-    if(!item?.exercises[step]||!replacement)return;
-    const old=item.exercises[step];item.exercises[step]={...replacement,section:old.section,sets:old.sets,reps:old.reps,rest:old.rest,cue:replacement.cue||''};
-    $('plan-preview').innerHTML=editablePlan(index);updateAssignment();announce('Movement replaced. Review the prescription and coaching cue.');
-  });
   listen('plan-preview','click', event => {
-    const move=event.target.closest('[data-move-exercise]');
-    if(move){const index=Number(move.dataset.period),step=Number(move.dataset.step),item=preview[index],next=step+Number(move.dataset.moveExercise);if(item&&next>=0&&next<item.exercises.length){[item.exercises[step],item.exercises[next]]=[item.exercises[next],item.exercises[step]];$('plan-preview').innerHTML=editablePlan(index);updateAssignment();announce('Movement order updated.');}return;}
     const button = event.target.closest('[data-dictate-cue]');
     if (button) dictateInto(button.closest('.exercise-edit').querySelector('textarea'), button);
     const add = event.target.closest('[data-add-vault]');
@@ -3243,25 +3142,13 @@ function paintClock(state) {
     if(active&&displayRunSoundEnabled&&runStartedAt&&lastDisplayRunCue!==runStartedAt){lastDisplayRunCue=runStartedAt;playGritRunCue();}
   }
   const workout = $('display-workout');
-  if (Array.isArray(state.workout_display)) {
-    const items=state.workout_display;
-    const current=items.find(item=>item.current) || items[0];
-    if ($('display-current-movement')) $('display-current-movement').textContent=current?.name || 'No workout assigned yet';
-    if ($('display-current-prescription')) $('display-current-prescription').textContent=current ? [current.sets && `${current.sets} sets`,current.reps,current.rest && `${current.rest}s rest`].filter(Boolean).join(' · ') : '';
-    const challenge=items.find(item=>item.section==='GRIT GAME · FINISH STRONG');
-    if ($('display-challenge')) $('display-challenge').hidden=!challenge;
-    if ($('display-challenge-name')) $('display-challenge-name').textContent=challenge?.name||'';
-    if ($('display-challenge-cue')) $('display-challenge-cue').textContent=challenge?.cue||challenge?.reps||'';
-  }
   if (workout && Array.isArray(state.workout_display)) {
     const next = JSON.stringify(state.workout_display);
     if (workout.dataset.value !== next) {
       workout.dataset.value = next;
-      const currentIndex=Math.max(0,state.workout_display.findIndex(item=>item.current));
-      const nearby=state.workout_display.map((exercise,index)=>({exercise,index})).filter(({index})=>index>=Math.max(0,currentIndex-1)&&index<=currentIndex+2);
-      workout.innerHTML = nearby.length ? nearby.map(({exercise,index})=>{
+      workout.innerHTML = state.workout_display.length ? state.workout_display.map((exercise,index)=>{
         const prescription = [exercise.sets && `${exercise.sets} sets`, exercise.reps, exercise.rest && `${exercise.rest}s rest`, exercise.minutes && `${exercise.minutes} min`].filter(Boolean).join(' · ');
-        return `<li class="${exercise.section==='GRIT GAME · FINISH STRONG'?'tv-grit-game ':''}${exercise.current?'tv-current':''}"><span class="tv-workout-index">${String(index+1).padStart(2,'0')}</span><div><strong>${escape(exercise.name)}</strong>${prescription ? `<small>${escape(prescription)}</small>`:''}${exercise.section==='GRIT GAME · FINISH STRONG'&&exercise.cue?`<small class="tv-game-cue">${escape(exercise.cue)}</small>`:''}</div>${exercise.section?`<em>${escape(exercise.section)}</em>`:''}</li>`;
+        return `<li class="${exercise.section==='GRIT GAME · FINISH STRONG'?'tv-grit-game':''}"><span class="tv-workout-index">${String(index+1).padStart(2,'0')}</span><div><strong>${escape(exercise.name)}</strong>${prescription ? `<small>${escape(prescription)}</small>`:''}${exercise.section==='GRIT GAME · FINISH STRONG'&&exercise.cue?`<small class="tv-game-cue">${escape(exercise.cue)}</small>`:''}</div>${exercise.section?`<em>${escape(exercise.section)}</em>`:''}</li>`;
       }).join('') : '<li>No workout assigned yet.</li>';
     }
   }
@@ -3276,8 +3163,7 @@ function paintClock(state) {
   const points = hasScore ? Math.max(0,20+scoreValues.reduce((sum,value)=>sum+value,0)+bonus-Number(state.score_deductions||0)) : 0;
   const scoreMeter=$('display-score-meter');
   if(scoreMeter){scoreMeter.max=50;scoreMeter.value=Math.min(50,points);}
-  if($('display-score-total')) $('display-score-total').textContent=hasScore ? `${points} / 50` : '—';
-  if($('display-score-extra')) $('display-score-extra').textContent=hasScore ? (points>50 ? `+${points-50} EXTRA CREDIT` : points===50 ? 'TARGET REACHED' : `${50-points} TO THE TARGET`) : 'SELECT AN ATHLETE TO BEGIN';
+  if($('display-score-total')) $('display-score-total').textContent=hasScore ? `${points} / 50${points>=50?' · TARGET REACHED':''}${points>50?` · +${points-50} EXTRA CREDIT`:''}` : '—';
   if($('display-value-attendance')) $('display-value-attendance').textContent=hasScore?'+20':'—';
   if($('display-value-effort')) $('display-value-effort').textContent=hasScore?`${scoreValues[0]} / 10`:'0 / 10';
   if($('display-value-attitude')) $('display-value-attitude').textContent=hasScore?`${scoreValues[1]} / 10`:'0 / 10';
@@ -3307,7 +3193,7 @@ async function adjustPairedDisplayScore(field,delta,button) {
     const current=Math.max(minimum,Number(row[field])||0),next=Math.max(minimum,Math.min(maximum,current+delta));
     if(next===current){if(status)status.textContent=isDeduction?'No points off to remove.':'That score is already at its limit.';return;}
     const score_message=isDeduction?(delta>0?'−5 · accountability for the choice in this moment.':'+5 restored · keep the next step clear.'):
-      field==='score_bonus'?`${delta>0?'+':''}${delta} · extra effort, curiosity, or encouragement.`:
+      field==='score_bonus'?`${delta>0?'+1':'−1'} · encouragement and positive response count.`:
       `${delta>0?'+1':'−1'} · ${field==='score_resilience'?'reset quickly and keep going':field==='score_attitude'?'best effort':'focus and completed work'}.`;
     const update={ [field]:next, score_message };
     const saved=await get(db.from('grit_display').update(update).eq('token',token).select('athlete_name,score_effort,score_attitude,score_resilience,score_bonus,score_deductions,score_max,score_message').single());
@@ -3389,37 +3275,7 @@ listen('fullscreen-workout-list','change',event => {
   else openWorkout.completed.delete(index);
   $('fullscreen-workout-count').textContent = openWorkout.completed.size + ' of ' + openWorkout.total + ' completed';
 });
-function paintSessionMovementControl() {
-  const container=$('session-movement-control');
-  if (!container) return;
-  const items=displayIdentity.workout_display || [];
-  container.hidden=!items.length;
-  if (!items.length) return;
-  const index=Math.max(0,items.findIndex(item=>item.current));
-  $('session-movement-current').textContent=items[index].name;
-  $('session-movement-count').textContent=`Movement ${index+1} of ${items.length}`;
-  $('session-movement-prev').disabled=index===0;
-  $('session-movement-next').disabled=index===items.length-1;
-}
-function moveSessionMovement(delta) {
-  const items=displayIdentity.workout_display || [];
-  if (!items.length) return;
-  const current=Math.max(0,items.findIndex(item=>item.current));
-  const next=Math.max(0,Math.min(items.length-1,current+delta));
-  const update={workout_display:items.map((item,index)=>({...item,current:index===next}))};
-  displayIdentity={...displayIdentity,...update};
-  paintSessionMovementControl(); paintClock({...timer,...displayIdentity});
-  channel?.postMessage({...timer,...displayIdentity});
-  if(pairing) {
-    const token=pairing;
-    writes=writes.catch(()=>{}).then(async()=>{if(pairing===token)await get(db.from('grit_display').update(update).eq('token',token).select('token').single());})
-      .catch(error=>{if($('pair-status'))$('pair-status').textContent='Movement could not sync to the TV. '+explain(error);});
-  }
-}
 function bindSessionFlow() {
-  listen('session-movement-prev','click',()=>moveSessionMovement(-1));
-  listen('session-movement-next','click',()=>moveSessionMovement(1));
-  paintSessionMovementControl();
   paintSessionStopwatch();
   listen('stopwatch-set','click',()=>{
     const minutes=Number($('stopwatch-minutes')?.value),seconds=Number($('stopwatch-seconds')?.value);
@@ -3430,6 +3286,7 @@ function bindSessionFlow() {
   listen('session-start','click', async () => {
     const athlete=coached().find(item=>item.id===$('score-athlete')?.value);
     if(!athlete)return announce('Choose an athlete before starting the session.');
+    if(!liveSessionPlan?.exercises?.length)return announce('Assign the athlete’s exact workout before starting the session.');
     $('score-form')?.dispatchEvent(new CustomEvent('grit-new-session'));
     if(!sessionStopwatch.startedAt)sessionStopwatch.startedAt=Date.now();
     paintSessionStopwatch();
@@ -3446,19 +3303,8 @@ function bindSessionFlow() {
     $('stopwatch-minutes').value='0';$('stopwatch-seconds').value='0';paintSessionStopwatch();
   });
   listen('session-finish','click',()=>{
-    const athleteId=$('score-athlete')?.value;
-    if(!athleteId)return announce('Choose an athlete before ending the session.');
     sessionStopwatch.elapsedMs=stopwatchElapsedMs();sessionStopwatch.startedAt=null;paintSessionStopwatch();
-    if(sessionScoreVoiceHandle){sessionScoreVoiceGeneration++;sessionScoreVoiceHandle.cancel();sessionScoreVoiceHandle=null;}
-    const prompts=['What are you proud of?','Save the coach score, then rate your session and compare views.','What is one thing to carry into next time?','Explain your homework back to your coach.'];
-    setSessionDisplayPrompts('wrapup',prompts);
-    const closeout=$('session-closeout'); if(closeout){closeout.hidden=false;closeout.scrollIntoView({block:'start',behavior:'smooth'});}
-    void loadAthleteHomework(athleteId,'session-closeout-homework','session-closeout-status').then(()=>{
-      const target=$('session-closeout-homework');
-      if(!target?.isConnected||target.dataset.athlete!==athleteId||$('score-athlete')?.value!==athleteId||$('session-closeout')?.hidden)return;
-      const assignment=target.querySelector('.homework-assignment p')?.textContent?.trim();
-      if(assignment)setSessionDisplayPrompts('wrapup',[...prompts,`Homework: ${assignment.slice(0,1000)}`]);
-    });
+    setSessionDisplayPrompts('wrapup',['Athlete: rate your session on your GRIT training page, then compare your score with your coach’s.']);
     announce('Session ended. The athlete can rate their own session score and compare it with yours.');
   });
 }
@@ -3497,9 +3343,9 @@ function bindSession() {
   const scoreBox=$('grit-scores');
   scoreAthlete='';scores=startingScores();scoreDeductions=0;scoreBonus=0;scoreMoment='';
   scoreBox.innerHTML=[
-    ['effort','Focus',10,1,'Stay engaged and work through the session.'],
-    ['attitude','Effort',10,1,'Give your best for where you are today.'],
-    ['resilience','Resilience',10,1,'When something is hard, reset and take the next step.'],
+    ['effort','Curious, on task + completes the work',10,1,'Engaged, attentive execution on the assigned focus.'],
+    ['attitude','Gave their best',10,1,'Best effort for the day, even when energy is low.'],
+    ['resilience','Resilience + elasticity',10,1,'Success or failure, the next step is the same: get up quickly and keep going.'],
   ].map(([name,label,maximum,increment,description])=>`<div class="session-point-row"><div><strong>${label}</strong><small>${description}</small><meter id="meter-${name}" min="0" max="${maximum}" value="0" aria-label="${label} points"></meter></div><div class="session-point-action"><output id="score-${name}">0 / ${maximum}</output><div class="score-adjust-actions"><button class="secondary" type="button" data-adjust-score="${name}" data-delta="-1" aria-label="Remove one ${label} point">−1</button><button class="secondary" type="button" data-adjust-score="${name}" data-delta="1" aria-label="Award ${increment} ${label} points">+${increment}</button></div></div></div>`).join('');
   const componentLimits={effort:10,attitude:10,resilience:10};
   const paintScores=(persist=true)=>{
@@ -3544,12 +3390,6 @@ function bindSession() {
   };
   sessionScoreSyncInterval=window.setInterval(()=>void refreshPairedScore(),1800);
   const resetSessionScore=()=>{
-    if(sessionScoreVoiceHandle){sessionScoreVoiceGeneration++;sessionScoreVoiceHandle.cancel();sessionScoreVoiceHandle=null;}
-    if ($('score-voice-start')) $('score-voice-start').textContent='Listen for a score command';
-    if ($('score-voice-status')) $('score-voice-status').textContent='Say “add five points” or “subtract five points.”';
-    if ($('session-closeout')) $('session-closeout').hidden=true;
-    if ($('closeout-understood')) $('closeout-understood').checked=false;
-    if ($('score-voice-confirm')) $('score-voice-confirm').hidden=true;
     recordId='';scores=startingScores();scoreDeductions=0;scoreBonus=0;scoreMoment='';
     const profile=coached().find(item=>item.id===$('score-athlete').value);
     if($('score-focus-movement'))$('score-focus-movement').value=profile?.grit_monthly_focus_movement||profile?.development_focus||'';
@@ -3572,55 +3412,13 @@ function bindSession() {
     const bonus=event.target.closest('[data-bonus]');
     if(!$('score-athlete').value)return;
     if(deduct){const delta=Number(deduct.dataset.deduct)||0;scoreDeductions=Math.max(0,Math.min(10000,scoreDeductions+delta));scoreMoment=delta>0?'−5 · accountability for the choice in this moment.':'+5 restored · keep the next step clear.';paintScores();return;}
-    if(bonus){const delta=Number(bonus.dataset.bonus)||0;scoreBonus=Math.max(0,Math.min(1000,scoreBonus+delta));scoreMoment=`${delta>0?'+':''}${delta} · extra effort, curiosity, or encouragement.`;paintScores();return;}
+    if(bonus){const delta=Number(bonus.dataset.bonus)||0;scoreBonus=Math.max(0,Math.min(1000,scoreBonus+delta));scoreMoment=`${delta>0?'+1':'−1'} · encouragement and positive response count.`;paintScores();return;}
     const award=adjustment?.dataset.adjustScore,delta=Number(adjustment?.dataset.delta||0);
     if(!Object.hasOwn(componentLimits,award)||!delta)return;
     const next=Math.max(0,Math.min(componentLimits[award],scores[award]+delta));if(next===scores[award])return;
     scores[award]=next;
     scoreMoment=award==='resilience'?`${delta>0?'+1':'−1'} · got up quickly and kept going.`:award==='attitude'?`${delta>0?'+1':'−1'} · best effort recognized.`:`${delta>0?'+1':'−1'} · curiosity, focus and completed work.`;
     paintScores();
-  });
-  let pendingScoreCommand=null;
-  const stopScoreVoice=()=>{
-    sessionScoreVoiceGeneration++;
-    sessionScoreVoiceHandle?.cancel(); sessionScoreVoiceHandle=null;
-    if ($('score-voice-start')) $('score-voice-start').textContent='Listen for a score command';
-  };
-  listen('score-voice-start','click',()=>{
-    if(sessionScoreVoiceHandle){stopScoreVoice();if($('score-voice-status'))$('score-voice-status').textContent='Listening stopped.';return;}
-    const athleteId=$('score-athlete')?.value;
-    if(!athleteId)return announce('Choose an athlete before using voice scoring.');
-    const button=$('score-voice-start'),status=$('score-voice-status'),confirm=$('score-voice-confirm');
-    pendingScoreCommand=null;confirm.hidden=true;
-    const generation=++sessionScoreVoiceGeneration; let result='';
-    const active=()=>generation===sessionScoreVoiceGeneration && button.isConnected && route()==='session';
-    const callbacks={
-      status:message=>{if(active())status.textContent=message;},
-      transcript:value=>{if(active())result=value;},
-      complete:()=>{
-        if(!active())return;
-        sessionScoreVoiceHandle=null;button.textContent='Listen for a score command';
-        const text=result.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-        const match=text.match(/^(?:please )?(add|subtract|deduct|remove) (one|two|three|four|five|ten|[0-9]{1,2}) points?(?: please)?$/);
-        const words={one:1,two:2,three:3,four:4,five:5,ten:10};
-        const amount=match ? (words[match[2]]||Number(match[2])) : 0;
-        if(!match||amount<1||amount>50){status.textContent='No score changed. Try “add five points” or “subtract five points.”';return;}
-        pendingScoreCommand={athleteId,amount,add:match[1]==='add'};
-        status.textContent=`Heard: ${pendingScoreCommand.add?'add':'subtract'} ${amount} points. Review and apply.`;
-        confirm.textContent=`Apply ${pendingScoreCommand.add?'+':'−'}${amount} points`;confirm.hidden=false;
-      },
-      error:message=>{if(active()){sessionScoreVoiceHandle=null;button.textContent='Listen for a score command';status.textContent=message;}},
-    };
-    try { sessionScoreVoiceHandle=startNativeDictation(callbacks)||startLocalDictation(callbacks);button.textContent='Stop listening'; }
-    catch(error){sessionScoreVoiceHandle=null;status.textContent='Microphone unavailable. Use the score buttons.';}
-  });
-  listen('score-voice-confirm','click',()=>{
-    const cmd=pendingScoreCommand;
-    pendingScoreCommand=null;$('score-voice-confirm').hidden=true;
-    if(!cmd||cmd.athleteId!==$('score-athlete')?.value){$('score-voice-status').textContent='Athlete changed. No score was changed.';return;}
-    if(cmd.add)scoreBonus=Math.min(1000,scoreBonus+cmd.amount);else scoreDeductions=Math.min(10000,scoreDeductions+cmd.amount);
-    scoreMoment=`${cmd.add?'+':'−'}${cmd.amount} · coach confirmed.`;paintScores();
-    $('score-voice-status').textContent='Score updated. Save the GRIT score when ready.';
   });
   formAction('score-form',async(data)=>{
     const athleteId=$('score-athlete').value;
@@ -3710,10 +3508,9 @@ function bindAnatomy(readOnlyPreview=false) {
   const list = () => sportAnatomy[$('anatomy-sport').value].movements;
   let selectedMuscle = '';
   const showStep = (step, focus = false) => {
-    if (matchMedia('(max-width:700px)').matches) document.body.dataset.anatomyStep=String(step);
     $('view').querySelectorAll('[data-anatomy-pane]').forEach(el => { el.hidden = Number(el.dataset.anatomyPane) !== step; });
     $('view').querySelectorAll('[data-anatomy-step]').forEach(el => { if (Number(el.dataset.anatomyStep) === step) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
-    if (focus && !matchMedia('(max-width:700px)').matches) $('view').querySelector('.movement-panel')?.scrollIntoView({block:'start',behavior:'smooth'});
+    if (focus) $('view').querySelector('.movement-panel')?.scrollIntoView({block:'start',behavior:'smooth'});
   };
   const stanceKey = () => $('anatomy-sport').value;
   const getStance = () => sportMovementFigures[stanceKey()]?.[movement.value] || null;
@@ -3816,23 +3613,6 @@ function bindAnatomy(readOnlyPreview=false) {
       ${related.length ? '<ol class="list muscle-drills">' + related.slice(0,3).map(ex =>
         `<li><a href="${readOnlyPreview?'#athlete-preview/library':'#library'}/${encodeURIComponent(ex.name)}">${escape(ex.name)} →</a></li>`).join('') + '</ol>' : `<ol class="list muscle-drills"><li>${escape(data[2])}</li></ol>`}
       <section class="muscle-risk"><h3>Injury prevention</h3><p>${escape(prevention)}</p></section>`;
-    if (matchMedia('(max-width:700px)').matches) {
-      const info=$('muscle-info');
-      const nodes=[...info.children];
-      const groups=[nodes.slice(2,5),nodes.slice(5,6),nodes.slice(6,7),nodes.slice(7,8),nodes.slice(8,9),nodes.slice(9,12),nodes.slice(12)];
-      const pages=groups.map(group=>{const pane=document.createElement('div');pane.className='phone-muscle-page';group.forEach(node=>pane.append(node));info.append(pane);return pane;});
-      const movementDetail=$('movement-detail');
-      if(movementDetail.dataset.originalMarkup) movementDetail.innerHTML=movementDetail.dataset.originalMarkup;
-      const risk=movementDetail.querySelector('.movement-risk'), muscleLinks=movementDetail.querySelector('.movement-muscles');
-      if(risk){const parts=[...risk.children];const movementGroups=[parts.slice(0,3),parts.slice(3,5),parts.slice(5)];movementGroups.forEach(group=>{const pane=document.createElement('section');pane.className='phone-muscle-page movement-risk';group.forEach(node=>pane.append(node));movementDetail.append(pane);pages.push(pane);});risk.remove();}
-      if(muscleLinks){const pane=document.createElement('section');pane.className='phone-muscle-page';muscleLinks.before(pane);pane.append(muscleLinks);pages.push(pane);}
-      const nav=document.createElement('div');nav.className='phone-muscle-navigation';nav.innerHTML='<button type="button" class="secondary" data-muscle-prev>← Back</button><span aria-live="polite"></span><button type="button" data-muscle-next>Next →</button>';info.append(nav);
-      let current=0; const labels=['Feel it','Movement role','Capacity','Compensation','In the movement','Train it','Injury prevention','Movement demands','When fatigued','Safety & sources','Related muscles'];
-      const renderPage=()=>{pages.forEach((page,index)=>page.hidden=index!==current);movementDetail.hidden=current<groups.length;nav.querySelector('span').textContent=(labels[current]||'Learn')+' · '+(current+1)+' / '+pages.length;nav.querySelector('[data-muscle-prev]').disabled=current===0;nav.querySelector('[data-muscle-next]').hidden=current===pages.length-1;};
-      nav.querySelector('[data-muscle-prev]').onclick=()=>{current=Math.max(0,current-1);renderPage();};
-      nav.querySelector('[data-muscle-next]').onclick=()=>{current=Math.min(pages.length-1,current+1);renderPage();};
-      renderPage();
-    } else $('movement-detail').hidden=false;
     if (moveFocus) showStep(2, true);
   };
   const showMovement = preferred => {
@@ -3847,7 +3627,6 @@ function bindAnatomy(readOnlyPreview=false) {
     <div class="movement-muscles" aria-label="Muscles involved in this movement">
       ${item.roles.map(([id]) => `<button class="secondary" type="button" data-muscle="${id}" aria-pressed="false">${escape(muscles[id][0])}</button>`).join('')}
     </div>`;
-    $('movement-detail').dataset.originalMarkup=$('movement-detail').innerHTML;
     pick(Object.hasOwn(muscles,preferred) ? preferred : item.roles[0][0]);
   };
   const showSport = (preferredMovement='',preferredMuscle='') => {
@@ -4080,282 +3859,13 @@ channel?.addEventListener('message', ({ data }) => {
 const views = { home, about:aboutPage, dashboard, roster, program, session, library, anatomy:anatomyView, potential:potentialView, challenges:challengesView, lab, portal, profile:athleteProfile, display, 'athlete-preview':athletePreview };
 const bindings = { home:bindHome, about:bindAboutPage, dashboard:bindDashboard, roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
   anatomy:bindAnatomy, challenges:bindChallenges, lab:bindLab, portal:bindPortal, profile:bindAthleteProfile, display:bindDisplay, 'athlete-preview':bindAthletePreview };
-// Phone navigation keeps existing forms and data loaders intact while showing one area at a time.
-function setupPhoneFlows(page) {
-  if (!matchMedia('(max-width: 700px)').matches) return;
-  const previewPage = page === 'athlete-preview';
-  const section = previewPage ? (location.hash.split('/')[1] || 'home') : page;
-  const athlete = previewPage || isAthlete();
-  const root = previewPage ? document.querySelector('.athlete-preview-content') : $('view');
-  if (!root) return;
-  if (section==='anatomy' && root.querySelector('.movement-panel')) {
-    document.body.classList.add('phone-anatomy');
-    const browser=root.querySelector('.muscle-browser');
-    if(browser){const drawer=document.createElement('details');drawer.className='phone-muscle-drawer';drawer.dataset.anatomyPane='1';drawer.hidden=true;drawer.innerHTML='<summary>Browse all muscles</summary>';browser.before(drawer);browser.removeAttribute('data-anatomy-pane');browser.hidden=false;drawer.append(browser);}
-  }
-  const homeRoute = previewPage ? '#athlete-preview/home' : '#home';
-  const routes = previewPage ? ['#athlete-preview/anatomy','#athlete-preview/training','#athlete-preview/profile'] : ['#anatomy','#program','#profile'];
-  const make = (tag, cls, html='') => { const el=document.createElement(tag); el.className=cls; el.innerHTML=html; return el; };
-  function screens(container, title, groups, initial='menu') {
-    const deck=make('section','phone-deck');
-    const menu=make('section','phone-screen-menu',`<div class="eyebrow">THE GRIT</div><h1>${title}</h1>`);
-    const choices=make('div','phone-screen-choices'); menu.append(choices); deck.append(menu);
-    const panels=new Map();
-    for(const group of groups) {
-      const nodes=group.nodes.filter(Boolean); if(!nodes.length) continue;
-      const btn=make('button','phone-choice',`<span><strong>${group.title}</strong><small>${group.description||''}</small></span><b aria-hidden="true">→</b>`);
-      btn.type='button'; choices.append(btn);
-      const panel=make('section','phone-screen'); panel.hidden=true;
-      const bar=make('div','phone-screen-bar',`<button type="button" class="secondary phone-back">← Back</button><strong>${group.title}</strong>`);
-      const content=make('div','phone-screen-content'); nodes.forEach(node=>content.append(node)); panel.append(bar,content); deck.append(panel);
-      if (!(athlete && section==='profile')) {
-        const up=make('button','secondary phone-up-button','More ↑'); up.type='button'; up.hidden=true; bar.append(up);
-        const checkOverflow=()=>{if(!content.clientHeight)return;const overflowing=content.scrollHeight>content.clientHeight+2;content.classList.toggle('phone-up-overflow',overflowing);up.hidden=!overflowing;};
-        up.addEventListener('click',()=>content.scrollBy({top:-Math.max(160,content.clientHeight*.75),behavior:'smooth'}));
-        new ResizeObserver(checkOverflow).observe(content);
-        new MutationObserver(checkOverflow).observe(content,{childList:true,subtree:true,attributes:true});
-      }
-      panels.set(group.key,panel);
-      btn.addEventListener('click',()=>show(group.key));
-      bar.querySelector('button').addEventListener('click',()=>show('menu'));
-    }
-    function show(key) {
-      menu.hidden=key!=='menu'; panels.forEach((panel,name)=>{ panel.hidden=name!==key; });
-      deck.dataset.screen=key;
-      const active=key==='menu'?menu:panels.get(key);
-      active?.querySelector('.phone-screen-content')?.scrollTo(0,0);
-    }
-    container.append(deck); show(panels.has(initial)?initial:'menu'); return { deck,menu,choices,show,panels };
-  }
-  function phoneSessionBrowser() {
-    const browser=make('section','phone-sessions-browser',`<div class="eyebrow">SPEED · QUICKNESS · POWER</div><h2>Choose a session</h2><div class="phone-session-choices">${speedSessions.map((item,index)=>`<button type="button" class="secondary" data-session-pick="${index}">${escape(item.title)} →</button>`).join('')}</div><div class="phone-session-phase" hidden></div>`);
-    let sessionIndex=0,phaseIndex=0;
-    const content=browser.querySelector('.phone-session-phase'),choices=browser.querySelector('.phone-session-choices');
-    const paint=()=>{const session=speedSessions[sessionIndex],phase=session.phases[phaseIndex];content.innerHTML=`<button type="button" class="secondary" data-session-list>← All sessions</button><div class="eyebrow">${escape(session.title)}</div><h3>${escape(phase[1])}</h3><strong>${escape(phase[0])}</strong><p>${escape(phase[2])}</p><p class="field-help">Adjust to readiness; stop or regress if discomfort or control changes.</p><div class="phone-movement-pager"><button type="button" class="secondary" data-phase-back ${phaseIndex===0?'disabled':''}>← Previous</button><span>${phaseIndex+1} / ${session.phases.length}</span><button type="button" data-phase-next ${phaseIndex===session.phases.length-1?'disabled':''}>Next →</button></div>`;};
-    browser.addEventListener('click',event=>{const pick=event.target.closest('[data-session-pick]');if(pick){sessionIndex=Number(pick.dataset.sessionPick);phaseIndex=0;choices.hidden=true;browser.querySelector('h2').hidden=true;content.hidden=false;paint();return;}if(event.target.closest('[data-session-list]')){content.hidden=true;choices.hidden=false;browser.querySelector('h2').hidden=false;return;}if(event.target.closest('[data-phase-next]')){phaseIndex=Math.min(speedSessions[sessionIndex].phases.length-1,phaseIndex+1);paint();}if(event.target.closest('[data-phase-back]')){phaseIndex=Math.max(0,phaseIndex-1);paint();}});
-    return browser;
-  }
-  if ((section==='home'||section==='about') && root.querySelector('.grit-guest-page')) {
-    const guest=root.querySelector('.grit-guest-page');
-    const hero=guest.querySelector('.grit-guest-hero');
-    const groups=[
-      {key:'formats',title:'Ways to train',description:'Explore the GRIT formats',nodes:[guest.querySelector('#grit-formats')]},
-      {key:'fit',title:'Is GRIT a fit?',description:'Find the right next step',nodes:[guest.querySelector('#is-grit-for-me')]},
-      {key:'framework',title:'What is GRIT?',description:'Training with a mindset core',nodes:[guest.querySelector('#what-is-grit')]},
-      {key:'pathways',title:'Choose your direction',description:'Faster, stronger and more',nodes:[guest.querySelector('.guest-goal-start'),guest.querySelector('.potential-guest-link')]},
-      {key:'families',title:'For families',description:'Growth for parents and athletes',nodes:[guest.querySelector('.grit-parent-section')]}
-    ];
-    const flow=screens(guest,'Explore GRIT',groups);
-    hero.querySelectorAll('[data-guest-scroll]').forEach(button=>button.remove());
-    flow.menu.insertBefore(hero,flow.choices);
-    document.body.classList.add('phone-flow','phone-guest');
-  } else if (section==='portal' && root.querySelector('#portal-homework')) {
-    const children=[...root.children];
-    const access=root.querySelector('#family-pin-access')?.closest('section')||root.querySelector('#portal-athlete')?.closest('section')||root.querySelector('#portal-homework')?.previousElementSibling;
-    const homework=root.querySelector('#portal-homework'),next=root.querySelector('#portal-next'),notes=root.querySelector('.athlete-progress-notes');
-    const grid=root.querySelector(':scope > .grid'),records=grid?[...grid.children]:[];
-    const programs=root.querySelector('.training-program-preview'),request=root.querySelector('.training-request-disclosure');
-    const known=new Set([access,homework,next,notes,grid,programs,request]);
-    const other=children.filter(el=>!known.has(el)&&!el.matches('h1.page-title, :scope > p'));
-    const flow=screens(root,'Family portal',[
-      {key:'access',title:'Athlete access',description:'Choose an athlete or enter your PIN',nodes:[access]},
-      {key:'next',title:'Next session & homework',description:'The next steps for your athlete',nodes:[next,homework]},
-      {key:'training',title:'Assigned training',description:'Workouts and programs',nodes:[records[0],programs,request]},
-      {key:'progress',title:'Progress & notes',description:'Scores, measurements and coaching notes',nodes:[notes,records[1],records[2],records[3]]},
-      {key:'payments',title:'Payments',description:'Family payment information',nodes:[records[4]]},
-      {key:'more',title:'Updates',description:'Notifications and more',nodes:other}
-    ],!user?'access':'menu');
-    children.filter(el=>el.matches('h1.page-title, :scope > p')).forEach(el=>el.remove());
-    grid?.remove();
-    document.body.classList.add('phone-flow','phone-family-portal');
-  } else if (athlete && (section==='home'||section==='dashboard') && root.querySelector('.athlete-simple-hero')) {
-    const children=[...root.children];
-    const session=root.querySelector('.athlete-home-essential');
-    const extras=children.filter(el=>el!==session);
-    const flow=screens(root,'Your GRIT', [{key:'more',title:'More from GRIT',description:'Updates, scores and resources',nodes:extras}]);
-    const quote=root.querySelector('.athlete-home-quote');
-    if(quote){quote.classList.add('phone-home-quote');flow.menu.insertBefore(quote,flow.choices);}
-    if(session) flow.menu.insertBefore(session,flow.choices);
-    const links=make('nav','phone-home-links');
-    links.setAttribute('aria-label','Your main pages');
-    const explore=root.querySelector('.athlete-explore-menu');
-    const cards=explore?.querySelector('.athlete-explore-grid');
-    if(cards) { const items=[...cards.children]; [routes[2],routes[1],routes[0]].forEach((href,index)=>{const item=items.find(card=>card.getAttribute('href')===href);if(item){const label=item.querySelector('.eyebrow');if(label)label.textContent=['01 · DEVELOP','02 · TRAIN','03 · LEARN'][index];links.append(item);}}); }
-    explore?.remove();
-    flow.menu.insertBefore(links,flow.choices);
-    const curious=make('a','phone-curious-card',`<img src="./images/grit-curiosity-banner.png" alt=""><span><strong>Be curious. Be hungry.</strong><small>Choose your next direction →</small></span>`);curious.href=previewPage?'#athlete-preview/potential':'#potential';links.insertBefore(curious,links.lastElementChild);
-    document.body.classList.add('phone-flow','phone-athlete-home');
-  } else if ((athlete||!isCoach()) && (section==='training'||section==='program') && root.querySelector('.athlete-training-intro')) {
-    const children=[...root.children];
-    const focus=root.querySelector('.training-athlete-focus'), next=root.querySelector('#athlete-training-next'), homework=root.querySelector('#homework'), workouts=root.querySelector('.athlete-assigned-training');
-    const gauntlet=root.querySelector('.core-gauntlet');
-    const chosen=[focus,next,homework,workouts,gauntlet];
-    const flow=screens(root,'My training',[
-      {key:'session',title:'Next session',description:'When we meet again',nodes:[next]},
-      {key:'focus',title:'My focus',description:'What I’m developing',nodes:[focus]},
-      {key:'homework',title:'Homework',description:'What to work on at home',nodes:[homework]},
-      {key:'workouts',title:'My workouts',description:'Movements and coaching cues',nodes:[workouts]},
-      {key:'gauntlet',title:'Core Gauntlet',description:'A coach-led challenge',nodes:[gauntlet]},
-      {key:'more',title:'More training',description:'Score, framework and pathways',nodes:children.filter(el=>!chosen.includes(el))}
-    ],location.hash.endsWith('/homework')?'homework':'menu');
-    const purpose=make('p','phone-training-purpose','Most growth comes from the work and discipline you build on your own. Use GRIT as your guide. Stay hungry. Develop discipline. Everything is earned.');
-    flow.menu.insertBefore(purpose,flow.choices);
-    flow.menu.insertAdjacentHTML('beforeend',`<a class="phone-home-link" href="${homeRoute}">← Athlete home</a>`);
-    document.body.classList.add('phone-flow','phone-training');
-  } else if (section==='challenges' && root.querySelector('.challenges-score-panel')) {
-    const hero=root.querySelector('.challenges-hero');
-    const score=root.querySelector('.challenges-score-panel'),run=root.querySelector('#grit-run-panel'),gauntlets=root.querySelector('.challenges-gauntlets');
-    const flow=screens(root,'Challenges &amp; leaders',[
-      {key:'score',title:'GRIT score',description:'See this week’s progress',nodes:[score]},
-      {key:'run',title:'GRIT Run',description:'Take on the challenge',nodes:[run]},
-      {key:'gauntlets',title:'Gauntlets',description:'Build your next standard',nodes:[gauntlets]}
-    ]);
-    const picker=hero?.querySelector('.challenge-athlete-picker');
-    if(picker)flow.menu.insertBefore(picker,flow.choices);
-    hero?.remove();
-    document.body.classList.add('phone-flow');
-  } else if (section==='potential' && root.querySelector('.potential-page')) {
-    const page=root.querySelector('.potential-page');
-    const goalNodes=[...page.querySelectorAll('.potential-goal')];
-    const browser=phoneSessionBrowser();
-    const groups=goalNodes.map((goal,index)=>{goal.open=true;const moves=[...goal.querySelectorAll('.potential-movement')];let current=0;const pager=make('div','phone-movement-pager',`<button type="button" class="secondary" data-goal-prev>← Previous</button><span aria-live="polite"></span><button type="button" data-goal-next>Next →</button>`);goal.querySelector('.potential-goal-body')?.append(pager);const update=()=>{moves.forEach((move,i)=>move.hidden=i!==current);pager.querySelector('span').textContent=`${current+1} / ${moves.length}`;pager.querySelector('[data-goal-prev]').disabled=current===0;pager.querySelector('[data-goal-next]').disabled=current===moves.length-1;};pager.querySelector('[data-goal-prev]').onclick=()=>{current=Math.max(0,current-1);update();};pager.querySelector('[data-goal-next]').onclick=()=>{current=Math.min(moves.length-1,current+1);update();};update();return {key:goal.id.replace('pathway-',''),title:['Get faster','Get stronger','Be quicker','Hit harder','Throw faster','Throw consistently'][index],description:'Explore movements',nodes:[goal]};});
-    groups.push({key:'sessions',title:'Speed & plyometric sessions',description:'Six one-hour sessions',nodes:[browser]});
-    groups.push({key:'more',title:'More about pathways',description:'Coaching and resources',nodes:[page]});
-    const requested=location.hash.split('/').at(-1);const flow=screens(root,'Be curious. Be hungry.',groups,requested==='potential'?'menu':requested);
-    const prompt=make('p','phone-curiosity-prompt','I want to…');flow.menu.insertBefore(prompt,flow.choices);
-    document.body.classList.add('phone-flow','phone-curiosity');
-  } else if (section==='library' && root.querySelector('#vault-speed-sessions')) {
-    const original=[...root.children];
-    const browser=phoneSessionBrowser();
-    const flow=screens(root,'Exercise vault',[
-      {key:'sessions',title:'One-hour sessions',description:'Six speed and plyometric sessions',nodes:[browser]},
-      {key:'library',title:'Browse exercises',description:'Search movements and equipment',nodes:original}
-    ],location.hash.endsWith('/sessions')?'sessions':location.hash.split('/').at(-1)!=='library'?'library':'menu');
-    document.body.classList.add('phone-flow');
-  } else if (athlete && section==='profile' && root.querySelector('.athlete-profile-page')) {
-    const profile=root.querySelector('.athlete-profile-page'); const children=[...profile.children];
-    const hero=profile.querySelector('.athlete-profile-view-hero'),fun=profile.querySelector('.profile-fun-section'),bests=profile.querySelector('.personal-best-section');
-    const known=[hero,fun,bests];
-    if(fun)fun.open=true;
-    if(bests)bests.open=true;
-    const bestForm=bests?.querySelector('#athlete-personal-bests-form'),bestGrid=bestForm?.querySelector('.athlete-best-grid');
-    if(bestForm&&bestGrid){const records=[...bestGrid.children];bestGrid.replaceWith(...records);bestForm.classList.add('phone-up-records');}
-    const flow=screens(profile,'My profile',[
-      {key:'identity',title:'My profile',description:'Photo, sport, score and more about me',nodes:[hero,fun]},
-      {key:'records',title:'Personal records',description:'View and update my bests',nodes:[bests]},
-      {key:'more',title:'My progress',description:'Session, scores and updates',nodes:children.filter(el=>!known.includes(el))}
-    ]);
-    const profilePane=flow.panels.get('identity')?.querySelector('.phone-screen-content');
-    if(profilePane){profilePane.classList.add('phone-up-profile');const bar=flow.panels.get('identity').querySelector('.phone-screen-bar');bar.insertAdjacentHTML('beforeend','<button type="button" class="secondary phone-up-button">Details ↑</button>');bar.querySelector('.phone-up-button').onclick=()=>profilePane.scrollBy({top:-Math.max(200,profilePane.clientHeight*.8),behavior:'smooth'});}
-    const recordsBar=flow.panels.get('records')?.querySelector('.phone-screen-bar');
-    if(recordsBar&&bestForm){recordsBar.insertAdjacentHTML('beforeend','<button type="button" class="secondary phone-up-button">More ↑</button>');recordsBar.querySelector('.phone-up-button').onclick=()=>bestForm.scrollBy({top:-Math.max(160,bestForm.clientHeight*.8),behavior:'smooth'});}
-    document.body.classList.add('phone-flow','phone-athlete-profile');
-  } else if (isCoach() && !previewPage && (section==='home'||section==='dashboard') && root.querySelector('.coach-today-disclosure')) {
-    const today=root.querySelector('.coach-today-disclosure'),week=root.querySelector('.coach-week'),requests=root.querySelector('.coach-program-requests'),tools=root.querySelector('.coach-tool-links');
-    const remaining=[...root.children].filter(el=>![today,week,requests,tools].includes(el));
-    const upward=make('section','upward-test',`<h2>Try moving upward</h2><p>Pull down in the panel to reveal the next card above, or use the buttons.</p><div class="upward-viewport" tabindex="0" aria-label="Upward scrolling experiment"><div class="upward-item">01 · Start with purpose</div><div class="upward-item">02 · Stay curious</div><div class="upward-item">03 · Put in the work</div><div class="upward-item">04 · Keep going</div></div><div class="phone-movement-pager"><button type="button" class="secondary" data-up-back>Previous</button><span data-up-position aria-live="polite">1 / 4</span><button type="button" data-up-next>Next ↑</button></div>`);
-    let upwardIndex=0;const upwardViewport=upward.querySelector('.upward-viewport');const updateUpward=()=>{upwardViewport.scrollTo({top:-upwardIndex*upwardViewport.clientHeight,behavior:'smooth'});upward.querySelector('[data-up-position]').textContent=`${upwardIndex+1} / 4`;};
-    upwardViewport.addEventListener('scroll',()=>{upwardIndex=Math.max(0,Math.min(3,Math.round(-upwardViewport.scrollTop/upwardViewport.clientHeight)));upward.querySelector('[data-up-position]').textContent=`${upwardIndex+1} / 4`;},{passive:true});
-    upward.querySelector('[data-up-next]').onclick=()=>{upwardIndex=Math.min(3,upwardIndex+1);updateUpward();};upward.querySelector('[data-up-back]').onclick=()=>{upwardIndex=Math.max(0,upwardIndex-1);updateUpward();};
-    const flow=screens(root,'Coach home',[
-      {key:'upward',title:'Try upward scrolling',description:'Test the upward idea',nodes:[upward]},
-      {key:'today',title:'Today’s sessions',description:'Athletes and sessions',nodes:[today]},
-      {key:'week',title:'This week',description:'Upcoming sessions',nodes:[week]},
-      {key:'requests',title:'Training requests',description:'Review athlete requests',nodes:[requests]},
-      {key:'tools',title:'Coach tools',description:'Roster, anatomy and more',nodes:[tools]},
-      {key:'more',title:'More',description:'Updates and resources',nodes:remaining}
-    ]);
-    flow.menu.insertAdjacentHTML('beforeend','<a class="phone-coach-build" href="#program/build"><span>WORKOUT STUDIO</span><strong>Build a workout</strong><b aria-hidden="true">→</b></a><nav class="phone-coach-shortcuts" aria-label="Coach shortcuts"><a href="#roster">Athlete roster →</a><a href="#session">Session floor →</a><a href="#athlete-preview/home">Athlete view →</a></nav>');
-    flow.menu.insertBefore(flow.menu.querySelector('.phone-coach-build'),flow.choices);
-    document.body.classList.add('phone-flow','phone-coach-home');
-  } else if (isCoach() && !previewPage && section==='program' && $('plan-form')) {
-    const form=$('plan-form'); const children=[...form.children];
-    const core=form.querySelector('.core-program-fields');
-    const labels=[...core.querySelectorAll(':scope > label')];
-    const identity=make('div','phone-builder-fields');
-    labels.slice(0,2).forEach(el=>identity.append(el));
-    const details=make('div','phone-builder-fields');
-    labels.slice(2).forEach(el=>details.append(el));
-    const goal=core.querySelector('#training-goal'); if(goal)details.append(goal);
-    const athleteVisual=form.querySelector(':scope > .program-athlete-visual');
-    const headings=[...form.querySelectorAll(':scope > .builder-section-heading')];
-    const questions=[...form.querySelectorAll(':scope > .build-questions')];
-    const brief=form.querySelector(':scope > .workout-brief-disclosure');
-    const assigned=new Set([core,athleteVisual,...headings,...questions,brief]);
-    const focusPick=make('label','quick-workout-focus',`Workout focus<select name="quick_focus" aria-label="Workout focus"><option value="softball">Softball pitching</option><option value="baseball">Baseball pitching</option><option value="speed">Speed / sprinting</option><option value="quickness">Quickness / change of direction</option><option value="explosive">Explosiveness</option><option value="muscle">Muscle group</option></select></label>`);
-    const focusSelect=focusPick.querySelector('select');
-    const focusInputs=questions[0]; const muscleSelect=focusInputs.querySelector('[name="focus_group"]');
-    const muscleLabel=muscleSelect.closest('label'); const oldFocusLabel=focusInputs.querySelector('[name="focus"]').closest('label');
-    const advanced=make('details','phone-workout-options','<summary>Optional: readiness, equipment &amp; notes</summary>');
-    [details,headings[0],oldFocusLabel,headings[1],questions[1],brief,...children.filter(el=>!assigned.has(el)&&!el.matches('.build-submit-actions'))].filter(Boolean).forEach(el=>advanced.append(el));
-    const submit=children.find(el=>el.matches('.build-submit-actions'));
-    const stages=[
-      [core,identity,athleteVisual],
-      [focusPick,muscleLabel,submit,advanced]
-    ].map((nodes,i)=>{const panel=make('section','coach-flow-stage');nodes.filter(Boolean).forEach(node=>panel.append(node));form.append(panel);panel.hidden=i!==0;return panel;});
-    function setQuickFocus() {
-      const choice=focusSelect.value, focus=form.elements.focus, sport=form.elements.sport,position=form.elements.position;
-      focus.value=choice==='softball'||choice==='baseball'?'pitching':choice==='muscle'?'strength':choice;
-      if(choice==='softball'||choice==='baseball'){sport.value=choice==='softball'?'Softball':'Baseball';position.value='Pitcher';}
-      muscleLabel.hidden=choice!=='muscle'; if(choice!=='muscle')muscleSelect.value='full_body';
-    }
-    focusSelect.addEventListener('change',setQuickFocus);setQuickFocus();
-    const controls=make('div','coach-flow-controls',`<button type="button" class="secondary" data-coach-back>← Back</button><span aria-live="polite"></span><button type="button" data-coach-next>Next →</button>`);form.append(controls);
-    let step=0;const names=['Athlete & date','Choose focus'];
-    const update=()=>{stages.forEach((panel,i)=>panel.hidden=i!==step);controls.querySelector('[data-coach-back]').disabled=step===0;controls.querySelector('[data-coach-next]').hidden=step===stages.length-1;controls.querySelector('span').textContent=`${step+1} / ${stages.length} · ${names[step]}`;};
-    controls.querySelector('[data-coach-back]').addEventListener('click',()=>{step=Math.max(0,step-1);update();});
-    controls.querySelector('[data-coach-next]').addEventListener('click',()=>{const invalid=[...stages[step].querySelectorAll('[required]')].find(field=>!field.checkValidity());if(invalid){invalid.reportValidity();return;}if(step===0)setQuickFocus();step=Math.min(stages.length-1,step+1);update();});update();
-    const builder=$('generator-disclosure'),review=$('workout-review'),tools=root.querySelector('.training-more-tools');
-    root.querySelectorAll(':scope > .training-studio-hero, :scope > .feature-heading').forEach(el=>el.remove());
-    const remaining=[...root.children].filter(el=>![builder,review,tools].includes(el));
-    builder.open=true;
-    const flow=screens(root,'Coach workout studio',[
-      {key:'build',title:'Build a workout',description:'Athlete, focus and session flow',nodes:[builder]},
-      {key:'review',title:'Review workout',description:'Edit, swap and assign movements',nodes:[review]},
-      {key:'programs',title:'Saved programs',description:'Open a reusable 4–8 week plan',nodes:[tools]},
-      {key:'more',title:'More training',description:'Framework and other tools',nodes:remaining}
-    ],location.hash.endsWith('/build')?'build':'menu');
-    const previewTarget=$('plan-preview');
-    const paginateMovements=()=>{
-      previewTarget?.querySelectorAll('.workout-card').forEach(card=>{
-        const sessionFields=card.querySelector(':scope > .program-fields');
-        if(sessionFields && !card.querySelector(':scope > .phone-session-details')) {
-          const details=make('details','phone-session-details','<summary>Session details &amp; muscle map</summary>');
-          const graphic=card.querySelector(':scope > .workout-focus');
-          (graphic||sessionFields).before(details); if(graphic)details.append(graphic);details.append(sessionFields); const libraryRow=card.querySelector(':scope > .row');if(libraryRow)details.append(libraryRow);
-        }
-        const movements=[...card.querySelectorAll(':scope > .exercise-edit')];
-        movements.forEach(movement=>{
-          if(movement.querySelector(':scope > .phone-movement-options'))return;
-          const options=make('details','phone-movement-options','<summary>Coaching cue, swap &amp; order</summary>');
-          const cue=movement.querySelector(':scope > label'),swap=movement.querySelector(':scope > .movement-swap'),actions=movement.querySelector(':scope > .actions');
-          if(cue||swap||actions){movement.append(options);[cue,swap,actions].filter(Boolean).forEach(node=>options.append(node));}
-        });
-        if(movements.length<2 || card.querySelector(':scope > .phone-movement-pager')) return;
-        const pager=make('div','phone-movement-pager',`<button type="button" class="secondary" data-previous>← Previous</button><span aria-live="polite"></span><button type="button" class="secondary" data-next>Next →</button>`);
-        let current=0;
-        const paint=()=>{movements.forEach((movement,i)=>movement.hidden=i!==current);pager.querySelector('span').textContent=`Movement ${current+1} / ${movements.length}`;pager.querySelector('[data-previous]').disabled=current===0;pager.querySelector('[data-next]').disabled=current===movements.length-1;};
-        pager.querySelector('[data-previous]').onclick=()=>{current=Math.max(0,current-1);paint();};
-        pager.querySelector('[data-next]').onclick=()=>{current=Math.min(movements.length-1,current+1);paint();};
-        movements[movements.length-1].after(pager);card.querySelectorAll(':scope > .timed-section').forEach(heading=>heading.hidden=true);paint();
-      });
-    };
-    paginateMovements();
-    if(previewTarget) new MutationObserver(()=>{paginateMovements();if(previewTarget.querySelector('.workout-card')&&flow.deck.dataset.screen!=='review')flow.show('review');}).observe(previewTarget,{childList:true});
-    document.body.classList.add('phone-flow');
-  }
-}
-
 function render() {
   if(isAthlete()&&location.hash==='#portal')history.replaceState(null,'','#profile');
   if(location.hash==='#athlete-preview/progress')history.replaceState(null,'','#athlete-preview/profile');
   const page = route();
-  if(sessionScoreVoiceHandle){sessionScoreVoiceGeneration++;sessionScoreVoiceHandle.cancel();sessionScoreVoiceHandle=null;}
   if (page!=='portal' || isCoach()) clearAthleteLoginBackdrop();
   document.body.classList.toggle('tv', page === 'display');
   document.body.classList.toggle('landing', page === 'home' || (page === 'dashboard' && !isCoach()));
-  const previewHome = page === 'athlete-preview' && (location.hash.split('/')[1] || 'home') === 'home';
-  document.body.classList.toggle('interior-art', page !== 'home' && page !== 'dashboard' && !previewHome);
   document.body.dataset.page = page;
   document.body.dataset.page = page;
   $('route-label').textContent = names[page].toUpperCase();
@@ -4368,9 +3878,9 @@ function render() {
   const linkRows=isCoach()&&!athleteFacing
     ? [['Home','#home'],['Athlete roster','#roster'],['Athlete view','#athlete-preview/home'],['Coach workout studio','#program'],['Open session floor','#session'],['Challenges & Leaders','#challenges'],['Exercise library','#library'],['Anatomy','#anatomy'],['Pathways','#potential'],['Performance Metrics · Coming Soon','#lab'],['Family portal','#portal'],['About GRIT','#about']]
       : page==='athlete-preview'
-      ? [['Home','#athlete-preview/home'],['Profile','#athlete-preview/profile'],['GRIT Training','#athlete-preview/training'],['Challenges & Leaders','#athlete-preview/challenges'],['Anatomy','#athlete-preview/anatomy'],['Pathways','#athlete-preview/potential'],['About GRIT','#about']]
+      ? [['Home','#athlete-preview/home'],['Profile','#athlete-preview/profile'],['GRIT Training','#athlete-preview/training'],['Challenges & Leaders','#athlete-preview/challenges'],['Anatomy','#athlete-preview/anatomy'],['Pathways','#athlete-preview/potential'],['Exercise vault','#athlete-preview/library'],['About GRIT','#about']]
     : isAthlete()
-      ? [['Home','#home'],['Athlete home','#dashboard'],['My profile','#profile'],['GRIT Training','#program'],['Challenges & Leaders','#challenges'],['Anatomy','#anatomy'],['Pathways','#potential'],['About GRIT','#about']]
+      ? [['Home','#home'],['Athlete home','#dashboard'],['My profile','#profile'],['GRIT Training','#program'],['Challenges & Leaders','#challenges'],['Exercise library','#library'],['Anatomy','#anatomy'],['Pathways','#potential'],['About GRIT','#about']]
       : user ? [['Home','#home'],['Family home','#dashboard'],['Family portal','#portal'],['Athlete profile','#profile'],['Challenges & Leaders','#challenges'],['Pathways','#potential'],['About GRIT','#about']]
         : [['Home','#home'],['About GRIT','#about'],['Pathways','#potential']];
   navLinks.innerHTML=linkRows.map(([label,href])=>`<a href="${href}">${label}</a>`).join('');
@@ -4394,9 +3904,7 @@ function render() {
     menuLinks.classList.toggle('is-open',open);
   };
   menuLinks.classList.remove('is-open');
-  document.body.classList.remove('phone-flow','phone-athlete-home','phone-coach-home','phone-anatomy','phone-athlete-profile','phone-training','phone-curiosity','phone-guest','phone-family-portal');
   $('view').innerHTML = views[page]();
-  setupPhoneFlows(page);
   bindings[page]?.();
   const routeAnchor=location.hash.split('/').at(-1);
   if(routeAnchor==='homework') requestAnimationFrame(()=>document.getElementById(routeAnchor)?.scrollIntoView({behavior:'smooth',block:'start'}));
@@ -4893,7 +4401,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=113').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=114').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });

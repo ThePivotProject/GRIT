@@ -1,4 +1,4 @@
-import { exercises, workoutFocus } from './training.js?v=26';
+import { exercises, workoutFocus } from './training.js?v=23';
 
 function nameKey(value) {
   return value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -48,7 +48,7 @@ export function timedBrief(text, roster = []) {
       strength:'strength',stability:'movement','injury prevention':'movement'})[focus] : null,
     equipment:gear ? (/bodyweight|no equipment/.test(gear) ? 'bodyweight' : /med(?:icine)? ball/.test(gear) ? 'medball' : 'gym') : null,
     development:/\b(?:core|lower back|back|rotation|rotational|leg drive|acceleration|first step|shoulder|single leg|balance)\b/.exec(normalized)?.[0] || null,
-    recovery:/\b(?:tired|fatigued|sore|soreness|tight|tightness|poor sleep|low recovery|not recovered)\b/.test(normalized) ? 'low' : null,
+    recovery:/\b(?:tired|fatigued|sore|poor sleep|low recovery|not recovered)\b/.test(normalized) ? 'low' : null,
     workload:/\b(?:doubleheader|tournament|game yesterday|practice today|high workload)\b/.test(normalized) ? 'high' : null,
     intensity:/\b(?:easy|light|recovery|technique only)\b/.test(normalized) ? 'low' : /\b(?:explosive|high intent|intense)\b/.test(normalized) ? 'power' : null,
     home:/\b(?:at home|home workout|from home)\b/.test(normalized),
@@ -79,8 +79,7 @@ export function makeTimedWorkout(settings, start) {
     return selected?.name || fallback;
   };
   const role = String(settings.position || '').toLowerCase();
-  const pitchingFocus = settings.focus === 'pitching' || /pitcher|pitching/.test(role);
-  const specific = settings.focus === 'explosive' ? /pogo hop|squat jump|broad jump and stick|lateral bound and stick/i : pitchingFocus ? null :
+  const specific = settings.focus === 'pitching' || /pitcher|pitching/.test(role) ? /pitcher|stride and brace/i :
     settings.focus === 'hitting' || /hitter|batter|batting/.test(role) ? /hitter|rotational shadow swing/i :
     /catcher|catching/.test(role) ? /catcher/i : /field|infield|outfield/.test(role) ? /fielding|infield|outfield|drop step/i : null;
   const coreDrill = cautious ? choose('Core and stability','Supine heel slide',ex=>/dead bug|heel slide|bird dog/i.test(ex.name),1) :
@@ -89,8 +88,8 @@ export function makeTimedWorkout(settings, start) {
   const mainLift = settings.focus === 'upper' ? choose('Upper-body strength','Push-up',()=>true,3) :
     choose('Single-leg strength',trained && settings.equipment === 'gym' ? 'Dumbbell reverse lunge' : 'Supported split squat',()=>true,4);
   const speedDrill = cautious ? choose('Speed and agility','Wall march',ex=>/wall march|wall switch|a-march|a-skip|ankling/i.test(ex.name),5) :
-    choose('Speed and agility','A-march',ex=>settings.focus === 'quickness' ? /deceleration stick|lateral shuffle|shuffle to stick|45.degree cut/i.test(ex.name) : settings.focus === 'speed' ? /first.step|acceleration|falling start|two.point|three.point/i.test(ex.name) : /a-march|a-skip|wall march|wall switch|ankling|first.step|acceleration|deceleration/i.test(ex.name),6);
-  const sportDrill = pitchingFocus ? choose('Upper-body strength','Prone W raise',ex=>/prone w raise|prone y raise|band row|band pull-apart|face pull|band external rotation|scapular wall slide/i.test(ex.name),7) : specific && !cautious ? choose('Sport-specific athleticism',settings.focus === 'hitting' || /hitter|batter/.test(role) ? 'Hitter load and launch rehearsal' : /catcher|catching/.test(role) ? 'Catcher stance rise' : 'Fielding ready-position shift',ex=>specific.test(ex.name),7) : '';
+    choose('Speed and agility','A-march',ex=>settings.focus === 'speed' ? /first.step|acceleration|falling start|two.point|three.point/i.test(ex.name) : /a-march|a-skip|wall march|wall switch|ankling|first.step|acceleration|deceleration/i.test(ex.name),6);
+  const sportDrill = specific && !cautious ? choose('Sport-specific athleticism',settings.focus === 'pitching' || /pitcher/.test(role) ? 'Pitcher stride and brace' : settings.focus === 'hitting' || /hitter|batter/.test(role) ? 'Hitter load and launch rehearsal' : /catcher|catching/.test(role) ? 'Catcher stance rise' : 'Fielding ready-position shift',ex=>specific.test(ex.name),7) : '';
   const legDriveRequested = settings.drive || settings.focus === 'legdrive';
   const legDriveDrill = choose('Single-leg strength',legDriveRequested ? 'Reverse Lunge to Knee Up' : 'Single-leg glute bridge',
     ex=>legDriveRequested ? /reverse lunge to knee up|split squat|lateral lunge|step up/i.test(ex.name) : /single.leg glute bridge|single.leg deadlift|reverse lunge|split squat/i.test(ex.name),8);
@@ -98,7 +97,7 @@ export function makeTimedWorkout(settings, start) {
     ex=>home || cautious ? /shuffle to stick|wall march|wall switch|a.march|ankling|deceleration stick/i.test(ex.name) : trained ? /45.degree cut|90.degree cut|shuffle to stick|u.drill|lateral shuffle|first.step/i.test(ex.name) : /shuffle to stick|lateral shuffle|u.drill|first.step|acceleration|drop step|deceleration stick/i.test(ex.name),9);
   const blocks = [
     ['Stretch & prep',[
-      [choose('Rotational power','Standing hip turn',ex=>/standing hip turn|half.kneeling rotation|split.stance hip turn|pivot and stick|stride and rotate|bowler step and turn|step.behind turn|rotational shadow swing/i.test(ex.name) && (!pitchingFocus || !/shadow swing|bowler step|stride and rotate/i.test(ex.name)),0),1,1,'6 easy reps per side',0],
+      [choose('Rotational power','Standing hip turn',ex=>/standing hip turn|half.kneeling rotation|split.stance hip turn|pivot and stick|stride and rotate|bowler step and turn|step.behind turn|rotational shadow swing/i.test(ex.name),0),1,1,'6 easy reps per side',0],
       [choose('Speed and agility','Wall march',ex=>/wall march|wall switch|a-march|a-skip|ankling/i.test(ex.name),1),1,1,'6 relaxed steps per side',0,'Use this as a gentle warm-up and keep the range comfortable.'],
     ]],
     ['Core & rotation',[

@@ -69,19 +69,12 @@ export const addedCore = [
   progression:'Begin with a shorter range or hold. Increase gradually with steady breathing.',
 }));
 
-export const addedConditioning = [
-  ['Band external rotation','Shoulder cuff','Stand with the elbow close to your side. Rotate outward slowly against a light band and return with control.','Band','cuff'],
-  ['Scapular wall slide','Shoulder blade muscles','Keep the movement comfortable as you slide your forearms up the wall, then return slowly.','Wall','serratus'],
-  ['Half-kneeling band row','Upper back and shoulder blade muscles','Pull the band toward your ribs while staying tall; return slowly without shrugging.','Band','back'],
-  ['Suitcase march','Core and hips','Hold a light weight at one side and march slowly without leaning; switch sides.','Dumbbell or kettlebell','core'],
-].map(([name,muscles,cue,equipment,anatomy])=>({name,muscles,cue,equipment,anatomy,category:anatomy==='core'?'Core and stability':'Upper-body strength',sport:'Multi-sport',level:'Foundation',home:false,error:'Rushing or using an uncomfortable range',progression:'Begin light, use a comfortable range and add resistance gradually.'}));
-
-export const exercises = [...stockExercises, ...coachExercises, ...addedCore, ...addedConditioning];
+export const exercises = [...stockExercises, ...coachExercises, ...addedCore];
 
 export const workoutFocus = {
   pitching:'Pitching-specific', hitting:'Hitting-specific', rotation:'Rotational work',
   legdrive:'Leg drive', movement:'Injury resilience & movement quality', upper:'Upper-body strength',
-  strength:'Lower-body strength', speed:'Speed / first step', quickness:'Quickness / change of direction', explosive:'Explosive movement',
+  strength:'Lower-body strength', speed:'Speed / first step',
 };
 
 const accessory = {
@@ -219,7 +212,7 @@ export function workoutBrief(text) {
   const intensity = /\b(easy|light|technique|recovery|low intensity)\b/.test(input) ? 'low' :
     /\b(explosive|high intent|powerful|intense|hard)\b/.test(input) ? 'power' : null;
   const workload = /\b(doubleheader|tournament|game yesterday|heavy workload|practice today|high workload)\b/.test(input) ? 'high' : null;
-  const recovery = /\b(tired|fatigued|poor sleep|sore|soreness|tight|tightness|low recovery|not recovered)\b/.test(input) ? 'low' :
+  const recovery = /\b(tired|fatigued|poor sleep|sore|low recovery|not recovered)\b/.test(input) ? 'low' :
     /\b(fresh|well rested|recovered)\b/.test(input) ? 'normal' : null;
   const spokenSport = input.match(/\b(softball|baseball|football|track(?: and field)?|sprint(?:ing)?)\b/)?.[1];
   const location = /\b(at home|home workout|from home)\b/.test(input) ? 'home' :
