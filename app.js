@@ -4101,6 +4101,13 @@ function setupPhoneFlows(page) {
       const panel=make('section','phone-screen'); panel.hidden=true;
       const bar=make('div','phone-screen-bar',`<button type="button" class="secondary phone-back">← Back</button><strong>${group.title}</strong>`);
       const content=make('div','phone-screen-content'); nodes.forEach(node=>content.append(node)); panel.append(bar,content); deck.append(panel);
+      if (!(athlete && section==='profile')) {
+        const up=make('button','secondary phone-up-button','More ↑'); up.type='button'; up.hidden=true; bar.append(up);
+        const checkOverflow=()=>{if(!content.clientHeight)return;const overflowing=content.scrollHeight>content.clientHeight+2;content.classList.toggle('phone-up-overflow',overflowing);up.hidden=!overflowing;};
+        up.addEventListener('click',()=>content.scrollBy({top:-Math.max(160,content.clientHeight*.75),behavior:'smooth'}));
+        new ResizeObserver(checkOverflow).observe(content);
+        new MutationObserver(checkOverflow).observe(content,{childList:true,subtree:true,attributes:true});
+      }
       panels.set(group.key,panel);
       btn.addEventListener('click',()=>show(group.key));
       bar.querySelector('button').addEventListener('click',()=>show('menu'));
@@ -4138,7 +4145,7 @@ function setupPhoneFlows(page) {
     flow.menu.insertBefore(links,flow.choices);
     const curious=make('a','phone-curious-card',`<img src="./images/grit-curiosity-banner.png" alt=""><span><strong>Be curious. Be hungry.</strong><small>Choose your next direction →</small></span>`);curious.href=previewPage?'#athlete-preview/potential':'#potential';flow.menu.insertBefore(curious,links);
     document.body.classList.add('phone-flow','phone-athlete-home');
-  } else if (athlete && (section==='training'||section==='program') && root.querySelector('.athlete-training-intro')) {
+  } else if ((athlete||!isCoach()) && (section==='training'||section==='program') && root.querySelector('.athlete-training-intro')) {
     const children=[...root.children];
     const focus=root.querySelector('.training-athlete-focus'), next=root.querySelector('#athlete-training-next'), homework=root.querySelector('#homework'), workouts=root.querySelector('.athlete-assigned-training');
     const gauntlet=root.querySelector('.core-gauntlet');
@@ -4155,6 +4162,18 @@ function setupPhoneFlows(page) {
     flow.menu.insertBefore(purpose,flow.choices);
     flow.menu.insertAdjacentHTML('beforeend',`<a class="phone-home-link" href="${homeRoute}">← Athlete home</a>`);
     document.body.classList.add('phone-flow','phone-training');
+  } else if (section==='challenges' && root.querySelector('.challenges-score-panel')) {
+    const hero=root.querySelector('.challenges-hero');
+    const score=root.querySelector('.challenges-score-panel'),run=root.querySelector('#grit-run-panel'),gauntlets=root.querySelector('.challenges-gauntlets');
+    const flow=screens(root,'Challenges &amp; leaders',[
+      {key:'score',title:'GRIT score',description:'See this week’s progress',nodes:[score]},
+      {key:'run',title:'GRIT Run',description:'Take on the challenge',nodes:[run]},
+      {key:'gauntlets',title:'Gauntlets',description:'Build your next standard',nodes:[gauntlets]}
+    ]);
+    const picker=hero?.querySelector('.challenge-athlete-picker');
+    if(picker)flow.menu.insertBefore(picker,flow.choices);
+    hero?.remove();
+    document.body.classList.add('phone-flow');
   } else if (section==='potential' && root.querySelector('.potential-page')) {
     const page=root.querySelector('.potential-page');
     const goalNodes=[...page.querySelectorAll('.potential-goal')];
@@ -4828,7 +4847,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=108').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=109').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });

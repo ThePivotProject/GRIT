@@ -2551,10 +2551,10 @@ body:not(.landing):not(.phone-athlete-home):not(.tv)::before {
   background-color:#08111e;
   background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px),radial-gradient(ellipse at 0 0,#ed6b3438,transparent 47%),linear-gradient(150deg,#171925,#091727 68%,#080d15);
   background-size:36px 36px,36px 36px,100% 100%,100% 100%;
-  background-position:top left,top left,center,center;
+  background-position:top left,top left,center;
 }
 @media (max-width:700px) {
-  body:not(.landing):not(.phone-athlete-home):not(.tv)::before { background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px),radial-gradient(ellipse at 0 0,#ed6b3438,transparent 47%),linear-gradient(150deg,#171925,#091727 68%,#080d15); background-size:36px 36px,36px 36px,100% 100%,100% 100%; background-position:top left,top left,center,center; }
+  body:not(.landing):not(.phone-athlete-home):not(.tv)::before { background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px),radial-gradient(ellipse at 0 0,#ed6b3438,transparent 47%),linear-gradient(150deg,#171925,#091727 68%,#080d15); background-size:36px 36px,36px 36px,100% 100%,100% 100%; background-position:top left,top left,center; }
   .phone-screen-menu,.phone-screen,.phone-choice,.phone-coach-build,.phone-home-links .athlete-explore-card { border-radius:8px; }
   .phone-session-choices { display:grid; gap:6px; margin:10px 0; }
   .phone-session-choices button { text-align:left; padding:9px 12px; }
@@ -2742,9 +2742,9 @@ body.tv.interior-art { background:#070e1b url('./images/pivot-interior.jpg') cen
 /* Interior pages share a continuous matte-black surface. */
 body.interior-art:not(.landing):not(.phone-athlete-home):not(.tv)::before {
   background-color:#0a0b0c;
-  background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px),radial-gradient(ellipse at 50% -25%,#7a2e0e70,transparent 58%),linear-gradient(#101010,#08090a);
-  background-size:40px 40px,40px 40px,100% 100%,100% 100%;
-  background-position:top left,top left,center,center;
+  background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px),linear-gradient(165deg,#c44b1b 0%,#54200f 12%,#0b0b0c 42%,#08090a 100%);
+  background-size:40px 40px,40px 40px,100% 100%;
+  background-position:top left,top left,center;
 }
 body.interior-art:not(.tv) .phone-screen-menu, body.interior-art:not(.tv) .phone-screen {
   background:transparent; border-color:transparent; box-shadow:none;
@@ -2760,3 +2760,42 @@ body.interior-art:not(.tv) .phone-choice { background:#111214e8; border-color:#f
 
 body.interior-art:not(.tv) .panel { background:transparent; border-color:transparent; box-shadow:none; }
 body.interior-art:not(.tv) .exercise-edit,body.interior-art:not(.tv) .workout-card,body.interior-art:not(.tv) .program-settings { background:#101112ed; border-color:#ffffff20; border-radius:4px; }
+
+@media (max-width:700px) {
+  body.phone-flow .phone-screen-content.phone-up-overflow { display:flex; flex-direction:column-reverse; overflow-y:auto; }
+  body.phone-flow .phone-screen-content.phone-up-overflow > * { flex:none; }
+  .phone-screen-bar .phone-up-button { margin-left:auto; }
+}
+
+@media (max-width:700px) {
+  .phone-screen-content.phone-up-overflow > :nth-child(1) { order:-1; }
+  .phone-screen-content.phone-up-overflow > :nth-child(2) { order:-2; }
+  .phone-screen-content.phone-up-overflow > :nth-child(3) { order:-3; }
+  .phone-screen-content.phone-up-overflow > :nth-child(4) { order:-4; }
+  .phone-screen-content.phone-up-overflow > :nth-child(5) { order:-5; }
+  .phone-screen-content.phone-up-overflow > :nth-child(6) { order:-6; }
+  .phone-screen-content.phone-up-overflow > :nth-child(7) { order:-7; }
+  .phone-screen-content.phone-up-overflow > :nth-child(8) { order:-8; }
+  .phone-screen-content.phone-up-overflow > :nth-child(9) { order:-9; }
+  .phone-screen-content.phone-up-overflow > :nth-child(10) { order:-10; }
+  .phone-screen-content.phone-up-overflow > :nth-child(11) { order:-11; }
+  .phone-screen-content.phone-up-overflow > :nth-child(12) { order:-12; }
+  .phone-screen-content.phone-up-overflow > :nth-child(13) { order:-13; }
+  .phone-screen-content.phone-up-overflow > :nth-child(14) { order:-14; }
+  .phone-screen-content.phone-up-overflow > :nth-child(15) { order:-15; }
+  .phone-screen-content.phone-up-overflow > :nth-child(16) { order:-16; }
+  .phone-screen-content.phone-up-overflow > :nth-child(17) { order:-17; }
+  .phone-screen-content.phone-up-overflow > :nth-child(18) { order:-18; }
+  .phone-screen-content.phone-up-overflow > :nth-child(19) { order:-19; }
+  .phone-screen-content.phone-up-overflow > :nth-child(20) { order:-20; }
+}
+
+@media(max-width:700px) {
+  body.phone-flow .top strong { max-width:50vw; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+}
+@media(max-width:700px) {
+  body.phone-flow .top { flex-wrap:nowrap; gap:5px; }
+  body.phone-flow .top strong { flex:1 1 0; min-width:0; }
+  body.phone-flow .top > div { display:flex; flex:none; align-items:center; gap:4px; }
+  body.phone-flow .top > div .button, body.phone-flow .top > div button { white-space:nowrap; padding:5px 7px; font-size:.67rem; }
+}
