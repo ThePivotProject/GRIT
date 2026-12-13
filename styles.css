@@ -2842,3 +2842,35 @@ body.interior-art:not(.tv) .exercise-edit,body.interior-art:not(.tv) .workout-ca
  body.phone-athlete-home .phone-home-links .phone-curious-card img {display:none;}
  body.phone-athlete-home .phone-screen-choices > .phone-choice {background:#181817;border-color:#ffffff26;border-radius:3px;}
 }
+
+/* Site-wide matte treatment; controls remain available without colored bars. */
+:root { --canvas:#0b0b0b; --panel:#111110; --field:#171716; --line:#ffffff24; --muted:#c6c1bc; --athletic:Arial,Helvetica,sans-serif; }
+body:not(.tv) { background-color:#0b0b0b; }
+body.interior-art:not(.tv)::before,body:not(.landing):not(.tv)::before { background:#0b0b0b; }
+body:not(.tv) .masthead,body:not(.tv) .top { background:transparent; border:0; box-shadow:none; backdrop-filter:none; }
+body:not(.tv) .nav-links.is-open { background:#121211; border:1px solid #ffffff26; border-radius:4px; }
+body:not(.tv) .panel,body:not(.tv) .phone-screen,body:not(.tv) .phone-screen-menu { background:transparent; border-color:transparent; box-shadow:none; border-radius:0; }
+body:not(.tv) .phone-choice,body:not(.tv) .phone-coach-build,body:not(.tv) .phone-curious-card,body:not(.tv) .exercise-edit,body:not(.tv) .workout-card,body:not(.tv) .program-settings,body:not(.tv) .brief-panel { background:#171716; border-color:#ffffff24; border-radius:3px; box-shadow:none; }
+body:not(.tv) input,body:not(.tv) select,body:not(.tv) textarea,body:not(.tv) dialog { background:#161615; border-color:#ffffff30; border-radius:3px; color:#f8f2e9; }
+body:not(.tv) button.secondary,body:not(.tv) a.secondary { background:#191918; border-color:#ffffff35; border-radius:3px; }
+body:not(.tv) .phone-screen-bar {background:transparent;border-bottom:1px solid #ffffff20;}
+@media(max-width:700px) {
+ body:not(.tv) .masthead { background:transparent!important; border:0!important; box-shadow:none!important; }
+ body:not(.tv) .top { background:transparent!important; border:0!important; }
+ body:not(.tv) .phone-screen-menu,body:not(.tv) .phone-screen {background:transparent!important;border:0!important;box-shadow:none!important;}
+ body.phone-athlete-home .phone-home-links .athlete-explore-image,body.phone-athlete-home .phone-home-links .phone-curious-card img {display:none!important;}
+ body.phone-athlete-home .phone-home-links .athlete-explore-card,body.phone-athlete-home .phone-home-links .phone-curious-card {background:#171716!important;border:1px solid #ffffff24;align-items:center;}
+ body.phone-athlete-home .phone-home-links .athlete-explore-card:after,body.phone-athlete-home .phone-home-links .phone-curious-card:after {display:none;}
+ body.phone-athlete-home .phone-home-links .athlete-explore-copy,body.phone-athlete-home .phone-home-links .phone-curious-card > span {padding:12px;}
+ body.phone-athlete-home .phone-screen-choices > .phone-choice {background:#171716!important;border-radius:3px;}
+ body.phone-training .phone-choice:first-child {background:#ce5420!important;}
+}
+body:not(.tv)::after { display:none!important; }
+@media(max-width:700px) {
+ body.phone-athlete-home .phone-screen-menu { background:#0d0d0def!important; }
+ body.phone-athlete-home .phone-home-quote blockquote {color:#f7f2ec;text-shadow:none;}
+ body.phone-athlete-home .phone-home-links .athlete-explore-card,body.phone-athlete-home .phone-home-links .phone-curious-card {background:#171716!important;}
+ body.phone-athlete-home .athlete-next {background:#171716!important;border:0!important;border-left:2px solid #f47735!important;border-radius:0!important;}
+}
+body:not(.tv) :is(.training-paradox,.training-framework-banner,.athlete-training-intro,.athlete-explore-menu,.athlete-profile-view-hero,.athlete-home-card,.next-session,.workout-review,.exercise-edit,.program-settings,.brief-panel,.coach-builder-footer,.athlete-curiosity-entry,.pathway-speed-sessions,.training-path,.builder-movement-card) { background:#141413!important;box-shadow:none!important;border-radius:3px; }
+body:not(.tv) :is(.training-paradox,.training-framework-banner,.athlete-training-intro) { border-color:#ffffff18; }
