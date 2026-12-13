@@ -4128,7 +4128,40 @@ function setupPhoneFlows(page) {
     browser.addEventListener('click',event=>{const pick=event.target.closest('[data-session-pick]');if(pick){sessionIndex=Number(pick.dataset.sessionPick);phaseIndex=0;choices.hidden=true;browser.querySelector('h2').hidden=true;content.hidden=false;paint();return;}if(event.target.closest('[data-session-list]')){content.hidden=true;choices.hidden=false;browser.querySelector('h2').hidden=false;return;}if(event.target.closest('[data-phase-next]')){phaseIndex=Math.min(speedSessions[sessionIndex].phases.length-1,phaseIndex+1);paint();}if(event.target.closest('[data-phase-back]')){phaseIndex=Math.max(0,phaseIndex-1);paint();}});
     return browser;
   }
-  if (athlete && (section==='home'||section==='dashboard') && root.querySelector('.athlete-simple-hero')) {
+  if ((section==='home'||section==='about') && root.querySelector('.grit-guest-page')) {
+    const guest=root.querySelector('.grit-guest-page');
+    const hero=guest.querySelector('.grit-guest-hero');
+    const groups=[
+      {key:'formats',title:'Ways to train',description:'Explore the GRIT formats',nodes:[guest.querySelector('#grit-formats')]},
+      {key:'fit',title:'Is GRIT a fit?',description:'Find the right next step',nodes:[guest.querySelector('#is-grit-for-me')]},
+      {key:'framework',title:'What is GRIT?',description:'Training with a mindset core',nodes:[guest.querySelector('#what-is-grit')]},
+      {key:'pathways',title:'Choose your direction',description:'Faster, stronger and more',nodes:[guest.querySelector('.guest-goal-start'),guest.querySelector('.potential-guest-link')]},
+      {key:'families',title:'For families',description:'Growth for parents and athletes',nodes:[guest.querySelector('.grit-parent-section')]}
+    ];
+    const flow=screens(guest,'Explore GRIT',groups);
+    hero.querySelectorAll('[data-guest-scroll]').forEach(button=>button.remove());
+    flow.menu.insertBefore(hero,flow.choices);
+    document.body.classList.add('phone-flow','phone-guest');
+  } else if (section==='portal' && root.querySelector('#portal-homework')) {
+    const children=[...root.children];
+    const access=root.querySelector('#family-pin-access')?.closest('section')||root.querySelector('#portal-athlete')?.closest('section')||root.querySelector('#portal-homework')?.previousElementSibling;
+    const homework=root.querySelector('#portal-homework'),next=root.querySelector('#portal-next'),notes=root.querySelector('.athlete-progress-notes');
+    const grid=root.querySelector(':scope > .grid'),records=grid?[...grid.children]:[];
+    const programs=root.querySelector('.training-program-preview'),request=root.querySelector('.training-request-disclosure');
+    const known=new Set([access,homework,next,notes,grid,programs,request]);
+    const other=children.filter(el=>!known.has(el)&&!el.matches('h1.page-title, :scope > p'));
+    const flow=screens(root,'Family portal',[
+      {key:'access',title:'Athlete access',description:'Choose an athlete or enter your PIN',nodes:[access]},
+      {key:'next',title:'Next session & homework',description:'The next steps for your athlete',nodes:[next,homework]},
+      {key:'training',title:'Assigned training',description:'Workouts and programs',nodes:[records[0],programs,request]},
+      {key:'progress',title:'Progress & notes',description:'Scores, measurements and coaching notes',nodes:[notes,records[1],records[2],records[3]]},
+      {key:'payments',title:'Payments',description:'Family payment information',nodes:[records[4]]},
+      {key:'more',title:'Updates',description:'Notifications and more',nodes:other}
+    ],!user?'access':'menu');
+    children.filter(el=>el.matches('h1.page-title, :scope > p')).forEach(el=>el.remove());
+    grid?.remove();
+    document.body.classList.add('phone-flow','phone-family-portal');
+  } else if (athlete && (section==='home'||section==='dashboard') && root.querySelector('.athlete-simple-hero')) {
     const children=[...root.children];
     const session=root.querySelector('.athlete-home-essential');
     const extras=children.filter(el=>el!==session);
@@ -4348,7 +4381,7 @@ function render() {
     menuLinks.classList.toggle('is-open',open);
   };
   menuLinks.classList.remove('is-open');
-  document.body.classList.remove('phone-flow','phone-athlete-home','phone-coach-home','phone-anatomy','phone-athlete-profile','phone-training','phone-curiosity');
+  document.body.classList.remove('phone-flow','phone-athlete-home','phone-coach-home','phone-anatomy','phone-athlete-profile','phone-training','phone-curiosity','phone-guest','phone-family-portal');
   $('view').innerHTML = views[page]();
   setupPhoneFlows(page);
   bindings[page]?.();
@@ -4847,7 +4880,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=109').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=110').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });

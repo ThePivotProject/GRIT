@@ -2799,3 +2799,21 @@ body.interior-art:not(.tv) .exercise-edit,body.interior-art:not(.tv) .workout-ca
   body.phone-flow .top > div { display:flex; flex:none; align-items:center; gap:4px; }
   body.phone-flow .top > div .button, body.phone-flow .top > div button { white-space:nowrap; padding:5px 7px; font-size:.67rem; }
 }
+
+@media(max-width:700px) {
+  body.phone-guest .grit-guest-page > .phone-deck { height:calc(100dvh - 110px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height:0; }
+  body.phone-guest .phone-screen-menu { padding:8px 12px; gap:5px; }
+  body.phone-guest .phone-screen-menu > .eyebrow,body.phone-guest .phone-screen-menu > h1 { display:none; }
+  body.phone-guest .grit-guest-hero { min-height:0; margin:0; padding:8px 0; background:transparent; border:0; }
+  body.phone-guest .grit-guest-hero .hero-brand-lockup { display:none; }
+  body.phone-guest .grit-guest-hero .guest-definition { font-size:.8rem; line-height:1.25; margin:0 0 6px; }
+  body.phone-guest .grit-guest-hero .guest-access-note { font-size:.7rem; line-height:1.2; margin:5px 0 0; }
+  body.phone-guest .phone-screen-choices { flex:1; gap:5px; grid-auto-rows:minmax(0,1fr); }
+  body.phone-guest .phone-choice { padding:6px 10px; min-height:0; border-radius:4px; }
+  body.phone-guest .phone-choice strong { font-size:1rem; }
+  body.phone-family-portal .phone-screen-choices { gap:5px; }
+}
+@media(max-width:700px) {
+  body.phone-guest .phone-screen-menu { background:transparent; border-color:transparent; box-shadow:none; }
+  body.phone-guest .phone-choice { background:#0b0c0de6; border-color:#ffffff2b; }
+}
