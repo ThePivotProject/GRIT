@@ -2874,3 +2874,4 @@ body:not(.tv)::after { display:none!important; }
 }
 body:not(.tv) :is(.training-paradox,.training-framework-banner,.athlete-training-intro,.athlete-explore-menu,.athlete-profile-view-hero,.athlete-home-card,.next-session,.workout-review,.exercise-edit,.program-settings,.brief-panel,.coach-builder-footer,.athlete-curiosity-entry,.pathway-speed-sessions,.training-path,.builder-movement-card) { background:#141413!important;box-shadow:none!important;border-radius:3px; }
 body:not(.tv) :is(.training-paradox,.training-framework-banner,.athlete-training-intro) { border-color:#ffffff18; }
+body.phone-athlete-home .phone-home-quote blockquote {font-family:Arial,Helvetica,sans-serif!important;font-style:normal!important;font-weight:600!important;color:#fff!important;line-height:1.2!important;letter-spacing:-.02em!important;}
