@@ -4116,10 +4116,11 @@ function setupPhoneFlows(page) {
     const page=root.querySelector('.potential-page');
     const goalNodes=[...page.querySelectorAll('.potential-goal')];
     const browser=phoneSessionBrowser();
-    const groups=goalNodes.map((goal,index)=>{goal.open=true;const moves=[...goal.querySelectorAll('.potential-movement')];let current=0;const pager=make('div','phone-movement-pager',`<button type="button" class="secondary" data-goal-prev>← Previous</button><span aria-live="polite"></span><button type="button" data-goal-next>Next →</button>`);goal.querySelector('.potential-goal-body')?.append(pager);const update=()=>{moves.forEach((move,i)=>move.hidden=i!==current);pager.querySelector('span').textContent=`${current+1} / ${moves.length}`;pager.querySelector('[data-goal-prev]').disabled=current===0;pager.querySelector('[data-goal-next]').disabled=current===moves.length-1;};pager.querySelector('[data-goal-prev]').onclick=()=>{current=Math.max(0,current-1);update();};pager.querySelector('[data-goal-next]').onclick=()=>{current=Math.min(moves.length-1,current+1);update();};update();return {key:goal.id.replace('pathway-',''),title:athleteGoalPrompts[index][1],description:'Explore movements',nodes:[goal]};});
+    const groups=goalNodes.map((goal,index)=>{goal.open=true;const moves=[...goal.querySelectorAll('.potential-movement')];let current=0;const pager=make('div','phone-movement-pager',`<button type="button" class="secondary" data-goal-prev>← Previous</button><span aria-live="polite"></span><button type="button" data-goal-next>Next →</button>`);goal.querySelector('.potential-goal-body')?.append(pager);const update=()=>{moves.forEach((move,i)=>move.hidden=i!==current);pager.querySelector('span').textContent=`${current+1} / ${moves.length}`;pager.querySelector('[data-goal-prev]').disabled=current===0;pager.querySelector('[data-goal-next]').disabled=current===moves.length-1;};pager.querySelector('[data-goal-prev]').onclick=()=>{current=Math.max(0,current-1);update();};pager.querySelector('[data-goal-next]').onclick=()=>{current=Math.min(moves.length-1,current+1);update();};update();return {key:goal.id.replace('pathway-',''),title:['Get faster','Get stronger','Be quicker','Hit harder','Throw faster','Throw consistently'][index],description:'Explore movements',nodes:[goal]};});
     groups.push({key:'sessions',title:'Speed & plyometric sessions',description:'Six one-hour sessions',nodes:[browser]});
     groups.push({key:'more',title:'More about pathways',description:'Coaching and resources',nodes:[page]});
-    const requested=location.hash.split('/').at(-1);screens(root,'Be curious. Be hungry.',groups,requested==='potential'?'menu':requested);
+    const requested=location.hash.split('/').at(-1);const flow=screens(root,'Be curious. Be hungry.',groups,requested==='potential'?'menu':requested);
+    const prompt=make('p','phone-curiosity-prompt','I want to…');flow.menu.insertBefore(prompt,flow.choices);
     document.body.classList.add('phone-flow','phone-curiosity');
   } else if (section==='library' && root.querySelector('#vault-speed-sessions')) {
     const original=[...root.children];
@@ -4782,7 +4783,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=104').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=105').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
