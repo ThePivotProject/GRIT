@@ -2738,3 +2738,25 @@ body.tv.interior-art { background:#070e1b url('./images/pivot-interior.jpg') cen
 .movement-visuals figcaption { padding:3px 8px; color:#152131; font-size:.72rem; font-weight:600; }
 .movement-visual-credit { display:block; margin:4px 0; color:#c7ccd5; font-size:.72rem; }
 .movement-visual-unavailable { margin:8px 0; font-size:.85rem; }
+
+/* Interior pages share a continuous matte-black surface. */
+body.interior-art:not(.landing):not(.phone-athlete-home):not(.tv)::before {
+  background-color:#0a0b0c;
+  background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px),radial-gradient(ellipse at 50% -25%,#7a2e0e70,transparent 58%),linear-gradient(#101010,#08090a);
+  background-size:40px 40px,40px 40px,100% 100%,100% 100%;
+  background-position:top left,top left,center,center;
+}
+body.interior-art:not(.tv) .phone-screen-menu, body.interior-art:not(.tv) .phone-screen {
+  background:transparent; border-color:transparent; box-shadow:none;
+}
+body.interior-art:not(.tv) .phone-choice { background:#111214e8; border-color:#ffffff20; border-radius:4px; }
+.session-movement-control { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px; margin:10px 0; border-left:3px solid #ff783e; background:#171717; }
+.session-movement-control strong,.session-movement-control small { display:block; }
+.tv-current-movement { display:grid; gap:3px; padding:10px 12px; margin:8px 0; border-left:4px solid #ff783e; background:#f873211c; }
+.tv-current-movement strong { color:#fff; font-size:clamp(1.3rem,2.3vw,2.5rem); line-height:1.05; }
+.tv-current-movement small { color:#e6ded8; }
+.tv-workout-list li.tv-current { background:#ff783e20; border-left:3px solid #ff783e; padding-left:8px; }
+@media(max-width:600px) { .session-movement-control { align-items:flex-start; flex-direction:column; } }
+
+body.interior-art:not(.tv) .panel { background:transparent; border-color:transparent; box-shadow:none; }
+body.interior-art:not(.tv) .exercise-edit,body.interior-art:not(.tv) .workout-card,body.interior-art:not(.tv) .program-settings { background:#101112ed; border-color:#ffffff20; border-radius:4px; }

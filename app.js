@@ -11,7 +11,7 @@ import { oneRepBarSpeed } from './hip-thrust-test.js?v=1';
 import { sportAnatomy } from './sports-anatomy.js?v=17';
 import { speedSessions, changeOfDirectionGuide } from './speed-sessions.js?v=2';
 import { stepsForExercise } from './exercise-instructions.js?v=1';
-import { visualForExercise } from './exercise-visuals.js?v=1';
+import { visualForExercise } from './exercise-visuals.js?v=2';
 import { calendarConnect } from './calendar.js';
 
 const rememberKey = 'grit-remember-device';
@@ -1536,7 +1536,7 @@ function session() {
     <section id="session-next" class="panel next-session" hidden></section><section id="session-athlete-card" class="panel session-athlete-card" hidden></section>
     ${isCoach() ? `<section id="session-flow" class="session-flow" hidden>
       <section class="panel session-opening"><div class="eyebrow">SET YOUR INTENTION</div><h2>Why are you here?</h2>
-        <div id="session-workout-outline" class="session-workout-outline"><p>Select an athlete to load the exact assigned workout.</p></div>
+        <div id="session-workout-outline" class="session-workout-outline"><p>Select an athlete to load the exact assigned workout.</p></div><div id="session-movement-control" class="session-movement-control" hidden><div><span class="eyebrow">ON THE TV NOW</span><strong id="session-movement-current"></strong><small id="session-movement-count"></small></div><div class="actions"><button type="button" class="secondary" id="session-movement-prev">← Previous</button><button type="button" id="session-movement-next">Next movement →</button></div></div>
         <ul class="session-intention-prompts"><li>What are you grateful for?</li><li>What are you curious to learn?</li></ul>
         <p class="field-help">A quick conversation to set a purpose for today. Nothing is recorded.</p>
       </section>
@@ -1695,7 +1695,7 @@ function display() {
         <div class="eyebrow">ON THE FLOOR</div><h2 id="display-athlete">GRIT Athlete</h2><p id="display-context">Ready for today’s work.</p>
       </section>
       <section class="tv-workout"><div class="eyebrow">TODAY’S WORK</div><h3 id="display-session-title">Select an athlete on the Session Floor</h3>
-        <ol id="display-workout" class="tv-workout-list"><li>Assigned workout will appear here.</li></ol>
+        <div class="tv-current-movement"><span class="eyebrow">NOW TRAINING</span><strong id="display-current-movement">Ready for today’s work</strong><small id="display-current-prescription"></small></div><ol id="display-workout" class="tv-workout-list"><li>Assigned workout will appear here.</li></ol>
         <div id="display-grit-run" class="tv-grit-run" aria-live="polite"><div><span class="eyebrow" id="display-grit-run-label">GRIT RUN · READY</span><strong id="display-grit-run-name">GRIT Run</strong></div><output id="display-grit-run-clock">00:30</output><p id="display-grit-run-athlete">Ready when you are.</p></div></section>
       <section class="tv-scores"><div class="eyebrow">GRIT IN ACTION</div><div class="tv-total"><span>SESSION SCORE · 50 POINT TARGET</span><strong id="display-score-total">—</strong></div>
         <div class="goal-meter tv-goal-meter"><span class="goal-marker" aria-hidden="true"></span><meter id="display-score-meter" class="tv-score-meter" min="0" max="50" value="0" aria-label="Session points toward 50-point goal"></meter></div>
@@ -1924,7 +1924,7 @@ async function syncDisplayIdentity(id, plans = []) {
   if (!profile) displayIdentity = { ...displayIdentity, athlete_name:'', athlete_context:'', athlete_photo_url:'', session_title:'', next_session:'', workout_display:[], score_message:'', session_prompt_state:'idle', session_prompts:[], homework_display:[] };
   else {
     const currentPlan = plans.find(item=>item.scheduled_on >= today()) || plans[0];
-    const exercises = Array.isArray(currentPlan?.exercises) ? currentPlan.exercises.slice(0,10).map(ex=>({
+    const exercises = Array.isArray(currentPlan?.exercises) ? currentPlan.exercises.slice(0,20).map((ex,index)=>({ current:index===0, cue:ex.section==='GRIT GAME · FINISH STRONG' ? String(ex.cue||'').slice(0,180) : '',
       name:String(ex.name||'Exercise').slice(0,100), section:String(ex.section||'').slice(0,50),
       sets:String(ex.sets||'').slice(0,20), reps:String(ex.reps||'').slice(0,40), rest:String(ex.rest||'').slice(0,20), minutes:String(ex.minutes||'').slice(0,20),
     })) : [];
@@ -1949,6 +1949,7 @@ async function syncDisplayIdentity(id, plans = []) {
         session_prompts:['Why are you here?','What are you grateful for?','What are you curious to learn?'],homework_display:[],
     };
   }
+  paintSessionMovementControl();
   paintClock({ ...timer, ...displayIdentity });
   channel?.postMessage({ ...timer, ...displayIdentity });
   if (pairing) {
@@ -3242,13 +3243,19 @@ function paintClock(state) {
     if(active&&displayRunSoundEnabled&&runStartedAt&&lastDisplayRunCue!==runStartedAt){lastDisplayRunCue=runStartedAt;playGritRunCue();}
   }
   const workout = $('display-workout');
+  if (Array.isArray(state.workout_display)) {
+    const items=state.workout_display;
+    const current=items.find(item=>item.current) || items[0];
+    if ($('display-current-movement')) $('display-current-movement').textContent=current?.name || 'No workout assigned yet';
+    if ($('display-current-prescription')) $('display-current-prescription').textContent=current ? [current.sets && `${current.sets} sets`,current.reps,current.rest && `${current.rest}s rest`].filter(Boolean).join(' · ') : '';
+  }
   if (workout && Array.isArray(state.workout_display)) {
     const next = JSON.stringify(state.workout_display);
     if (workout.dataset.value !== next) {
       workout.dataset.value = next;
       workout.innerHTML = state.workout_display.length ? state.workout_display.map((exercise,index)=>{
         const prescription = [exercise.sets && `${exercise.sets} sets`, exercise.reps, exercise.rest && `${exercise.rest}s rest`, exercise.minutes && `${exercise.minutes} min`].filter(Boolean).join(' · ');
-        return `<li class="${exercise.section==='GRIT GAME · FINISH STRONG'?'tv-grit-game':''}"><span class="tv-workout-index">${String(index+1).padStart(2,'0')}</span><div><strong>${escape(exercise.name)}</strong>${prescription ? `<small>${escape(prescription)}</small>`:''}${exercise.section==='GRIT GAME · FINISH STRONG'&&exercise.cue?`<small class="tv-game-cue">${escape(exercise.cue)}</small>`:''}</div>${exercise.section?`<em>${escape(exercise.section)}</em>`:''}</li>`;
+        return `<li class="${exercise.section==='GRIT GAME · FINISH STRONG'?'tv-grit-game ':''}${exercise.current?'tv-current':''}"><span class="tv-workout-index">${String(index+1).padStart(2,'0')}</span><div><strong>${escape(exercise.name)}</strong>${prescription ? `<small>${escape(prescription)}</small>`:''}${exercise.section==='GRIT GAME · FINISH STRONG'&&exercise.cue?`<small class="tv-game-cue">${escape(exercise.cue)}</small>`:''}</div>${exercise.section?`<em>${escape(exercise.section)}</em>`:''}</li>`;
       }).join('') : '<li>No workout assigned yet.</li>';
     }
   }
@@ -3375,7 +3382,37 @@ listen('fullscreen-workout-list','change',event => {
   else openWorkout.completed.delete(index);
   $('fullscreen-workout-count').textContent = openWorkout.completed.size + ' of ' + openWorkout.total + ' completed';
 });
+function paintSessionMovementControl() {
+  const container=$('session-movement-control');
+  if (!container) return;
+  const items=displayIdentity.workout_display || [];
+  container.hidden=!items.length;
+  if (!items.length) return;
+  const index=Math.max(0,items.findIndex(item=>item.current));
+  $('session-movement-current').textContent=items[index].name;
+  $('session-movement-count').textContent=`Movement ${index+1} of ${items.length}`;
+  $('session-movement-prev').disabled=index===0;
+  $('session-movement-next').disabled=index===items.length-1;
+}
+function moveSessionMovement(delta) {
+  const items=displayIdentity.workout_display || [];
+  if (!items.length) return;
+  const current=Math.max(0,items.findIndex(item=>item.current));
+  const next=Math.max(0,Math.min(items.length-1,current+delta));
+  const update={workout_display:items.map((item,index)=>({...item,current:index===next}))};
+  displayIdentity={...displayIdentity,...update};
+  paintSessionMovementControl(); paintClock({...timer,...displayIdentity});
+  channel?.postMessage({...timer,...displayIdentity});
+  if(pairing) {
+    const token=pairing;
+    writes=writes.catch(()=>{}).then(async()=>{if(pairing===token)await get(db.from('grit_display').update(update).eq('token',token).select('token').single());})
+      .catch(error=>{if($('pair-status'))$('pair-status').textContent='Movement could not sync to the TV. '+explain(error);});
+  }
+}
 function bindSessionFlow() {
+  listen('session-movement-prev','click',()=>moveSessionMovement(-1));
+  listen('session-movement-next','click',()=>moveSessionMovement(1));
+  paintSessionMovementControl();
   paintSessionStopwatch();
   listen('stopwatch-set','click',()=>{
     const minutes=Number($('stopwatch-minutes')?.value),seconds=Number($('stopwatch-seconds')?.value);
@@ -4791,7 +4828,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=107').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=108').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
