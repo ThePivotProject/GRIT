@@ -433,7 +433,7 @@ function home() {
       <blockquote class="hero-motto">“To give anything less than your best is to sacrifice the gift.”</blockquote>
       <figcaption>Steve Prefontaine</figcaption>
     </figure>
-    <div class="actions">${isCoach() ? '<a class="button" href="#session">Open session floor</a><a class="button secondary" href="#program">Coach workout studio →</a>' :
+    <div class="actions">${isCoach() ? '<a class="button" href="#session">Open session floor</a><a class="button secondary" href="./athlete-app-preview/builder/">Image workout builder →</a>' :
       user ? '<a class="button" href="#portal">GRIT Training →</a>' : '<button id="home-login">Sign in to GRIT</button>'}</div>
   </section>
   ${familyHomeScreenPrompt()}
@@ -1292,7 +1292,7 @@ async function loadCoachProgramTemplates() {
 function program() {
   if (!isCoach()) return athleteTraining();
   return `<section class="feature-heading"><div class="eyebrow">GRIT PERFORMANCE</div>
-    ${heading('GRIT Training', 'One athlete. One focus. One clear session plan.')}</section>
+    ${heading('GRIT Training', 'One athlete. One focus. One clear session plan.')}<div class="actions"><a class="button" href="./athlete-app-preview/builder/">Open image workout builder →</a></div><p class="field-help">Builder preview: plans save on this browser and are not assigned to athletes.</p></section>
   ${lastSavedPlan ? `<section class="panel plan-save-confirmation"><div class="eyebrow">SAVED TO ATHLETE TRAINING</div><h2>${lastSavedPlan.count} workout${lastSavedPlan.count===1?'':'s'} saved for ${escape(lastSavedPlan.name)}.</h2><a class="button secondary" href="#roster">Open athlete profile →</a></section>` : ''}
   <section class="training-studio-hero"><div><div class="eyebrow">COACH WORKOUT STUDIO</div><h2>Build a session for this athlete, today.</h2><p>Start with the athlete, sport and movement goal. GRIT shapes a warm-up, focused work, athletic movement and a simple finisher. Check the injury and workload notes, then review and assign.</p></div><span class="training-studio-mark">THE<br>GRIT<span>.</span></span></section>
   ${trainingFrameworkBanner()}
@@ -3876,7 +3876,7 @@ function render() {
   const navLinks=$('primary-links');
   const navToggle=document.querySelector('.nav-toggle');
   const linkRows=isCoach()&&!athleteFacing
-    ? [['Home','#home'],['Athlete roster','#roster'],['Athlete view','#athlete-preview/home'],['Coach workout studio','#program'],['Open session floor','#session'],['Challenges & Leaders','#challenges'],['Exercise library','#library'],['Anatomy','#anatomy'],['Pathways','#potential'],['Performance Metrics · Coming Soon','#lab'],['Family portal','#portal'],['About GRIT','#about']]
+    ? [['Home','#home'],['Athlete roster','#roster'],['Athlete view','#athlete-preview/home'],['Image workout builder','./athlete-app-preview/builder/'],['Open session floor','#session'],['Challenges & Leaders','#challenges'],['Exercise library','#library'],['Anatomy','#anatomy'],['Pathways','#potential'],['Performance Metrics · Coming Soon','#lab'],['Family portal','#portal'],['About GRIT','#about']]
       : page==='athlete-preview'
       ? [['Home','#athlete-preview/home'],['Profile','#athlete-preview/profile'],['GRIT Training','#athlete-preview/training'],['Challenges & Leaders','#athlete-preview/challenges'],['Anatomy','#athlete-preview/anatomy'],['Pathways','#athlete-preview/potential'],['Exercise vault','#athlete-preview/library'],['About GRIT','#about']]
     : isAthlete()
