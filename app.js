@@ -4176,7 +4176,7 @@ function setupPhoneFlows(page) {
     if(cards) { const items=[...cards.children]; [routes[2],routes[1],routes[0]].forEach((href,index)=>{const item=items.find(card=>card.getAttribute('href')===href);if(item){const label=item.querySelector('.eyebrow');if(label)label.textContent=['01 · DEVELOP','02 · TRAIN','03 · LEARN'][index];links.append(item);}}); }
     explore?.remove();
     flow.menu.insertBefore(links,flow.choices);
-    const curious=make('a','phone-curious-card',`<img src="./images/grit-curiosity-banner.png" alt=""><span><strong>Be curious. Be hungry.</strong><small>Choose your next direction →</small></span>`);curious.href=previewPage?'#athlete-preview/potential':'#potential';flow.menu.insertBefore(curious,links);
+    const curious=make('a','phone-curious-card',`<img src="./images/grit-curiosity-banner.png" alt=""><span><strong>Be curious. Be hungry.</strong><small>Choose your next direction →</small></span>`);curious.href=previewPage?'#athlete-preview/potential':'#potential';links.insertBefore(curious,links.lastElementChild);
     document.body.classList.add('phone-flow','phone-athlete-home');
   } else if ((athlete||!isCoach()) && (section==='training'||section==='program') && root.querySelector('.athlete-training-intro')) {
     const children=[...root.children];
@@ -4880,7 +4880,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=110').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=111').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
