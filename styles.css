@@ -2727,7 +2727,14 @@ body.interior-art:not(.landing):not(.phone-athlete-home):not(.tv)::before {
 body.tv.interior-art { background:#070e1b url('./images/pivot-interior.jpg') center / contain no-repeat fixed; }
 @media (max-width:700px) {
   body.interior-art:not(.landing):not(.phone-athlete-home):not(.tv)::before {
-    background-size:100% 100%,100% auto;
-    background-position:center,center top;
+    background-size:100% 100%,cover;
+    background-position:center,center center;
   }
 }
+
+.movement-visuals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0 5px; }
+.movement-visuals figure { margin:0; background:#f4f4f2; border-radius:4px; overflow:hidden; }
+.movement-visuals img { display:block; width:100%; height:clamp(110px,25vw,180px); object-fit:contain; }
+.movement-visuals figcaption { padding:3px 8px; color:#152131; font-size:.72rem; font-weight:600; }
+.movement-visual-credit { display:block; margin:4px 0; color:#c7ccd5; font-size:.72rem; }
+.movement-visual-unavailable { margin:8px 0; font-size:.85rem; }

@@ -11,6 +11,7 @@ import { oneRepBarSpeed } from './hip-thrust-test.js?v=1';
 import { sportAnatomy } from './sports-anatomy.js?v=17';
 import { speedSessions, changeOfDirectionGuide } from './speed-sessions.js?v=2';
 import { stepsForExercise } from './exercise-instructions.js?v=1';
+import { visualForExercise } from './exercise-visuals.js?v=1';
 import { calendarConnect } from './calendar.js';
 
 const rememberKey = 'grit-remember-device';
@@ -952,7 +953,11 @@ const calendarMarkup = () => calendarEvents.map((group, index) => {
     ${group.doc ? `<a href="${escape(group.doc)}" target="_blank" rel="noopener noreferrer">Open coaching document ↗</a>` : ''}</li>`;
 }).join('');
 
-const howToMarkup = exercise => `<details class="exercise-how-to"><summary>Step-by-step instructions</summary><ol>${stepsForExercise(exercise).map(step=>`<li>${escape(step)}</li>`).join('')}</ol></details>`;
+function howToMarkup(exercise) {
+  const visual=visualForExercise(exercise);
+  const images=visual ? `<div class="movement-visuals" aria-label="Example positions for ${escape(exercise.name)}">${visual.images.map((src,index)=>`<figure><img src="${escape(src)}" alt="${escape(visual.name)}: example position ${index+1}" loading="lazy"><figcaption>Position ${index+1}</figcaption></figure>`).join('')}</div><small class="movement-visual-credit">Movement images: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer">free-exercise-db</a> · public domain</small>` : '<p class="movement-visual-unavailable">No movement image yet. Ask your coach to demonstrate this exercise.</p>';
+  return `<details class="exercise-how-to"><summary>How to do this movement</summary>${images}<ol>${stepsForExercise(exercise).map(step=>`<li>${escape(step)}</li>`).join('')}</ol></details>`;
+}
 function compactNoteMarkup(value, label = 'Read note') {
   const text=String(value||'').trim();
   if(!text)return '';
@@ -1505,6 +1510,7 @@ function editablePlan(openIndex = 0) {
       const focusLabels = focus.groups.filter(group => Object.hasOwn(muscleLabels, group)).map(group => muscleLabels[group]);
       return `${divider}<div class="exercise-edit ${ex.section==='GRIT GAME · FINISH STRONG'?'grit-game-exercise':''}"><div class="exercise-card-top"><span class="exercise-number" aria-hidden="true">${String(step + 1).padStart(2, '0')}</span><div class="exercise-card-heading"><span class="eyebrow">${escape(ex.section || 'MOVEMENT')}</span><h3>${escape(ex.name)}${ex.minutes ? ' · ' + escape(ex.minutes) + ' min' : ''}</h3>${focusLabels.length ? `<div class="exercise-focus-tags">${focusLabels.map(label => `<span>${escape(label)}</span>`).join('')}</div>` : ''}</div>${ex.anatomy && !ex.reviewRequired ? `<a href="#anatomy/${escape(ex.anatomy)}">Anatomy →</a>` : ''}</div>
       ${movementWhy(ex)}
+      ${howToMarkup(ex)}
       <div class="exercise-prescription">
       <label>Sets<input ${attrs} data-exercise="sets" type="number" min="1" max="10" value="${escape(ex.sets)}"></label>
       <label>Reps or time<input ${attrs} data-exercise="reps" maxlength="80" value="${escape(ex.reps)}"></label>
@@ -4785,7 +4791,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=106').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=107').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
