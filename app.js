@@ -1,3 +1,4 @@
+import { circuitMarkup, bindCircuit } from './performance-circuit.js?v=1';
 import { invoiceAmount, invoiceCents, invoiceDraft } from './family-records.js?v=22';
 import { movementFocus, sessionFocus } from './workout-focus.js?v=19';
 import { nextSession } from './appointments.js?v=19';
@@ -437,6 +438,7 @@ function home() {
       user ? '<a class="button" href="#portal">GRIT Training →</a>' : '<button id="home-login">Sign in to GRIT</button>'}</div>
   </section>
   ${familyHomeScreenPrompt()}
+  ${circuitMarkup()}
   ${isCoach() ? `<details class="coach-home-disclosure coach-today-disclosure"><summary><span><span class="eyebrow">COACH OVERVIEW</span><strong>Today’s GRIT sessions</strong></span><span id="today-session-count" class="disclosure-hint">Loading today’s schedule…</span></summary>
       <div class="coach-disclosure-body"><div class="actions"><a class="button secondary" href="#athlete-preview">Preview athlete home</a><a class="button secondary" href="#session">Open session floor</a></div>
         <ul id="today-sessions" class="list today-session-list" aria-live="polite"><li>Loading today’s sessions…</li></ul></div>
@@ -713,6 +715,7 @@ function bindHome() {
   listen('home-login','click',()=>openCoachPin());
   if (isCoach()) { void loadCoachProgramRequests(); bindCoachNotifications(); }
   if (!isCoach()) { bindFamilyHomeScreenPrompt(); return; }
+  bindCircuit();
   const handleSessionAction = event => {
     const button=event.target.closest('[data-daily-session],[data-week-workout],[data-week-note]');
     if (!button) return;
