@@ -2350,3 +2350,6 @@ body.assessment-mode .guest-assessment-shell.guest-assessment-active > .field-he
 @media (max-height:700px) { .guest-assessment-active .turf-assessment-header h1 { font-size:1.25rem; } .guest-assessment-active #guest-assessment-identity { margin:2px 0; } }
 @media (max-height:700px) { .guest-assessment-active .turf-assessment button { min-height:36px; } .guest-assessment-active .assessment-navigation { margin-top:4px; } }
 @media (max-height:700px) { .guest-assessment-active .turf-assessment-header { display:none; } }
+
+.turf-page .turf-assessment-actions { margin-top:20px; }
+.turf-page .turf-hero > p.turf-assessment-help { margin:8px 0 0; font-size:.85rem; color:#cbd5e1; }
