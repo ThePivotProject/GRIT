@@ -19,3 +19,7 @@ test('retests compare matching rubrics and only award transitions in preview',as
 test('null errors are missing, not a zero-error ladder',()=>{const x=assessmentScores({...input,ladderErrors:null});assert.equal(x.adjustedLadderTime,null);assert.equal(x.scores.agility,null)});
 
 test('hip variants must be selected before stability is scored',()=>{assert.equal(assessmentScores({...input,hipVariant:''}).scores.stability,null);assert.equal(assessmentScores({...input,hipBVariant:''}).scores.stability,null)});
+
+test('provisional rounding is stable at decimal half points',()=>{const t={...input,shuttleLeft:'5',shuttleRight:'5.2'};assert.equal(assessmentScores(t).scores.symmetry,75)});
+
+test('overview uses both priorities and remains provisional',async()=>{const {assessmentOverview}=await import('../turf-assessment-engine.js');const result=assessmentScores(input),text=assessmentOverview(result);for(const key of result.priorities)assert.ok(text.toLowerCase().includes(({agility:'agility & foot quickness',stability:'single-leg & hip stability',flow:'body flow & elastic rhythm',symmetry:'change-of-direction symmetry'})[key]));assert.equal(assessmentOverview({priorities:[]}), '');});

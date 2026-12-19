@@ -22,3 +22,11 @@
 
 .turf-assessment [data-assessment-page-hidden] { display:none!important; }
 @media(max-height:900px){.turf-assessment-header p{display:none}.turf-assessment [data-test-card='7'] p{font-size:.72rem;margin:3px 0}.turf-assessment [data-review] p{margin:2px 0}.turf-assessment{padding:9px}.assessment-tabs{margin:5px 0}}
+.turf-error-buttons { display:flex; gap:4px; align-items:end; flex-wrap:wrap; }
+.turf-error-buttons button { padding:5px 9px; }
+.turf-plan-review-dialog { width:min(520px,calc(100% - 24px)); max-height:calc(100dvh - 24px); overflow:auto; color:#f6f7f8; background:#111214; border:1px solid #22c55e; border-radius:12px; padding:clamp(12px,3vw,20px); }
+.turf-plan-review-dialog::backdrop { background:#000c; }
+.turf-plan-review-dialog h2,.turf-plan-review-dialog p { margin:4px 0 8px; }
+.turf-plan-review-dialog fieldset { border:1px solid #cbd5e155; border-radius:8px; padding:10px; }
+.turf-plan-review-dialog label { display:grid; gap:4px; margin:8px 0; }
+.turf-plan-review-dialog input,.turf-plan-review-dialog select { width:100%; min-height:40px; background:#1a1c20; color:#fff; border:1px solid #cbd5e155; padding:6px; }

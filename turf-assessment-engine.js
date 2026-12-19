@@ -2,7 +2,7 @@
 export const PILLARS = Object.freeze({agility:'Agility & Foot Quickness',stability:'Single-Leg & Hip Stability',flow:'Body Flow & Elastic Rhythm',symmetry:'Change-of-Direction Symmetry'});
 export const DEFAULT_RUBRIC = Object.freeze({reactiveTarget:20, ladderFastSeconds:8, ladderSlowSeconds:30, shuttleGapLimit:0.5});
 const clamp = n => Math.max(0,Math.min(100,n));
-const mean = values => Math.round(values.reduce((a,b)=>a+b,0)/values.length);
+const mean = values => Math.round(values.reduce((a,b)=>a+b,0)/values.length+1e-9);
 const positive = n => Number.isFinite(Number(n)) && String(n).trim()!=='' && Number(n)>0;
 const scoreChoice = (value,choices) => Object.hasOwn(choices,value)?choices[value]:null;
 export function symmetry(left,right) { return positive(left)&&positive(right)?100*Math.min(Number(left),Number(right))/Math.max(Number(left),Number(right)):null; }
@@ -42,7 +42,7 @@ export function retestPreview(previous,current,earned=[]) {
  // One award per test, even if both sides improve during the same retest.
  if(faster('shuttleLeft')||faster('shuttleRight'))prs.push('5-10-5 shuttle');
  if(old.adjustedLadderTime!==null&&now.adjustedLadderTime!==null&&now.adjustedLadderTime<old.adjustedLadderTime)prs.push('Adjusted ladder');
- if(p.boundQuality==='clean'&&n.boundQuality==='clean'&&(farther('boundLeft')||farther('boundRight')))prs.push('Clean bound');
+ if(farther('boundLeft')||farther('boundRight'))prs.push('Clean bound');
  if(p.hipBVariant===n.hipBVariant&&p.hipBVariant&&['hipLeft','hipRight'].some(key=>Number.isInteger(Number(p[key]))&&Number.isInteger(Number(n[key]))&&Number(p[key])>=1&&Number(n[key])>Number(p[key])&&Number(n[key])<=5))prs.push('Hip control');
  const badges=[];const add=(code,eligible,xp)=>{if(eligible&&!earned.includes(code))badges.push({code,xp})};
  add('weak_link_broken',old.priorities.some(k=>comparablePillar(k)&&now.scores[k]!==null&&now.scores[k]-old.scores[k]>=15),150);
@@ -55,4 +55,12 @@ export function retestPreview(previous,current,earned=[]) {
  add('hip_command_earned',p.hipVariant===n.hipVariant&&p.hipBVariant===n.hipBVariant&&!!n.hipBVariant&&hipAStrong&&hipBStrong&&(!hipBefore||!hipBeforeStrong),75);
  add('symmetry_unlocked',(old.shuttleGap!==null&&old.shuttleGap>0.18&&now.shuttleGap!==null&&now.shuttleGap<0.15)||(old.hopSymmetry!==null&&old.hopSymmetry<90&&now.hopSymmetry!==null&&now.hopSymmetry>=92),75);
  return {comparable,improvements,prs,badges,previewXP:improvements.length*150+prs.length*100+badges.reduce((total,b)=>total+b.xp,0)};
+}
+
+// Editable coaching language; these provisional scores are not a diagnosis.
+export function assessmentOverview(result) {
+ if(!result||result.priorities?.length!==2)return '';
+ const strengths=Object.keys(result.scores).filter(k=>!result.priorities.includes(k)).sort((a,b)=>result.scores[b]-result.scores[a]).map(k=>PILLARS[k].toLowerCase());
+ const focuses=result.priorities.map(k=>PILLARS[k].toLowerCase());
+ return `You already show a foundation in ${strengths.join(' and ')}. We will build ${focuses.join(' and ')} with controlled landings, steady hips and intentional footwork. Your coach will adjust the work as your movement develops.`;
 }

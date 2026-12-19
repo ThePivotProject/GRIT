@@ -1,4 +1,4 @@
-import {assessmentScores} from './turf-assessment-engine.js';
+import {assessmentScores} from './turf-assessment-engine.js?v=2';
 const fields=[['shuttleLeft','shuttleRight'],['boundLeft','boundRight','boundQuality'],['hopLeft','hopRight','flowRating'],['reactiveTouches','reactivePosture'],['burstTime','shinAngle'],['hipVariant','hipA','hipALeft','hipARight','hipBVariant','hipLeft','hipRight'],['ladderTime','ladderErrors','ladderPosture']];
 const columns=['test_1_shuttle_json','test_2_bound_json','test_3_hop_json','test_4_reactive_json','test_5_burst_json','test_6_hip_json','test_7_ladder_json'];
 async function checked(query){const {data,error}=await query;if(error)throw error;return data}
