@@ -1,12 +1,12 @@
 // Targets are coach-selected ambitions, not predicted or guaranteed outcomes.
 export const PERFORMANCE_UNLOCK_BADGES = Object.freeze([
- {id:'pitch_velo',label:'+3 MPH Pitch Velo',short:'+3 MPH Potential',translation:'Pitcher Edge: develop front-leg control and power through release.',keywords:['pitch velo','pitch velocity','throwing velocity','front-leg brace','front leg brace']},
- {id:'command',label:'+15% Strike-Zone Command',short:'+15% Command',translation:'Late-Inning Control: practice consistent movement and timing.',keywords:['strike-zone','strike zone','command','pitch accuracy']},
- {id:'exit_velo',label:'+4 MPH Exit Velo',short:'+4 MPH Exit Velo',translation:"Batter’s Box Power: connect ground force to a powerful swing.",keywords:['exit velo','exit velocity','bat speed','hitting power']},
- {id:'first_step',label:'-0.15s First-Step Burst',short:'-0.15s First Step',translation:'Steals & Reads: practice quick starts for offensive and defensive breaks.',keywords:['first-step','first step','acceleration','sprint start']},
+ {id:'pitch_velo',label:'+3 MPH Pitch Velo',short:'+3 MPH Potential',translation:'Pitcher Edge: develop front-leg control and power through release.',keywords:['pitch velo','pitch velocity','pitching velocity','throwing velocity','front-leg brace','front leg brace']},
+ {id:'command',label:'+15% Strike-Zone Command',short:'+15% Command',translation:'Late-Inning Control: practice consistent movement and timing.',keywords:['strike-zone','strike zone','pitch command','throwing command','pitch accuracy']},
+ {id:'exit_velo',label:'+4 MPH Exit Velo',short:'+4 MPH Exit Velo',translation:"Batter’s Box Power: connect ground force to a powerful swing.",keywords:['exit velo','exit velocity','hitter velocity','bat speed','bat swing speed','hitting power']},
+ {id:'first_step',label:'-0.15s First-Step Burst',short:'-0.15s First Step',translation:'Steals & Reads: practice quick starts for offensive and defensive breaks.',keywords:['first-step','first step','acceleration','sprint start','falling start']},
  {id:'dash40',label:'-0.30s 40-Yd Dash',short:'-0.30s 40-Yd',translation:'Game-Breaking Speed: build sprint mechanics and speed.',keywords:['40-yard','40 yard','40-yd','40 yd','40-yard dash','sprint']},
- {id:'agility',label:'-0.25s Pro-Agility (5-10-5)',short:'-0.25s Pro-Agility',translation:'Infield & Court Lock-Down: practice balanced braking and cuts.',keywords:['5-10-5','pro-agility','pro agility','change of direction','lateral cut']},
- {id:'vertical',label:'+2.5 in Vertical Jump',short:'+2.5 in Vertical',translation:'Above-the-Rim / Net Dominance: develop elastic ankle action and hip extension.',keywords:['vertical','vertical jump','box jump','squat jump']},
+ {id:'agility',label:'-0.25s Pro-Agility (5-10-5)',short:'-0.25s Pro-Agility',translation:'Infield & Court Lock-Down: practice balanced braking and cuts.',keywords:['5-10-5','pro-agility','pro agility','change of direction','lateral cut','shuffle to stick','deceleration stick','45-degree cut','90-degree cut']},
+ {id:'vertical',label:'+2.5 in Vertical Jump',short:'+2.5 in Vertical',translation:'Above-the-Rim / Net Dominance: develop elastic ankle action and hip extension.',keywords:['vertical','vertical jump','box jump','squat jump','vertical leap']},
  {id:'broad',label:'+6 in Broad Jump',short:'+6 in Broad Jump',translation:'Mound & Stance Explosion: develop horizontal push from a balanced start.',keywords:['broad jump','horizontal power','horizontal jump']},
  {id:'stamina',label:'+7th-Inning Stamina & Armor',short:'7th-Inning Stamina',translation:'Tournament Durability: build control and conditioning for sustained play.',keywords:['stamina','durability','stability','stabilizer','longevity']},
 ]);
@@ -26,4 +26,11 @@ export function matchBlueprintAthlete(input, roster) {
  const name=command[1].trim().replace(/\s+/g,' ').toLocaleLowerCase();
  const matches=(roster||[]).filter(p=>String(p.display_name||'').trim().replace(/\s+/g,' ').toLocaleLowerCase()===name);
  return {requested:true,athlete:matches.length===1?matches[0]:null};
+}
+
+// Results in different units cannot be ranked against each other.
+export function groupPerformanceByUnit(rows, lowerBetter=false) {
+ const groups=new Map();
+ for(const row of rows||[]){if(row.value===null||row.value===undefined||!Number.isFinite(Number(row.value))||!String(row.unit||'').trim())continue;const unit=String(row.unit).trim();if(!groups.has(unit))groups.set(unit,[]);groups.get(unit).push(row);}
+ return [...groups].sort(([a],[b])=>a.localeCompare(b)).map(([unit,values])=>({unit,rows:values.slice().sort((a,b)=>(lowerBetter?Number(a.value)-Number(b.value):Number(b.value)-Number(a.value))||String(a.name||'').localeCompare(String(b.name||'')))}));
 }

@@ -24,3 +24,11 @@ test('spoken athlete name must match one roster member exactly',async()=>{
  assert.equal(matchBlueprintAthlete("Outline Jorja Kiley's GRIT Plan",[...roster,roster[0]]).athlete,null);
  assert.equal(matchBlueprintAthlete('14U softball pitcher',roster).requested,false);
 });
+
+test('common training and metric labels map to shared goals',()=>{
+ for(const [text,id] of [['Pitch velocity','pitch_velo'],['Hitter velocity','exit_velo'],['10-yard acceleration','first_step'],['Shuffle to stick','agility'],['Vertical jump','vertical'],['Broad jump','broad']])assert.ok(badgeMatches(text).some(b=>b.id===id),text);
+});
+
+test('performance leaderboards compare only matching units',async()=>{const {groupPerformanceByUnit}=await import('../blueprint-engine.js');const groups=groupPerformanceByUnit([{name:'A',value:50,unit:'in'},{name:'B',value:2,unit:'m'},{name:'C',value:55,unit:'in'}]);assert.equal(groups.length,2);assert.deepEqual(groups[0].rows.map(r=>r.name),['C','A']);});
+
+test('hip flexor command is not mislabeled as strike-zone command',()=>{assert.ok(!badgeMatches('hip flexor command').some(b=>b.id==='command'));assert.ok(badgeMatches('strike-zone command').some(b=>b.id==='command'));});
