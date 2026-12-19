@@ -2353,3 +2353,66 @@ body.assessment-mode .guest-assessment-shell.guest-assessment-active > .field-he
 
 .turf-page .turf-assessment-actions { margin-top:20px; }
 .turf-page .turf-hero > p.turf-assessment-help { margin:8px 0 0; font-size:.85rem; color:#cbd5e1; }
+/* The guest tool remains discoverable before sign-in and readable on iPhone. */
+.turf-page .turf-assessment-feature { display:grid; gap:5px; margin:0 0 22px; padding:16px 18px; color:#07180e; background:#22c55e; border:1px solid #75eca0; border-radius:14px; text-decoration:none; box-shadow:0 8px 24px #0005; }
+.turf-assessment-feature-kicker { font-size:.67rem; font-weight:850; letter-spacing:.1em; }
+.turf-assessment-feature strong { display:flex; justify-content:space-between; align-items:center; font-size:1.22rem; line-height:1.1; }
+.turf-assessment-feature > span:not(.turf-assessment-feature-kicker),.turf-assessment-feature small { font-size:.83rem; line-height:1.35; }
+.turf-assessment-feature small { font-weight:750; }
+.assessment-signin-gate { display:flex; flex-direction:column; align-items:flex-start; gap:14px; }
+.assessment-signin-gate h1 { font-size:clamp(2rem,8vw,3.5rem); line-height:1; margin:0; }
+.assessment-signin-gate p { max-width:32rem; margin:0; }
+@media (max-width:600px) {
+ body:not(.tv) input:not([type="checkbox"]):not([type="radio"]),body:not(.tv) select,body:not(.tv) textarea { font-size:16px; }
+ body:not(.tv) button,body:not(.tv) a.button { min-height:44px; }
+ .turf-hero { padding:16px; }
+ .turf-page .turf-assessment-feature { padding:14px; margin-bottom:18px; }
+ body.assessment-mode .guest-assessment-start input { min-height:44px; }
+ body.assessment-mode .guest-assessment-start { gap:8px; }
+ .assessment-signin-gate button { width:100%; }
+}
+/* Signed-out home: athlete and family access, with a separate coach sign-in. */
+body.signed-out-home::before { background-image:linear-gradient(#111214e8,#111214ef),var(--stadium-art); }
+body.signed-out-home .masthead { display:none; }
+body.signed-out-home .layout { padding-top:0; }
+body.signed-out-home .top { position:absolute; z-index:2; top:max(10px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); padding:0; border:0; background:transparent; }
+body.signed-out-home .top strong { display:none; }
+body.signed-out-home #content { padding:0; }
+body.signed-out-home #view > .signed-out-login { margin:0; }
+.signed-out-login { min-height:100dvh; display:grid; place-items:center; padding:calc(68px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); }
+.signed-out-login-card { display:grid; justify-items:center; gap:18px; width:min(100%,420px); text-align:center; }
+.signed-out-brand { display:grid; justify-items:start; line-height:1; }
+.signed-out-brand > span { color:#ff6b00; font-size:.7rem; font-weight:900; letter-spacing:.22em; }
+.signed-out-brand strong { color:#fff; font-size:clamp(4.5rem,18vw,7rem); font-weight:900; letter-spacing:-.1em; }
+.signed-out-brand strong span { color:#ff6b00; }
+.signed-out-login h1 { font-size:clamp(1.6rem,6vw,2.3rem); line-height:1.1; }
+.signed-out-login p { font-size:.9rem; }
+.signed-out-login-button { display:flex; justify-content:center; align-items:center; width:100%; min-height:54px; }
+.signed-out-login-card #family-pin-access { width:100%; text-align:left; }
+@media (max-width:600px) { body.assessment-mode .guest-assessment-active .turf-assessment button { min-height:44px; } }
+body.signed-out-home::before { background:#111214; }
+html.screen-mode body.signed-out-home main { padding-bottom:0; }
+body.signed-out-home #screen-navigation { display:none!important; }
+.signed-out-login-button { background:#ff6b00; border-color:#ff6b00; color:#111214; }
+.coach-assessment-shortcut { display:grid; gap:4px; margin:0 0 14px; padding:16px 18px; border:1px solid #75eca0; border-radius:14px; color:#07180e; background:#22c55e; text-decoration:none; }
+.coach-assessment-shortcut > span { font-size:.67rem; font-weight:850; letter-spacing:.1em; }
+.coach-assessment-shortcut strong { font-size:1.2rem; line-height:1.15; }
+.coach-assessment-shortcut small { font-size:.82rem; }
+@media (max-width:600px) { .coach-assessment-shortcut { min-height:88px; } }
+.turf-assessment-current { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 0; color:#cbd5e1; font-size:.8rem; }
+.turf-assessment-current[hidden] { display:none; }
+body.assessment-mode .roster-assessment-active > .turf-assessment-athlete,
+body.assessment-mode .roster-assessment-active > .field-help { display:none; }
+@media (max-height:700px) { body.assessment-mode .roster-assessment-active .turf-assessment-header { display:none; } }
+@media (max-height:700px) {
+ .signed-out-login.private-access { padding:calc(58px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom)); align-items:start; }
+ .private-access .signed-out-login-card { gap:7px; }
+ .private-access .signed-out-brand strong { font-size:3rem; }
+ .private-access h1 { font-size:1.25rem; }
+ .private-access .brief-panel { margin:4px 0; padding:10px; }
+ .private-access .brief-panel h2 { font-size:1.15rem; }
+ .private-access .brief-panel label { margin:5px 0; gap:3px; }
+}
+@media (max-height:700px) { .private-access .signed-out-brand { display:none; } }
+body.signed-out-home #notice:empty { display:none; }
+body.assessment-mode .turf-assessment-shell { z-index:45; }

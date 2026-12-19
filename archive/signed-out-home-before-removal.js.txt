@@ -1,0 +1,37 @@
+// Archived on request. This file is not imported by the app.
+function guestHome() {
+  const memberDestination=isAthlete()?'#dashboard':isFamily()?'#dashboard':isCoach()?'#home':'#portal';
+  const memberLabel=isAthlete()?'Open my athlete home':isFamily()?'Open family home':isCoach()?'Coach home':'Athlete & family sign in';
+  return `<section class="grit-guest-page">
+    <section class="performance-hero grit-guest-hero">
+      <h1 class="hero-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
+      <p class="guest-definition"><strong>Goal-driven Rapid Individualized Training.</strong> A coach-led framework for athletes to develop through purposeful training and consistent action.</p>
+      <div class="actions"><a class="button guest-assessment-home-link" href="#assessment">Guest Assessment →</a><a class="button secondary" href="#turf">GRIT on Turf →</a><button type="button" data-guest-scroll="grit-formats">Explore the GRIT formats</button><button class="secondary" type="button" data-guest-scroll="is-grit-for-me">Is GRIT a fit?</button><a class="button athlete-guest-login" href="${memberDestination}">${memberLabel}</a></div>
+      ${!user?'<p class="guest-access-note">Athletes and families: use your coach’s private access link to set up or enter your PIN. Coach sign-in is for GRIT staff.</p>':''}
+    </section>
+    ${user&&!isCoach()?familyHomeScreenPrompt():''}
+    <section class="guest-goal-start" aria-labelledby="guest-goals-title"><div class="eyebrow">I WANT TO BE…</div><h2 id="guest-goals-title" class="sr-only">Choose what you want to become</h2>
+      <div class="guest-goal-grid"><a href="#potential/speed">FASTER<span>↗</span></a><a href="#potential/strength">STRONGER<span>↗</span></a><a href="#potential/quickness">QUICKER<span>↗</span></a><a href="#potential/throw-speed">PITCH HARDER<span>↗</span></a><a href="#potential/throw-consistency">MORE CONSISTENT<span>↗</span></a></div>
+    </section>
+    <section class="grit-guest-section panel potential-guest-link"><div class="eyebrow">YOUR NEXT STEP</div><h2>Train to become the person who can achieve your goals.</h2><p>Choose a direction, learn what supports it, and work with a GRIT coach to shape a plan for your sport.</p><a class="button" href="#potential">Explore goal-based training →</a></section>
+    <section class="grit-guest-section panel" id="what-is-grit"><div class="eyebrow">WHAT IS THE GRIT?</div><h2>A training framework with a mindset core.</h2>
+      <p>The program has a physical exterior, but the heart of GRIT is mindset. It gives athletes a framework to build discipline, develop resilience and elasticity, and pursue their highest potential in sport and in the way they show up for family and community.</p>
+      <p>GRIT is also about the third, fourth, and fifth dimensions of staying ahead: not only operating within action, but more so reaction.</p>
+    </section>
+    <section class="grit-guest-section" id="grit-formats"><div class="eyebrow">FOUR WAYS TO TRAIN</div><h2>Find the GRIT format that fits.</h2><div class="grit-format-grid">
+      <article class="grit-format-card"><span>01</span><h3>GRIT One-on-One · OG</h3><p>The original, highly individualized format. Training is tailored to one athlete’s goals, sport, position, and development needs.</p></article>
+      <article class="grit-format-card"><span>02</span><h3>GRIT on Turf</h3><p>Specialized speed, velocity, acceleration, and acute change-of-direction training.</p><a href="#turf">Explore GRIT on Turf →</a></article>
+      <article class="grit-format-card"><span>03</span><h3>GRIT Duo</h3><p>Two or more athletes train together, learn from each other, and draw on one another’s strengths and weaknesses.</p></article>
+      <article class="grit-format-card"><span>04</span><h3>GRIT Team</h3><p>A team-based format that brings the GRIT framework to a whole team.</p></article>
+    </div></section>
+    <section class="grit-guest-section panel grit-parent-section"><div class="eyebrow">FOR GRIT FAMILIES</div><h2>Parents, make room for your own growth, too.</h2>
+      <p>Are you making time to move, train, rest, and care for your own mindset? Supporting an athlete can take a lot of energy. Your own well-being matters on its own, and your athlete also sees the discipline and care you practice for yourself.</p>
+      <p>The GRIT framework begins with each person’s consistent effort and action. That includes parents and caregivers: choose a small, sustainable way to invest in your physical and mental health this week.</p>
+    </section>
+    <section class="grit-guest-section panel" id="is-grit-for-me"><div class="eyebrow">IS GRIT A FIT?</div><h2>Could GRIT benefit me or my athlete?</h2>
+      <p>GRIT may be a fit for an athlete who wants individualized or group training, is ready to work consistently, and wants to build both sport performance and the mindset to meet challenges with discipline and resilience.</p>
+      <p>Each athlete’s needs are different. A GRIT coach can help families understand which format and training focus make sense for their athlete.</p>
+      <p class="guest-access-note">To learn about training or request access, contact your GRIT coach directly.</p>
+    </section>
+  </section>`;
+}

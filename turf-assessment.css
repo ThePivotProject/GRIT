@@ -30,3 +30,13 @@
 .turf-plan-review-dialog fieldset { border:1px solid #cbd5e155; border-radius:8px; padding:10px; }
 .turf-plan-review-dialog label { display:grid; gap:4px; margin:8px 0; }
 .turf-plan-review-dialog input,.turf-plan-review-dialog select { width:100%; min-height:40px; background:#1a1c20; color:#fff; border:1px solid #cbd5e155; padding:6px; }
+@media (max-width:480px) {
+ .assessment-tabs { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+ .assessment-tabs button { min-height:44px; }
+ .assessment-fields input,.assessment-fields select,.turf-assessment [data-test-card='7'] input,.turf-assessment textarea,.turf-plan-review-dialog input,.turf-plan-review-dialog select { font-size:16px; }
+ .turf-assessment input[type='checkbox'] { width:22px; min-height:22px; height:22px; }
+}
+@media (max-height:700px) { .assessment-fields > * { grid-column:1/-1; } }
+@media (max-height:700px) {
+ .plan-setup-open .assessment-tabs,.plan-setup-open [data-test-card='7'] > h2 { display:none; }
+}

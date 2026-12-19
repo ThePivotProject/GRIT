@@ -1,5 +1,5 @@
 import {guestReportMarkup,guestReportDocument} from './turf-guest-report.js?v=1';
-import {assessmentMarkup,bindAssessment} from './turf-assessment-ui.js?v=3';
+import {assessmentMarkup,bindAssessment} from './turf-assessment-ui.js?v=4';
 import {createAssessmentStore} from './turf-assessment-store.js?v=2';
 import {suggestCorrectivePlan} from './turf-corrective-plan.js?v=1';
 import { exercisePhotos } from './exercise-photos.js?v=1';
@@ -115,7 +115,7 @@ const route = () => {
       else if (!profiles.some(item=>item.id===selected)) selected=profiles[0].id;
     }
   }
-  if (user && !isCoach() && ['roster','session','lab','display','athlete-preview','assessment'].includes(name)) return isAthlete() ? 'home' : 'portal';
+  if (user && !isCoach() && ['roster','session','lab','display','athlete-preview'].includes(name)) return isAthlete() ? 'home' : 'portal';
   if (user && !isCoach() && name==='program') return isAthlete() ? 'program' : 'portal';
   if (user && isCoach() && name === 'athlete-preview') return name;
   return name;
@@ -377,48 +377,16 @@ function potentialView(previewMode=false) {
   </section>`;
 }
 function guestHome() {
-  const memberDestination=isAthlete()?'#dashboard':isFamily()?'#dashboard':isCoach()?'#home':'#portal';
-  const memberLabel=isAthlete()?'Open my athlete home':isFamily()?'Open family home':isCoach()?'Coach home':'Athlete & family sign in';
-  return `<section class="grit-guest-page">
-    <section class="performance-hero grit-guest-hero">
-      <h1 class="hero-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
-      <p class="guest-definition"><strong>Goal-driven Rapid Individualized Training.</strong> A coach-led framework for athletes to develop through purposeful training and consistent action.</p>
-      <div class="actions"><button type="button" data-guest-scroll="grit-formats">Explore the GRIT formats</button><button class="secondary" type="button" data-guest-scroll="is-grit-for-me">Is GRIT a fit?</button><a class="button athlete-guest-login" href="${memberDestination}">${memberLabel}</a></div>
-      ${!user?'<p class="guest-access-note">Athletes and families: use your coach’s private access link to set up or enter your PIN. Coach sign-in is for GRIT staff.</p>':''}
-    </section>
-    ${user&&!isCoach()?familyHomeScreenPrompt():''}
-    <section class="guest-goal-start" aria-labelledby="guest-goals-title"><div class="eyebrow">I WANT TO BE…</div><h2 id="guest-goals-title" class="sr-only">Choose what you want to become</h2>
-      <div class="guest-goal-grid"><a href="#potential/speed">FASTER<span>↗</span></a><a href="#potential/strength">STRONGER<span>↗</span></a><a href="#potential/quickness">QUICKER<span>↗</span></a><a href="#potential/throw-speed">PITCH HARDER<span>↗</span></a><a href="#potential/throw-consistency">MORE CONSISTENT<span>↗</span></a></div>
-    </section>
-    <section class="grit-guest-section panel potential-guest-link"><div class="eyebrow">YOUR NEXT STEP</div><h2>Train to become the person who can achieve your goals.</h2><p>Choose a direction, learn what supports it, and work with a GRIT coach to shape a plan for your sport.</p><a class="button" href="#potential">Explore goal-based training →</a></section>
-    <section class="grit-guest-section panel" id="what-is-grit"><div class="eyebrow">WHAT IS THE GRIT?</div><h2>A training framework with a mindset core.</h2>
-      <p>The program has a physical exterior, but the heart of GRIT is mindset. It gives athletes a framework to build discipline, develop resilience and elasticity, and pursue their highest potential in sport and in the way they show up for family and community.</p>
-      <p>GRIT is also about the third, fourth, and fifth dimensions of staying ahead: not only operating within action, but more so reaction.</p>
-    </section>
-    <section class="grit-guest-section" id="grit-formats"><div class="eyebrow">FOUR WAYS TO TRAIN</div><h2>Find the GRIT format that fits.</h2><div class="grit-format-grid">
-      <article class="grit-format-card"><span>01</span><h3>GRIT One-on-One · OG</h3><p>The original, highly individualized format. Training is tailored to one athlete’s goals, sport, position, and development needs.</p></article>
-      <article class="grit-format-card"><span>02</span><h3>GRIT on Turf</h3><p>Specialized speed, velocity, acceleration, and acute change-of-direction training.</p><a href="#turf">Explore GRIT on Turf →</a></article>
-      <article class="grit-format-card"><span>03</span><h3>GRIT Duo</h3><p>Two or more athletes train together, learn from each other, and draw on one another’s strengths and weaknesses.</p></article>
-      <article class="grit-format-card"><span>04</span><h3>GRIT Team</h3><p>A team-based format that brings the GRIT framework to a whole team.</p></article>
-    </div></section>
-    <section class="grit-guest-section panel grit-parent-section"><div class="eyebrow">FOR GRIT FAMILIES</div><h2>Parents, make room for your own growth, too.</h2>
-      <p>Are you making time to move, train, rest, and care for your own mindset? Supporting an athlete can take a lot of energy. Your own well-being matters on its own, and your athlete also sees the discipline and care you practice for yourself.</p>
-      <p>The GRIT framework begins with each person’s consistent effort and action. That includes parents and caregivers: choose a small, sustainable way to invest in your physical and mental health this week.</p>
-    </section>
-    <section class="grit-guest-section panel" id="is-grit-for-me"><div class="eyebrow">IS GRIT A FIT?</div><h2>Could GRIT benefit me or my athlete?</h2>
-      <p>GRIT may be a fit for an athlete who wants individualized or group training, is ready to work consistently, and wants to build both sport performance and the mindset to meet challenges with discipline and resilience.</p>
-      <p>Each athlete’s needs are different. A GRIT coach can help families understand which format and training focus make sense for their athlete.</p>
-      <p class="guest-access-note">To learn about training or request access, contact your GRIT coach directly.</p>
-    </section>
-  </section>`;
+  return `<section class="signed-out-login"><div class="signed-out-login-card"><div class="signed-out-brand"><span>THE</span><strong>GRIT<span>.</span></strong></div><h1>Athlete &amp; Family Login</h1><a class="button signed-out-login-button" href="#portal">Athlete / Family Login →</a><p>Use the private access link from your coach.</p></div></section>`;
 }
 function turfPage() {
   if(location.hash.split('/')[1]==='assessment')return turfAssessmentPage();
   const trainingLink=isCoach()?'#program':isAthlete()?'#program':isFamily()?'#portal':'#portal';
   return `<div class="turf-page">
     <header class="turf-hero">
+      <a class="turf-assessment-feature" href="#assessment"><span class="turf-assessment-feature-kicker">COACH TOOL · NO BLUEPRINT NEEDED</span><strong>Guest Assessment <span aria-hidden="true">→</span></strong><span>Score movement and build a program for any guest.</span>${!isCoach()?'<small>Coach sign-in required</small>':''}</a>
       <div class="turf-identity"><div><span class="eyebrow">A GRIT TRAINING FORMAT</span><div class="turf-logotype" aria-label="GTURF"><span class="turf-logo-g">G</span><span class="turf-logo-turf">TURF</span></div><h1>GRIT on Turf</h1><small>A PIVOT PROJECT</small></div></div>
-      ${isCoach()?`<div class="actions turf-assessment-actions"><a class="button" href="#assessment">Guest Assessment →</a><a class="button secondary" href="#turf/assessment">Roster Assessment →</a></div><p class="field-help turf-assessment-help">Score a guest and build a program without a Blueprint, or assess an athlete on your roster.</p>`:''}
+      ${isCoach()?'<div class="actions turf-assessment-actions"><a class="button secondary" href="#turf/assessment">Roster Assessment →</a></div>':''}
       <p class="turf-tagline">Mastering The Art of Changing Direction</p><p>Speed, acceleration, power and change of direction—built around intentional movement and the work you do with your coach.</p>
       <div class="actions"><a class="button" href="#turf/sessions">Explore the sessions ↓</a><a class="button secondary" href="${trainingLink}">${isCoach()?'Build training':'Open your training'} →</a></div>
     </header>
@@ -447,19 +415,19 @@ function bindTurf() {
 let disposeTurfAssessment=null;
 function turfAssessmentPage(){
  if(!isCoach())return `<section class="panel"><h1>GRIT on Turf Assessment</h1><p>Coach sign-in is required to run an assessment.</p><a href="#turf">Back to GRIT on Turf</a></section>`;
- return `<section class="turf-assessment-shell"><a href="#turf">← GRIT on Turf</a><div class="turf-assessment-athlete"><label>Athlete<select id="turf-assessment-athlete"><option value="">Select an athlete</option>${coached().map(a=>`<option value="${escape(a.id)}">${escape(a.display_name)}</option>`).join('')}</select></label><label>Age at assessment<input id="turf-assessment-age" type="number" inputmode="numeric" min="1" max="120" placeholder="Age"></label><span id="turf-assessment-rank"></span><button type="button" class="secondary" id="turf-assessment-add">+ Quick Add Athlete</button></div><p class="field-help">Coach review: saved drafts and video are private until you approve the assessment.</p><div id="turf-assessment-root"><p>Select an athlete to begin.</p></div><dialog id="turf-add-dialog"><form id="turf-add-form"><h2>Quick Add Athlete</h2><label>Name<input name="name" maxlength="120" required></label><label>Age<input name="age" type="number" min="1" max="120" required></label><label>Primary sport<input name="sport" maxlength="100" required></label><div class="actions"><button type="submit">Add athlete</button><button type="button" class="secondary" data-turf-add-close>Cancel</button></div><p role="status" data-add-status></p></form></dialog></section>`;
+ return `<section class="turf-assessment-shell"><a href="#turf">← GRIT on Turf</a><div class="turf-assessment-athlete"><label>Athlete<select id="turf-assessment-athlete"><option value="">Select an athlete</option>${coached().map(a=>`<option value="${escape(a.id)}">${escape(a.display_name)}</option>`).join('')}</select></label><label>Age at assessment<input id="turf-assessment-age" type="number" inputmode="numeric" min="1" max="120" placeholder="Age"></label><span id="turf-assessment-rank"></span><button type="button" class="secondary" id="turf-assessment-add">+ Quick Add Athlete</button></div><div id="turf-assessment-current" class="turf-assessment-current" hidden></div><p class="field-help">Coach review: saved drafts and video are private until you approve the assessment.</p><div id="turf-assessment-root"><p>Select an athlete to begin.</p></div><dialog id="turf-add-dialog"><form id="turf-add-form"><h2>Quick Add Athlete</h2><label>Name<input name="name" maxlength="120" required></label><label>Age<input name="age" type="number" min="1" max="120" required></label><label>Primary sport<input name="sport" maxlength="100" required></label><div class="actions"><button type="submit">Add athlete</button><button type="button" class="secondary" data-turf-add-close>Cancel</button></div><p role="status" data-add-status></p></form></dialog></section>`;
 }
 function bindTurfAssessment(){
- if(!isCoach())return;const picker=$('turf-assessment-athlete'),age=$('turf-assessment-age'),root=$('turf-assessment-root'),rank=$('turf-assessment-rank'),dialog=$('turf-add-dialog'),quick=$('turf-add-form');let generation=0,cleanup=null;
- const load=async()=>{const id=picker.value,inputAge=age.value,version=++generation;cleanup?.();cleanup=null;root.textContent=id?'Loading assessment draft…':'Select an athlete to begin.';rank.textContent='';if(!id)return;try{const [draft,xp]=await Promise.all([get(db.from('turf_assessments').select('*').eq('athlete_id',id).eq('coach_id',user.id).eq('status','draft').order('updated_at',{ascending:false}).limit(1).maybeSingle()),get(db.from('athlete_xp').select('total').eq('athlete_id',id).maybeSingle())]);if(version!==generation||!root.isConnected)return;const level=rankForXP(xp?.total||0);rank.textContent=`LVL ${level.level} · ${level.name} · ${level.xp} XP`;age.value=draft?.age_at_assessment||inputAge||'';const tests=Object.assign({},...[1,2,3,4,5,6,7].map(n=>draft?.[['test_1_shuttle_json','test_2_bound_json','test_3_hop_json','test_4_reactive_json','test_5_burst_json','test_6_hip_json','test_7_ladder_json'][n-1]]||{}));const store=createAssessmentStore({db,athleteId:id,coachId:user.id,age:age.value||null,existing:draft});root.innerHTML=assessmentMarkup();cleanup=bindAssessment(root,{initial:draft?{tests,rubric:draft.rubric_json,overview:draft.diagnostic_overview_text,clips:draft.test_videos_json}:null,onSave:store.save,onVideo:store.video,exerciseChoices:exercises.filter(e=>!e.reviewRequired).map(e=>e.name),onPublish:async(payload,plan)=>{const id=await store.save(payload);return await get(db.rpc('grit_publish_turf_assessment',{target:id,plan}));},onViewVideo:async path=>{const result=await get(db.storage.from('grit-turf-assessment-video').createSignedUrl(path,300));const player=document.createElement('dialog');player.className='turf-clip-dialog';player.innerHTML='<button type="button" class="secondary">Close</button><video controls playsinline></video>';player.querySelector('video').src=result.signedUrl;player.querySelector('button').addEventListener('click',()=>player.close());player.addEventListener('close',()=>{player.querySelector('video').src='';player.remove()},{once:true});document.body.append(player);player.showModal();},onGeneratePlan:(priorities,options)=>suggestCorrectivePlan(priorities,exercises,options)});age.disabled=!!draft;}catch(e){if(root.isConnected&&version===generation)root.textContent='Assessment unavailable: '+explain(e)}};
+ if(!isCoach())return;const picker=$('turf-assessment-athlete'),age=$('turf-assessment-age'),root=$('turf-assessment-root'),rank=$('turf-assessment-rank'),current=$('turf-assessment-current'),shell=root.closest('.turf-assessment-shell'),dialog=$('turf-add-dialog'),quick=$('turf-add-form');let generation=0,cleanup=null;
+ const load=async()=>{const id=picker.value,inputAge=age.value,version=++generation;cleanup?.();cleanup=null;root.textContent=id?'Loading assessment draft…':'Select an athlete to begin.';rank.textContent='';if(!id){shell.classList.remove('roster-assessment-active');current.hidden=true;return;}try{const [draft,xp]=await Promise.all([get(db.from('turf_assessments').select('*').eq('athlete_id',id).eq('coach_id',user.id).eq('status','draft').order('updated_at',{ascending:false}).limit(1).maybeSingle()),get(db.from('athlete_xp').select('total').eq('athlete_id',id).maybeSingle())]);if(version!==generation||!root.isConnected)return;const level=rankForXP(xp?.total||0);rank.textContent=`LVL ${level.level} · ${level.name} · ${level.xp} XP`;age.value=draft?.age_at_assessment||inputAge||'';const tests=Object.assign({},...[1,2,3,4,5,6,7].map(n=>draft?.[['test_1_shuttle_json','test_2_bound_json','test_3_hop_json','test_4_reactive_json','test_5_burst_json','test_6_hip_json','test_7_ladder_json'][n-1]]||{}));const store=createAssessmentStore({db,athleteId:id,coachId:user.id,age:age.value||null,existing:draft});root.innerHTML=assessmentMarkup();cleanup=bindAssessment(root,{initial:draft?{tests,rubric:draft.rubric_json,overview:draft.diagnostic_overview_text,clips:draft.test_videos_json}:null,onSave:store.save,onVideo:store.video,exerciseChoices:exercises.filter(e=>!e.reviewRequired).map(e=>e.name),onPublish:async(payload,plan)=>{const id=await store.save(payload);return await get(db.rpc('grit_publish_turf_assessment',{target:id,plan}));},onViewVideo:async path=>{const result=await get(db.storage.from('grit-turf-assessment-video').createSignedUrl(path,300));const player=document.createElement('dialog');player.className='turf-clip-dialog';player.innerHTML='<button type="button" class="secondary">Close</button><video controls playsinline></video>';player.querySelector('video').src=result.signedUrl;player.querySelector('button').addEventListener('click',()=>player.close());player.addEventListener('close',()=>{player.querySelector('video').src='';player.remove()},{once:true});document.body.append(player);player.showModal();},onGeneratePlan:(priorities,options)=>suggestCorrectivePlan(priorities,exercises,options)});age.disabled=!!draft;const athlete=coached().find(a=>a.id===id);current.innerHTML=`<span><strong>${escape(athlete?.display_name||'Athlete')}</strong> · ${escape(level.name)} · ${level.xp} XP</span><button type="button" class="secondary" data-change-athlete>Change</button>`;current.hidden=false;shell.classList.add('roster-assessment-active');current.querySelector('[data-change-athlete]').addEventListener('click',()=>{shell.classList.remove('roster-assessment-active');current.hidden=true});}catch(e){if(root.isConnected&&version===generation)root.textContent='Assessment unavailable: '+explain(e)}};
  picker.addEventListener('change',()=>{age.disabled=false;age.value='';void load()});age.addEventListener('change',()=>{if(picker.value&&!age.disabled)void load()});$('turf-assessment-add').addEventListener('click',()=>{quick.reset();dialog.showModal()});dialog.querySelector('[data-turf-add-close]').addEventListener('click',()=>dialog.close());quick.addEventListener('submit',async event=>{event.preventDefault();const f=quick.elements,status=quick.querySelector('[data-add-status]'),name=f.name.value.trim(),sport=f.sport.value.trim(),years=Number(f.age.value);if(!name||!sport||!Number.isInteger(years)||years<1||years>120){status.textContent='Enter a name, age and sport.';return}try{const profile=await get(db.from('grit_athletes').insert({display_name:name,sport,coach_id:user.id}).select('*').single());profiles.push(profile);picker.add(new Option(profile.display_name,profile.id));picker.value=profile.id;dialog.close();age.value=years;await load();age.value=years;}catch(e){status.textContent=explain(e)}});disposeTurfAssessment=()=>{generation++;cleanup?.();};
 }
 function guestAssessmentPage(){
- if(!isCoach())return `<section class="panel"><h1>Guest Assessment</h1><p>Coach sign-in is required.</p><a href="#home">Back to coach home</a></section>`;
+ if(!isCoach())return `<section class="turf-assessment-shell assessment-signin-gate"><a href="#turf">← GRIT on Turf</a><span class="eyebrow">COACH TOOL · NO BLUEPRINT NEEDED</span><h1>Guest Assessment</h1><p>Score movement and create a program for a guest. Sign in with a coach account to begin.</p>${!user?'<button type="button" id="guest-assessment-sign-in">Coach sign-in →</button>':'<p>Sign out of this account, then sign in with your coach account.</p><button type="button" id="guest-assessment-sign-out" class="secondary">Sign out</button>'}</section>`;
  return `<section class="turf-assessment-shell guest-assessment-shell"><a href="#home">← Coach home</a><h1>Standalone Guest Assessment</h1><p class="field-help">No roster profile or Blueprint is required. Results and video stay in this session; print or download the program before leaving.</p><form id="guest-assessment-start" class="guest-assessment-start"><label>Guest name<input name="guestName" maxlength="120" required></label><label>Age<input name="guestAge" type="number" min="1" max="120" inputmode="numeric" required></label><label>Primary sport<input name="guestSport" maxlength="100" required></label><button type="submit">Start assessment →</button><p data-start-status role="status"></p></form><div id="guest-assessment-identity" hidden></div><div id="guest-assessment-root"></div></section>`;
 }
 function bindGuestAssessment(){
- if(!isCoach())return;const start=$('guest-assessment-start'),identity=$('guest-assessment-identity'),root=$('guest-assessment-root'),urls=new Set();let cleanup=null;
+ if(!isCoach()){listen('guest-assessment-sign-in','click',()=>{coachSignInReturn='#assessment';void openCoachPin();});listen('guest-assessment-sign-out','click',()=>document.getElementById('account')?.click());return;}const start=$('guest-assessment-start'),identity=$('guest-assessment-identity'),root=$('guest-assessment-root'),urls=new Set();let cleanup=null;
  const removeUrls=()=>{for(const url of urls)URL.revokeObjectURL(url);urls.clear()};
  start.addEventListener('submit',event=>{event.preventDefault();const fields=start.elements,guest={name:fields.guestName.value.trim(),age:Number(fields.guestAge.value),sport:fields.guestSport.value.trim()},status=start.querySelector('[data-start-status]');if(!guest.name||!guest.sport||!Number.isInteger(guest.age)||guest.age<1||guest.age>120){status.textContent='Enter a name, age and primary sport.';return;}cleanup?.();removeUrls();start.closest('.guest-assessment-shell').classList.add('guest-assessment-active');start.hidden=true;identity.hidden=false;identity.innerHTML=`<strong>${escape(guest.name)}</strong> · ${escape(guest.age)} · ${escape(guest.sport)} <button type="button" class="secondary" data-new-guest>New guest</button>`;root.innerHTML=assessmentMarkup({guest:true});
  cleanup=bindAssessment(root,{temporaryVideo:true,exerciseChoices:exercises.filter(e=>!e.reviewRequired).map(e=>e.name),onVideo:async(_test,blob)=>{if(blob.size>52428800)throw new Error('Keep clips under 50 MB.');const url=URL.createObjectURL(blob);urls.add(url);return url},onViewVideo:async url=>{if(!urls.has(url))throw new Error('This temporary clip is no longer available.');const player=document.createElement('dialog');player.className='turf-clip-dialog';player.innerHTML='<button type="button" class="secondary">Close</button><video controls playsinline></video>';player.querySelector('video').src=url;player.querySelector('button').addEventListener('click',()=>player.close());player.addEventListener('close',()=>{player.querySelector('video').src='';player.remove()},{once:true});document.body.append(player);player.showModal()},onGeneratePlan:(priorities,options)=>suggestCorrectivePlan(priorities,exercises,options),onGuestExport:(payload,plan,mode)=>{if(mode==='download'){const html=guestReportDocument(guest,payload,plan),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='grit-guest-program.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return;}const report=document.createElement('div');report.id='guest-assessment-report';report.innerHTML=guestReportMarkup(guest,payload,plan);document.body.append(report);document.body.classList.add('guest-assessment-print');document.documentElement.classList.add('guest-assessment-print');window.addEventListener('afterprint',()=>{document.body.classList.remove('guest-assessment-print');document.documentElement.classList.remove('guest-assessment-print');report.remove()},{once:true});window.print();}});
@@ -485,18 +453,20 @@ function familyHome() {
     <a class="family-about-link" href="#about">What is The GRIT? Explore the four training formats →</a>
   </section>`;
 }
-function aboutPage() { return guestHome(); }
+function aboutPage() { return `<section class="panel"><h1>About The GRIT</h1><p>Contact your GRIT coach for training information.</p><a href="#home">← Home</a></section>`; }
 function home() {
   if (!user) return guestHome();
   if (isAthlete() && profiles.length) return athleteHomeMarkup(profiles[0]);
+  if (isFamily()) return familyHome();
   if (!isCoach()) return guestHome();
-  return `<section class="performance-hero">
+  return `<a class="coach-assessment-shortcut" href="#assessment"><span>COACH TOOL · NO BLUEPRINT REQUIRED</span><strong>Guest Assessment →</strong><small>Score a guest and build a program</small></a>
+  <section class="performance-hero">
     <h1 class="hero-brand-lockup"><span class="hero-brand-article">THE</span><span class="grit-wordmark">GRIT<span>.</span></span><span class="hero-brand-parent">A PIVOT PROJECT</span></h1>
     <figure class="hero-quote">
       <blockquote class="hero-motto">“To give anything less than your best is to sacrifice the gift.”</blockquote>
       <figcaption>Steve Prefontaine</figcaption>
     </figure>
-    <div class="actions">${isCoach() ? '<a class="button" href="#assessment">Guest Assessment →</a><a class="button secondary" href="#session">Open session floor</a><a class="button secondary" href="./athlete-app-preview/builder/">Image workout builder →</a>' :
+    <div class="actions">${isCoach() ? '<a class="button" href="#session">Open session floor</a><a class="button secondary" href="./athlete-app-preview/builder/">Image workout builder →</a>' :
       user ? '<a class="button" href="#portal">GRIT Training →</a>' : '<button id="home-login">Sign in to GRIT</button>'}</div>
   </section>
   ${familyHomeScreenPrompt()}
@@ -857,6 +827,7 @@ async function loadCoachTodaySessions(quiet=false) {
 }
 function bindHome() {
   if(isAthlete() && profiles.length) { void bindAthleteHome(profiles[0]); return; }
+  if(isFamily()){bindDashboard();return;}
   document.querySelectorAll('[data-guest-scroll]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.guestScroll)?.scrollIntoView({behavior:'smooth',block:'start'})));
   if(!user) {
     return;
@@ -1828,6 +1799,7 @@ function lab() {
       <p>Jump, swing, medicine-ball velocity, and acceleration tests will appear here as their video workflows are refined.</p></section>`;
 }
 function portal() {
+  if(!user){const privateLink=/^#portal\/(?:access|athlete)\/[a-f0-9]{64}$/.test(location.hash);return `<section class="signed-out-login ${privateLink?'private-access':''}"><div class="signed-out-login-card"><div class="signed-out-brand"><span>THE</span><strong>GRIT<span>.</span></strong></div><h1>Athlete &amp; Family Login</h1>${privateLink?'':'<p>Open the private access link from your coach to set or enter your PIN.</p>'}<div id="family-pin-access"></div><a href="#home">← Back</a></div></section>`;}
   const accessRoute = /^#portal\/(?:access|athlete)\/[a-f0-9]{64}$/.test(location.hash);
   return heading(isAthlete() ? 'Your GRIT progress' : 'Family portal', isAthlete() ? 'Your training, measurements and shared progress notes.' : 'View training and progress for profiles linked to your account.') + `
     ${familyHomeScreenPrompt()}
@@ -4045,6 +4017,7 @@ function bindLab() {
   updateControls();
 }
 function bindPortal() {
+  if(!user){void bindFamilyPin();return;}
   bindFamilyHomeScreenPrompt();
   if (isFamily()) bindFamilyNotifications();
   bindShare();
@@ -4132,7 +4105,7 @@ function refreshScreenNavigation() {
   screenNavigationFrame=requestAnimationFrame(()=>{
     const nav=$('screen-navigation');
     if (!nav || !document.documentElement.classList.contains('screen-mode')) return;
-    if(document.body.classList.contains('assessment-mode')){nav.hidden=true;return;}
+    if(document.body.classList.contains('assessment-mode')||document.body.classList.contains('signed-out-home')){nav.hidden=true;return;}
     const max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
     nav.hidden=max<=2;
     $('screen-previous').disabled=window.scrollY<=2;
@@ -4165,6 +4138,7 @@ function render() {
   document.body.classList.toggle('tv', page === 'display');
   document.body.classList.toggle('landing', page === 'home' || (page === 'dashboard' && !isCoach()));
   document.body.dataset.page = page;
+  document.body.classList.toggle('signed-out-home',!user&&(page==='home'||page==='portal'));
   document.body.classList.toggle('assessment-mode',page==='assessment'||(page==='turf' && location.hash.split('/')[1]==='assessment'));
   setScreenMode(page);
   $('route-label').textContent = names[page].toUpperCase();
@@ -4244,6 +4218,7 @@ window.addEventListener('hashchange', () => {
   render();
   window.scrollTo(0,0);
 });
+let coachSignInReturn = '';
 const coachDeviceKey = 'grit-coach-device-link';
 const coachLinkToken = () => location.hash.match(/^#roster\/coach\/([a-f0-9]{64})$/)?.[1] || '';
 
@@ -4302,8 +4277,8 @@ async function openCoachPin(tokenOverride = '') {
       safeStorage('sessionStorage','setItem',coachDeviceKey,token);
       if (trusted) safeStorage('localStorage','setItem',coachDeviceKey,token);
       else safeStorage('localStorage','removeItem',coachDeviceKey);
-      history.replaceState(null,'','#roster');
-      dialog.close();
+      history.replaceState(null,'',coachSignInReturn||'#roster');
+      coachSignInReturn='';dialog.close();render();
     },message => { const status = $('coach-pin-status'); if (status) status.textContent = message; });
   } catch {
     if (dialog.open) showCoachPasswordLogin('The coach link could not be checked. Sign in with your coach email and password.');
@@ -4327,8 +4302,8 @@ function showCoachPasswordLogin(message='') {
     }
     safeStorage('sessionStorage','removeItem',coachDeviceKey);
     safeStorage('localStorage','removeItem',coachDeviceKey);
-    history.replaceState(null,'','#roster');
-    $('login').close();
+    history.replaceState(null,'',coachSignInReturn||'#roster');
+    coachSignInReturn='';$('login').close();render();
   },error=>{const status=$('coach-pin-status');if(status)status.textContent=error;});
 }
 
@@ -4352,7 +4327,7 @@ listen('account','click', async () => {
   catch (error) { announce(explain(error)); $('account').disabled = false; }
 });
 listen('close-login','click', () => $('login').close());
-$('login').addEventListener('close', () => $('coach-pin-content').replaceChildren());
+$('login').addEventListener('close', () => {coachSignInReturn='';$('coach-pin-content').replaceChildren();});
 
 let accessGeneration = 0;
 db.auth.onAuthStateChange((_event, session) => {
@@ -4704,7 +4679,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=116').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=117').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
