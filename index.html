@@ -19,10 +19,10 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./styles.css?v=165">
+<link rel="stylesheet" href="./styles.css?v=166">
 <title>The GRIT | A Pivot Project</title>
 <script defer src="./vendor/supabase.js"></script>
-<script type="module" src="./app.js?v=175"></script>
+<script type="module" src="./app.js?v=176"></script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -43,6 +43,11 @@
 <main id="content" tabindex="-1"><p id="notice" role="status"></p><div id="view"></div></main>
 </div>
 </div>
+<nav id="screen-navigation" class="screen-navigation" aria-label="Page navigation" hidden>
+  <button type="button" class="secondary" id="screen-previous">← Previous</button>
+  <span id="screen-position" aria-live="polite"></span>
+  <button type="button" id="screen-next">Next →</button>
+</nav>
 <dialog id="login" aria-labelledby="coach-pin-heading">
 <div class="row"><h2 id="coach-pin-heading">Coach PIN</h2><button type="button" class="secondary" id="close-login" aria-label="Close sign-in">×</button></div>
 <div id="coach-pin-content"></div></dialog>

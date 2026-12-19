@@ -2216,3 +2216,84 @@ dialog .coach-password-form button { min-height:48px; }
 .training-framework-dropdown { margin:18px 0; padding:13px 16px; border:1px solid #ffffff30; border-left:3px solid var(--orange); border-radius:10px; background:#111a2be8; }
 .training-framework-dropdown summary { cursor:pointer; color:#ffad80; font-weight:700; letter-spacing:.08em; font-size:.8rem; }
 .training-framework-dropdown p { margin:10px 0 0; line-height:1.55; }
+/* GRIT on Turf: one continuous, top-to-bottom training resource. */
+.turf-page { max-width:1100px; margin:0 auto; }
+.turf-hero { padding:clamp(24px,5vw,64px); background:linear-gradient(120deg,#1a1c20f5,#101214e8 70%,#123321e0); border:1px solid #ffffff26; border-top:2px solid #22C55E; border-radius:20px; }
+.turf-identity { display:flex; align-items:center; gap:clamp(12px,3vw,28px); }
+.turf-identity img { width:clamp(70px,14vw,145px); height:auto; border-radius:14px; }
+.turf-logotype { display:flex; align-items:baseline; color:#22C55E; font:900 clamp(4.4rem,15vw,10rem)/.8 "DM Sans",system-ui,sans-serif; letter-spacing:-.112em; padding:8px .12em 0 0; }
+.turf-logo-g { font-weight:900; }
+.turf-logo-turf { letter-spacing:-.085em; }
+.turf-identity h1 { margin:14px 0 0; font:800 clamp(1.45rem,3vw,2rem)/1 var(--athletic); letter-spacing:.03em; text-transform:uppercase; }
+.turf-identity small { display:block; margin-top:8px; letter-spacing:.2em; color:#eee0d5; }
+.turf-hero > p { max-width:55ch; margin:24px 0; font-size:clamp(1rem,2vw,1.25rem); }
+.turf-blueprint,.turf-intro,.turf-sessions,.turf-guide,.turf-finish { margin:20px 0; padding:clamp(22px,4vw,42px); }
+.turf-page h2 { margin:8px 0 12px; font:800 clamp(2.1rem,5vw,3.7rem)/.98 var(--athletic); }
+.turf-page p { max-width:68ch; }
+.turf-blueprint { border-left:3px solid #22C55E; }
+.turf-blueprint a { display:inline-block; margin-top:12px; color:#a9e8b1; font-weight:750; }
+.turf-focus-grid,.turf-guide-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:20px; }
+.turf-focus-grid article,.turf-guide-grid article { padding:18px; background:#1a1c20e8; border:1px solid #ffffff24; border-top:2px solid #22C55E; }
+.turf-focus-grid b,.turf-session-heading > span { color:#22C55E; font:800 1.2rem var(--athletic); }
+.turf-focus-grid h3,.turf-guide-grid h3 { margin:8px 0; font:800 1.4rem/1 var(--athletic); }
+.turf-session { margin:18px 0; padding:clamp(18px,3vw,30px); background:#1a1c20ef; border:1px solid #ffffff24; border-radius:12px; }
+.turf-session-heading { display:flex; gap:14px; align-items:baseline; }
+.turf-session-heading h3 { font:800 clamp(1.6rem,3vw,2.2rem)/1 var(--athletic); }
+.turf-session-heading p { margin-top:7px; }
+.turf-session ol { list-style:none; padding:0; margin:18px 0 0; }
+.turf-session li { display:grid; grid-template-columns:95px minmax(0,1fr); gap:12px; padding:13px 0; border-top:1px solid #ffffff1f; }
+.turf-session time { color:#a9e8b1; font-weight:800; font-size:.86rem; }
+.turf-session li p { margin:5px 0 0; }
+.turf-finish { border-top:2px solid #22C55E; }
+.turf-finish .actions { margin-top:18px; }
+.blueprint-home-title { font:800 clamp(2.8rem,7vw,5.4rem)/.95 var(--athletic); text-transform:uppercase; }
+@media (max-width:600px) { .turf-focus-grid,.turf-guide-grid { grid-template-columns:1fr; } .turf-session li { grid-template-columns:75px minmax(0,1fr); } .turf-hero .actions a { width:100%; } }
+
+.turf-page .eyebrow { color:#9be3a4; }
+.turf-page .turf-tagline { margin:24px 0 5px; color:#CBD5E1; font:italic 400 clamp(1.4rem,3vw,2.2rem)/1.08 var(--serif); }
+.turf-page .turf-tagline + p { margin-top:10px; }
+.turf-page .button:not(.secondary) { background:#22C55E; border-color:#22C55E; color:#0b2112; }
+.turf-page .button.secondary { border-color:#22C55E90; }
+.blueprint-focus { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:20px 0; }
+.blueprint-focus > div { min-width:0; padding:14px; border:1px solid #ffffff28; background:#11151bc9; }
+.blueprint-focus p { margin-top:5px; overflow-wrap:anywhere; }
+@media(max-width:600px) { .blueprint-focus { grid-template-columns:1fr; } }
+.turf-intro, .turf-sessions, .turf-finish { background:#0A0F14f2; border:1px solid #8fcf9a36; border-radius:14px; }
+.turf-finish { border-top:2px solid #22C55E; }
+/* The public and member screens advance with buttons; Turf scrolls normally. */
+html.screen-mode { overflow:hidden; }
+html.screen-mode main { padding-bottom:110px; }
+.screen-navigation { position:fixed; z-index:35; left:50%; bottom:max(12px,env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; align-items:center; justify-content:space-between; gap:12px; width:min(430px,calc(100% - 24px)); padding:8px; background:#101319f2; border:1px solid #ffffff35; border-radius:14px; box-shadow:0 12px 30px #000b; }
+.screen-navigation[hidden] { display:none; }
+.screen-navigation span { color:#ddd; font-size:.8rem; white-space:nowrap; }
+.screen-navigation button { min-height:42px; }
+
+.unlock-badge { display:inline-block; width:fit-content; padding:4px 9px; margin:6px 0 2px; border:1px solid #ff6b0080; border-radius:999px; color:#ffd2ae; background:#ff6b0017; font-size:.75rem; font-weight:800; }
+.unlock-transfer { display:block; margin-top:3px; color:#d8d7d2; font-size:.78rem; line-height:1.35; }
+.turf-page .unlock-badge { border-color:#22c55e99; color:#b6f7c9; background:#22c55e1a; }
+.blueprint-builder form { display:grid; gap:12px; margin-top:16px; }
+.blueprint-builder fieldset { border:1px solid #ffffff2e; border-radius:10px; padding:12px; }
+.blueprint-badges { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:8px; }
+.blueprint-badges label { display:flex; align-items:center; gap:8px; margin:0; }
+.blueprint-badges input { width:auto; min-height:auto; }
+.blueprint-level { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:14px 0; }
+.blueprint-level progress { width:100%; accent-color:#ff6b00; height:6px; }
+.blueprint-mission { margin:10px 0; padding:12px; border:1px solid #ffffff2b; border-radius:10px; background:#151a1c; }
+.blueprint-mission p { margin:5px 0; }
+.blueprint-welcome, #blueprint-guide-dialog { width:min(560px,calc(100% - 24px)); max-height:calc(100dvh - 24px); overflow:auto; color:#f7f5ef; background:#101619; border:1px solid #ffffff35; border-top:3px solid #ff6b00; border-radius:16px; padding:clamp(18px,4vw,28px); }
+.blueprint-welcome::backdrop, #blueprint-guide-dialog::backdrop { background:#000c; }
+.blueprint-welcome h2, .blueprint-guide h2 { margin:10px 0; font:800 clamp(2rem,6vw,3.2rem)/1 var(--athletic); }
+.blueprint-welcome p, .blueprint-guide p { margin:10px 0; }
+.blueprint-guide h3 { margin:18px 0 4px; }
+@media print { body:has(#blueprint-guide-dialog[open]) > :not(#blueprint-guide-dialog) { display:none!important; } #blueprint-guide-dialog[open] { position:static; display:block; width:100%; max-height:none; overflow:visible; color:#111; background:#fff; border:0; } #blueprint-guide-dialog p { color:#222; } #blueprint-guide-dialog button { display:none; } }
+
+.exercise-reference { margin:12px 0; }
+.exercise-reference > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.exercise-reference img { display:block; width:100%; aspect-ratio:3/2; object-fit:cover; border-radius:8px; }
+.exercise-reference figcaption { margin-top:6px; color:#cbd5e1; font-size:.76rem; }
+.blueprint-today-dialog { width:min(620px,calc(100% - 24px)); max-height:calc(100dvh - 24px); overflow:auto; color:#f7f5ef; background:#101619; border:1px solid #ffffff35; border-top:3px solid #ff6b00; border-radius:16px; padding:20px; }
+.blueprint-today-dialog::backdrop { background:#000c; }
+.blueprint-today-list { display:grid; gap:8px; margin:14px 0; }
+.blueprint-today-list label { display:flex; align-items:flex-start; gap:10px; padding:12px; border:1px solid #ffffff25; }
+.blueprint-today-list input { width:22px; min-height:22px; }
+.blueprint-today-list small { display:block; }
