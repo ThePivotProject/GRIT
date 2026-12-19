@@ -18,3 +18,12 @@ export const GRIT_RANKS = Object.freeze([
 export function rankForXP(value) { const xp=Math.max(0,Math.floor(Number(value)||0));const rank=[...GRIT_RANKS].reverse().find(r=>xp>=r.min);return {...rank,xp,progress:rank.max===null?100:Math.max(0,Math.min(100,(xp-rank.min)*100/(rank.max-rank.min)))}; }
 export function badgeMatches(input) { const text=String(input||'').toLowerCase();return PERFORMANCE_UNLOCK_BADGES.filter(b=>b.keywords.some(k=>text.includes(k))); }
 export function parseBlueprintNotes(input) { const text=String(input||''); const sport=text.match(/\b(softball|baseball|volleyball|basketball|soccer|football)\b/i)?.[1]||'';const position=text.match(/\b(pitcher|catcher|infielder|outfielder|setter|libero|guard|wing|center|quarterback|receiver|defender)\b/i)?.[1]||'';const age=text.match(/\b(\d{1,2})\s*u\b/i)?.[1];const strengths=[];if(/strong legs|strong lower body/i.test(text))strengths.push('Strong lower body');if(/quad.dominant/i.test(text))strengths.push('Quad-dominant power');const focuses=[];for(const [re,label] of [[/front.leg brace/i,'Front-leg brace'],[/stabili[sz]/i,'Stabilizer strength'],[/adductor/i,'Adductor strength'],[/hip flexor/i,'Hip flexor command'],[/upper.body/i,'Upper-body strength'],[/tempo|slow|intentional/i,'Intentional tempo']])if(re.test(text))focuses.push(label);const duration=text.match(/\b(\d{1,2})\s*min(?:ute)?s?\b/i)?.[1];return {sport,position,ageDivision:age?`${age}U`:'',strengths,focuses,badges:badgeMatches(text).map(b=>b.id),minutes:duration?Number(duration):null}; }
+// A spoken name must be an exact, unique match. Never silently select a
+// similarly named athlete or switch to a partially matched profile.
+export function matchBlueprintAthlete(input, roster) {
+ const command=String(input||'').match(/\boutline\s+(.+?)(?:['’]s)\s+grit\s+(?:blueprint|plan)\b/i);
+ if(!command)return {requested:false,athlete:null};
+ const name=command[1].trim().replace(/\s+/g,' ').toLocaleLowerCase();
+ const matches=(roster||[]).filter(p=>String(p.display_name||'').trim().replace(/\s+/g,' ').toLocaleLowerCase()===name);
+ return {requested:true,athlete:matches.length===1?matches[0]:null};
+}

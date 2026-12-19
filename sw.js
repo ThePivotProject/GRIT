@@ -1,5 +1,5 @@
-const cacheName = 'grit-shell-v193';
-const shell = ['./styles.css?v=167', './app.js?v=177','./exercise-photos.js?v=1','./blueprint-engine.js?v=1','./hip-thrust-test.js?v=1','./exercise-instructions.js?v=1','./speed-sessions.js?v=1','./family-records.js?v=22', './training.js?v=23','./workout-focus.js?v=19','./appointments.js?v=19','./private-dictation.js?v=18','./timed-workout.js?v=23', './coach-exercises.js?v=7', './anatomy.js?v=25','./sports-anatomy.js?v=17',
+const cacheName = 'grit-shell-v194';
+const shell = ['./styles.css?v=167', './app.js?v=178','./exercise-photos.js?v=1','./blueprint-engine.js?v=2','./hip-thrust-test.js?v=1','./exercise-instructions.js?v=1','./speed-sessions.js?v=1','./family-records.js?v=22', './training.js?v=23','./workout-focus.js?v=19','./appointments.js?v=19','./private-dictation.js?v=18','./timed-workout.js?v=23', './coach-exercises.js?v=7', './anatomy.js?v=25','./sports-anatomy.js?v=17',
   './calendar.js', './config.js', './vendor/supabase.js', './fonts/barlow-condensed.woff2', './fonts/dm-sans.woff2', './fonts/instrument-serif-italic.woff2',
   './images/grit-background-portrait.jpg','./images/athlete-front.webp','./images/athlete-back.webp',
   './images/stances/pitching.webp','./images/stances/softball-pitching-mid.webp','./images/stances/hitting.webp','./images/stances/catching.webp','./images/stances/fielding.webp',

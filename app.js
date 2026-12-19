@@ -1,5 +1,5 @@
 import { exercisePhotos } from './exercise-photos.js?v=1';
-import { PERFORMANCE_UNLOCK_BADGES, GRIT_RANKS, rankForXP, badgeMatches, parseBlueprintNotes } from './blueprint-engine.js?v=1';
+import { PERFORMANCE_UNLOCK_BADGES, GRIT_RANKS, rankForXP, badgeMatches, parseBlueprintNotes, matchBlueprintAthlete } from './blueprint-engine.js?v=2';
 import { circuitMarkup, bindCircuit } from './performance-circuit.js?v=1';
 import { invoiceAmount, invoiceCents, invoiceDraft } from './family-records.js?v=22';
 import { movementFocus, sessionFocus } from './workout-focus.js?v=19';
@@ -705,7 +705,7 @@ async function loadAthleteBlueprint(profile,previewMode=false) {
    <h3>Priority unlocks</h3>${badges.length?badges.map(b=>`<div><span class="unlock-badge">⚡ ${escape(b.label)} · target</span><p>${escape(b.translation)}</p></div>`).join(''):'<p>Your coach will choose your targets.</p>'}
    <h3>Core GRIT metrics</h3>${baseline.length?`<ul>${baseline.slice(0,5).map(m=>{const now=current.find(x=>x.test===m.test&&x.unit===m.unit);return `<li>${escape(m.test.replaceAll('_',' '))}: baseline ${escape(m.value)} ${escape(m.unit)} · current PR ${now?escape(now.value)+' '+escape(now.unit):'—'}</li>`}).join('')}</ul>`:'<p>No baseline tests recorded yet.</p>'}
    <h3>In-sport carryover</h3><p>${escape(blueprint.sport_focus_text)}</p><h3>Longevity &amp; sustainability</h3><p>${escape(blueprint.longevity_plan_text)}</p>
-   <h3>Outside missions · ${completed.length}/3 this week</h3>${(blueprint.outside_3day_plan_json||[]).map((d,i)=>`<section class="blueprint-mission"><strong>Day ${i+1}</strong>${(d.items||[]).map((item,j)=>{const exercise=exercises.find(e=>e.name===item.name&&!e.reviewRequired),key=String(item.name||'').trim().toLowerCase().replaceAll(' ','-'),picture=exercise&&Object.hasOwn(exercisePhotos,key)?exercisePhotos[key][0]:null;return `<div class="blueprint-movement">${picture?`<img src="./images/exercise-technique/${escape(picture)}" alt="" loading="lazy">`:''}<p>${escape(item.name)} · ${escape(item.prescription)}</p>${exercise?`<button type="button" class="secondary" data-blueprint-how="${i}:${j}">How to</button>`:''}</div>`}).join('')}${!previewMode&&isAthlete()?`<button type="button" data-blueprint-day="${i+1}" ${completed.includes(i+1)?'disabled':''}>${completed.includes(i+1)?'✓ Completed':'Mark completed'}</button>`:''}</section>`).join('')}<p id="blueprint-mission-status" role="status"></p>`;
+   <h3>Outside missions · ${completed.length}/3 this week</h3>${(blueprint.outside_3day_plan_json||[]).map((d,i)=>`<section class="blueprint-mission"><strong>Day ${i+1}${d.minutes?' · '+escape(d.minutes)+' min target':''}</strong>${(d.items||[]).map((item,j)=>{const exercise=exercises.find(e=>e.name===item.name&&!e.reviewRequired),key=String(item.name||'').trim().toLowerCase().replaceAll(' ','-'),picture=exercise&&Object.hasOwn(exercisePhotos,key)?exercisePhotos[key][0]:null;return `<div class="blueprint-movement">${picture?`<img src="./images/exercise-technique/${escape(picture)}" alt="" loading="lazy">`:''}<p>${escape(item.name)} · ${escape(item.prescription)}</p>${exercise?`<button type="button" class="secondary" data-blueprint-how="${i}:${j}">How to</button>`:''}</div>`}).join('')}${!previewMode&&isAthlete()?`<button type="button" data-blueprint-day="${i+1}" ${completed.includes(i+1)?'disabled':''}>${completed.includes(i+1)?'✓ Completed':'Mark completed'}</button>`:''}</section>`).join('')}<p id="blueprint-mission-status" role="status"></p>`;
   if(!previewMode)void maybeWelcomeBlueprint(profile,root,blueprint);
   root.querySelectorAll('[data-blueprint-how]').forEach(button=>button.addEventListener('click',()=>{const [day,index]=button.dataset.blueprintHow.split(':').map(Number),item=blueprint.outside_3day_plan_json?.[day]?.items?.[index],exercise=exercises.find(e=>e.name===item?.name&&!e.reviewRequired);if(!exercise)return;const dialog=document.createElement('dialog');dialog.className='blueprint-today-dialog';dialog.setAttribute('aria-labelledby','blueprint-how-title');dialog.innerHTML=`<section><div class="row"><h2 id="blueprint-how-title">${escape(exercise.name)}</h2><button type="button" class="secondary" data-how-close>Close</button></div>${exercisePhotosMarkup(exercise)}<ol>${stepsForExercise(exercise).map(step=>`<li>${escape(step)}</li>`).join('')}</ol><p>${escape(item.prescription)}</p></section>`;document.body.append(dialog);dialog.querySelector('[data-how-close]').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove(),{once:true});if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');}));
   root.querySelector('#blueprint-listen')?.addEventListener('click',()=>{if('speechSynthesis' in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(blueprint.coach_overview_note));}});
@@ -1002,12 +1002,12 @@ function blueprintBuilderMarkup() {
     <label>Longevity and sustainability<textarea name="longevity" maxlength="2000" rows="2"></textarea></label>
     <label>Age division<select name="age"><option value="">Not set</option><option>12 &amp; Under</option><option>13 &amp; Over</option></select></label>
     <fieldset><legend>Performance unlock targets</legend><div class="blueprint-badges">${PERFORMANCE_UNLOCK_BADGES.map(b=>`<label><input type="checkbox" name="badge" value="${escape(b.id)}"> ${escape(b.label)}</label>`).join('')}</div></fieldset>
-    <h3>Three outside missions</h3>${[1,2,3].map(n=>`<fieldset><legend>Day ${n}</legend>${[1,2,3].map(j=>`<label>Exercise ${j}<select name="exercise${n}_${j}"><option value="">Choose an exercise</option>${options}</select></label><label>Sets, reps and tempo<input name="dose${n}_${j}" maxlength="200" placeholder="2 sets × 6 reps · 3-sec lowering"></label>`).join('')}</fieldset>`).join('')}
+    <h3>Three outside missions</h3>${[1,2,3].map(n=>`<fieldset><legend>Day ${n}</legend><label>Target minutes <input name="minutes${n}" type="number" min="5" max="90" inputmode="numeric" placeholder="Optional"></label>${[1,2,3].map(j=>`<label>Exercise ${j}<select name="exercise${n}_${j}"><option value="">Choose an exercise</option>${options}</select></label><label>Sets, reps and tempo<input name="dose${n}_${j}" maxlength="200" placeholder="2 sets × 6 reps · 3-sec lowering"></label>`).join('')}</fieldset>`).join('')}
     <div class="actions"><button type="button" id="blueprint-save">Save draft</button><button type="button" id="blueprint-publish">Approve &amp; Publish to Athlete Home</button></div><p id="blueprint-status" role="status"></p></form></details>`;
 }
 function blueprintValues(form) {
   const f=form.elements, list=v=>v.split(',').map(x=>x.trim()).filter(Boolean);
-  return {coach_overview_note:f.overview.value.trim(),strengths_json:list(f.strengths.value),growth_priorities_json:list(f.priorities.value),mindset_tempo_cues:list(f.cues.value),unlock_badges_json:[...form.querySelectorAll('[name=badge]:checked')].map(x=>x.value),sport_focus_text:f.sport_focus.value.trim(),longevity_plan_text:f.longevity.value.trim(),age_division:f.age.value||null,metrics_snapshot_json:[],outside_3day_plan_json:[1,2,3].map(n=>({items:[1,2,3].filter(j=>f[`exercise${n}_${j}`].value).map(j=>({name:f[`exercise${n}_${j}`].value,prescription:f[`dose${n}_${j}`].value.trim()}))}))};
+  return {coach_overview_note:f.overview.value.trim(),strengths_json:list(f.strengths.value),growth_priorities_json:list(f.priorities.value),mindset_tempo_cues:list(f.cues.value),unlock_badges_json:[...form.querySelectorAll('[name=badge]:checked')].map(x=>x.value),sport_focus_text:f.sport_focus.value.trim(),longevity_plan_text:f.longevity.value.trim(),age_division:f.age.value||null,metrics_snapshot_json:[],outside_3day_plan_json:[1,2,3].map(n=>({minutes:f[`minutes${n}`].value?Number(f[`minutes${n}`].value):null,items:[1,2,3].filter(j=>f[`exercise${n}_${j}`].value).map(j=>({name:f[`exercise${n}_${j}`].value,prescription:f[`dose${n}_${j}`].value.trim()}))}))};
 }
 async function loadBlueprintDraft(id) {
   const form=$('blueprint-form'),status=$('blueprint-status');if(!form)return;
@@ -1017,25 +1017,36 @@ async function loadBlueprintDraft(id) {
   try { const rows=await get(db.from('grit_blueprints').select('*').eq('athlete_id',id).in('status',['draft','published']));
     if(!form.isConnected||form.dataset.athlete!==id)return;
     const b=rows.find(r=>r.status==='draft')||rows.find(r=>r.status==='published');
-    if(b){form._baseline=Array.isArray(b.metrics_snapshot_json)?b.metrics_snapshot_json:[];if(b.status==='draft')form.dataset.draft=b.id;const f=form.elements;f.overview.value=b.coach_overview_note||'';f.strengths.value=(b.strengths_json||[]).join(', ');f.priorities.value=(b.growth_priorities_json||[]).join(', ');f.cues.value=(b.mindset_tempo_cues||[]).join(', ');f.sport_focus.value=b.sport_focus_text||'';f.longevity.value=b.longevity_plan_text||'';f.age.value=b.age_division||'';form.querySelectorAll('[name=badge]').forEach(x=>x.checked=(b.unlock_badges_json||[]).includes(x.value));for(let n=1;n<=3;n++){for(let j=1;j<=3;j++){const item=b.outside_3day_plan_json?.[n-1]?.items?.[j-1];if(item){f[`exercise${n}_${j}`].value=item.name;f[`dose${n}_${j}`].value=item.prescription;}}}}
+    if(b){form._baseline=Array.isArray(b.metrics_snapshot_json)?b.metrics_snapshot_json:[];if(b.status==='draft')form.dataset.draft=b.id;const f=form.elements;f.overview.value=b.coach_overview_note||'';f.strengths.value=(b.strengths_json||[]).join(', ');f.priorities.value=(b.growth_priorities_json||[]).join(', ');f.cues.value=(b.mindset_tempo_cues||[]).join(', ');f.sport_focus.value=b.sport_focus_text||'';f.longevity.value=b.longevity_plan_text||'';f.age.value=b.age_division||'';form.querySelectorAll('[name=badge]').forEach(x=>x.checked=(b.unlock_badges_json||[]).includes(x.value));for(let n=1;n<=3;n++){f[`minutes${n}`].value=b.outside_3day_plan_json?.[n-1]?.minutes||'';for(let j=1;j<=3;j++){const item=b.outside_3day_plan_json?.[n-1]?.items?.[j-1];if(item){f[`exercise${n}_${j}`].value=item.name;f[`dose${n}_${j}`].value=item.prescription;}}}}
     status.textContent=b?'Blueprint loaded. Review changes before publishing.':'Start a new draft.';
-  } catch(e){if(form.dataset.athlete===id)status.textContent='Blueprint unavailable: '+explain(e);}
+    if(form._pendingSuggestion?.id===id){const notes=form._pendingSuggestion.notes;delete form._pendingSuggestion;form.elements.notes.value=notes;applyBlueprintSuggestion(form);}
+  } catch(e){if(form.dataset.athlete===id){if(form._pendingSuggestion?.id===id)delete form._pendingSuggestion;status.textContent='Blueprint unavailable: '+explain(e);}}
+}
+function applyBlueprintSuggestion(form) {
+ const athlete=coached().find(a=>a.id===form.dataset.athlete);if(!athlete)return announce('Choose an athlete first.');
+ const f=form.elements,p=parseBlueprintNotes(f.notes.value),name=athlete.display_name;
+ f.overview.value=`${name}, build on ${p.strengths.length?p.strengths.join(' and ').toLowerCase():'the strengths you bring'}. We will develop ${p.focuses.length?p.focuses.join(', ').toLowerCase():'movement control'} with intention and confidence.`;
+ f.strengths.value=p.strengths.join(', ');f.priorities.value=p.focuses.join(', ');f.cues.value=/slow|tempo|intentional/i.test(f.notes.value)?'Intentional tempo':'';
+ f.sport_focus.value=`Build controlled force and movement that carries over to ${athlete.sport||p.sport||'your sport'}. Review progress with your coach.`;
+ f.longevity.value='Build hip and shoulder control, decelerate under control, and use a slow lowering tempo. Stop for pain or loss of form.';
+ if(p.ageDivision)f.age.value=Number.parseInt(p.ageDivision,10)<=12?'12 & Under':'13 & Over';
+ form.querySelectorAll('[name=badge]').forEach(x=>x.checked=p.badges.includes(x.value));
+ const focus=p.focuses.join(' ').toLowerCase();
+ const plans=[['Supported split squat',/adductor/.test(focus)?'Lateral lunge':'Single-leg glute bridge','Dead bug'],['Push-up','Bird dog','Side plank from knees'],['Reverse lunge','Single-leg hinge reach','Forearm plank']];
+ plans.forEach((day,i)=>{f[`minutes${i+1}`].value=p.minutes&&p.minutes>=5&&p.minutes<=90?p.minutes:'';day.forEach((name,j)=>{const exercise=f[`exercise${i+1}_${j+1}`],dose=f[`dose${i+1}_${j+1}`];if([...exercise.options].some(o=>o.value===name)){exercise.value=name;dose.value=/plank/i.test(name)?'2 sets × 20 sec · breathe and hold steady':'2 sets × 6 reps · 3-sec lowering';}})});
+ $('blueprint-status').textContent='Suggestions only. Review the exercises, duration and every section before publishing.';
+}
+function requestBlueprintSuggestion(form) {
+ const match=matchBlueprintAthlete(form.elements.notes.value,coached());
+ if(match.requested&&!match.athlete){$('blueprint-status').textContent='Name not matched uniquely. Choose an athlete and correct the spoken name before generating.';return;}
+ if(match.athlete&&match.athlete.id!==form.dataset.athlete){const selector=$('roster-athlete');form._pendingSuggestion={id:match.athlete.id,notes:form.elements.notes.value};selector.value=match.athlete.id;selector.dispatchEvent(new Event('change',{bubbles:true}));return;}
+ applyBlueprintSuggestion(form);
 }
 function bindBlueprintBuilder() {
  const form=$('blueprint-form');if(!form)return;
- listen('blueprint-dictate','click',e=>dictateInto(form.elements.notes,e.currentTarget));
- listen('blueprint-suggest','click',()=>{const athlete=coached().find(a=>a.id===form.dataset.athlete);if(!athlete)return announce('Choose an athlete first.');
-  const f=form.elements,p=parseBlueprintNotes(f.notes.value),name=athlete.display_name;
-  f.overview.value=`${name}, build on ${p.strengths.length?p.strengths.join(' and ').toLowerCase():'the strengths you bring'}. We will develop ${p.focuses.length?p.focuses.join(', ').toLowerCase():'movement control'} with intention and confidence.`;
-  f.strengths.value=p.strengths.join(', ');f.priorities.value=p.focuses.join(', ');f.cues.value=/slow|tempo|intentional/i.test(f.notes.value)?'Intentional tempo':'';
-  f.sport_focus.value=`Build controlled force and movement that carries over to ${athlete.sport||p.sport||'your sport'}. Review progress with your coach.`;
-  f.longevity.value='Build hip and shoulder control, decelerate under control, and use a slow lowering tempo. Stop for pain or loss of form.';
-  if(p.ageDivision)f.age.value=Number.parseInt(p.ageDivision,10)<=12?'12 & Under':'13 & Over';
-  form.querySelectorAll('[name=badge]').forEach(x=>x.checked=p.badges.includes(x.value));
-  ['Supported split squat','Dead bug','Push-up'].forEach((name,i)=>{const exercise=f[`exercise${i+1}_1`],dose=f[`dose${i+1}_1`];if([...exercise.options].some(o=>o.value===name)){exercise.value=name;dose.value='2 sets × 6 reps · 3-sec lowering';}});
-  $('blueprint-status').textContent='Suggestions only. Review and edit all sections before publishing.';
- });
- async function save(publish){const id=form.dataset.athlete;if(!id||!coached().some(a=>a.id===id))return announce('Choose an athlete first.');const status=$('blueprint-status'),value=blueprintValues(form),buttons=form.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);status.textContent='Saving…';try{
+ listen('blueprint-dictate','click',e=>dictateInto(form.elements.notes,e.currentTarget,()=>{if(matchBlueprintAthlete(form.elements.notes.value,coached()).requested)requestBlueprintSuggestion(form);}));
+ listen('blueprint-suggest','click',()=>requestBlueprintSuggestion(form));
+ async function save(publish){const id=form.dataset.athlete;if(!id||!coached().some(a=>a.id===id))return announce('Choose an athlete first.');const status=$('blueprint-status'),value=blueprintValues(form),buttons=form.querySelectorAll('button');if(value.outside_3day_plan_json.some(d=>d.minutes!==null&&(!Number.isInteger(d.minutes)||d.minutes<5||d.minutes>90))){status.textContent='Target minutes must be between 5 and 90.';return;}buttons.forEach(b=>b.disabled=true);status.textContent='Saving…';try{
   let bests=form._baseline;
   if(!bests?.length){const athlete=coached().find(a=>a.id===id),all=await get(db.from('grit_athlete_personal_bests').select('test,value,unit,achieved_on').eq('athlete_id',id));const diamond=/softball|baseball/i.test(athlete?.sport||''),pitcher=/pitcher/i.test(athlete?.position||'');const preferred=diamond?[pitcher?'pitch_velocity':'hitter_velocity','broad_jump','vertical_jump','dash_20_yard','shuttle_5_10_5']:['broad_jump','vertical_jump','dash_20_yard','dash_40_yard','shuttle_5_10_5'];bests=preferred.map(test=>(all||[]).find(row=>row.test===test)).filter(Boolean);}
   value.metrics_snapshot_json=bests||[];
@@ -4642,7 +4653,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=115').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=116').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });

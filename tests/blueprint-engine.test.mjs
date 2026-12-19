@@ -15,3 +15,12 @@ test('coaching shorthand extracts a suggested target, not a measured result',()=
  assert.equal(v.sport.toLowerCase(),'softball');assert.equal(v.position.toLowerCase(),'pitcher');assert.equal(v.ageDivision,'14U');assert.equal(v.minutes,20);assert.ok(v.badges.includes('pitch_velo'));assert.ok(v.focuses.includes('Front-leg brace'));
  assert.ok(badgeMatches('5-10-5 planned cut').some(x=>x.id==='agility'));
 });
+
+test('spoken athlete name must match one roster member exactly',async()=>{
+ const {matchBlueprintAthlete}=await import('../blueprint-engine.js');
+ const roster=[{id:'1',display_name:'Jorja Kiley'},{id:'2',display_name:'Jorja King'}];
+ assert.equal(matchBlueprintAthlete("Outline Jorja Kiley's GRIT Blueprint",roster).athlete.id,'1');
+ assert.equal(matchBlueprintAthlete("Outline Jorja's GRIT Plan",roster).athlete,null);
+ assert.equal(matchBlueprintAthlete("Outline Jorja Kiley's GRIT Plan",[...roster,roster[0]]).athlete,null);
+ assert.equal(matchBlueprintAthlete('14U softball pitcher',roster).requested,false);
+});
