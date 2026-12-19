@@ -2297,3 +2297,16 @@ html.screen-mode main { padding-bottom:110px; }
 .blueprint-today-list label { display:flex; align-items:flex-start; gap:10px; padding:12px; border:1px solid #ffffff25; }
 .blueprint-today-list input { width:22px; min-height:22px; }
 .blueprint-today-list small { display:block; }
+.blueprint-welcome-steps { display:grid; gap:6px; padding-left:1.4rem; }
+.blueprint-leaderboard ol { margin:14px 0 0; padding-left:1.5rem; }
+.blueprint-leaderboard li { padding:8px 0; border-bottom:1px solid #ffffff20; }
+.blueprint-leaderboard li small { display:block; color:#cbd5e1; }
+.roster-pulse-row { padding:14px 0; border-top:1px solid #ffffff20; }
+.roster-pulse-row p { margin:6px 0; }
+.athlete-home-more { margin-top:16px; }
+.athlete-home-more > summary { cursor:pointer; padding:14px; border:1px solid #ffffff2a; border-radius:10px; background:#151a1de8; font-weight:800; }
+.rank-silver strong { color:#cbd5e1; }.rank-green strong { color:#22c55e; }.rank-cyan strong { color:#38e5f4; }.rank-orange strong { color:#ff6b00; }.rank-gold strong { color:#f2c84b; }
+.rank-green progress { accent-color:#22c55e; }.rank-cyan progress { accent-color:#38e5f4; }.rank-orange progress { accent-color:#ff6b00; }.rank-gold progress { accent-color:#f2c84b; }
+.blueprint-movement { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 0; }
+.blueprint-movement img { width:68px; height:50px; object-fit:cover; border-radius:6px; }
+.blueprint-movement p { flex:1 1 140px; margin:0; }

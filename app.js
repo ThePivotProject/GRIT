@@ -275,6 +275,7 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
     <figure class="athlete-home-quote"><blockquote>${escape(featuredQuote.quote)}</blockquote><figcaption>— ${escape(featuredQuote.by)}</figcaption></figure>
   </section>
   <section class="athlete-home-card athlete-training-card"><div class="row"><div><div class="eyebrow">TODAY’S SESSION</div><h2>Your next mission</h2></div></div><div id="athlete-home-training"><p>${previewMode?'Your coach-assigned workout will appear here.':'Loading assigned training…'}</p></div></section>
+  <details class="athlete-home-more"><summary>More athlete tools</summary>
   ${!previewMode?familyHomeScreenPrompt():''}
   <section class="athlete-home-top">
     ${!previewMode ? `<article class="athlete-home-card athlete-update-card" id="athlete-home-updates"><div class="eyebrow">NEW FROM YOUR COACH</div><div class="athlete-update-feed">Loading updates…</div></article>` : ''}
@@ -298,7 +299,7 @@ function athleteHomeMarkup(profile, previewMode = false, includeSelector = true)
     <a class="athlete-home-card" href="${routeFor('potential')}"><span class="eyebrow">PATHWAYS · TURN MOTIVATION INTO DISCIPLINE</span><strong>Choose your next direction <span>→</span></strong></a>
     <a class="athlete-home-card" href="#turf"><span class="eyebrow">SPEED · POWER · CHANGE OF DIRECTION</span><strong>Explore GRIT on Turf <span>→</span></strong></a>
     <a class="athlete-home-card" href="${routeFor('library')}"><span class="eyebrow">EXERCISE VAULT</span><strong>Explore the movements <span>→</span></strong></a>
-  </section>
+  </section></details>
   `;
 }
 function potentialView(previewMode=false) {
@@ -421,11 +422,21 @@ function turfPage() {
       <div class="turf-focus-grid"><article><b>01</b><h3>Acceleration</h3><p>Own the first steps and build force in the direction you want to go.</p></article><article><b>02</b><h3>Power</h3><p>Practice takeoff and controlled landings with quality repetitions.</p></article><article><b>03</b><h3>Change of direction</h3><p>Learn to slow down, balance and turn with control.</p></article></div>
     </section>
     <section class="turf-sessions" id="turf-sessions"><span class="eyebrow">GRIT PERFORMANCE SESSIONS</span><h2>Three ways to train.</h2><p>General 60-minute templates. Adjust volume to training age, readiness, surface and movement quality.</p>
-      ${speedSessions.map((session,index)=>`<article class="turf-session"><div class="turf-session-heading"><span>0${index+1}</span><div><h3>${escape(session.title)}</h3><p>${escape(session.focus)}</p></div></div><ol>${session.phases.map(([time,title,description])=>`<li><time>${escape(time)}</time><div><strong>${escape(title)}</strong><p>${escape(description)}</p>${badgeMarkup(title+' '+description)}</div></li>`).join('')}</ol></article>`).join('')}
+      ${speedSessions.map((session,index)=>`<article class="turf-session"><div class="turf-session-heading"><span>0${index+1}</span><div><h3>${escape(session.title)}</h3><p>${escape(session.focus)}</p></div></div><ol>${session.phases.map(([time,title,description])=>`<li><time>${escape(time)}</time><div><strong>${escape(title)}</strong><p>${escape(description)}</p>${badgeMarkup(title+' '+description)}</div></li>`).join('')}</ol>${isAthlete()&&profiles.length?`<button type="button" data-turf-session="${index}">Complete this Turf session</button>`:''}</article>`).join('')}
     </section>
     <section class="turf-guide panel"><span class="eyebrow">MOVE WITH CONTROL</span><h2>Change-of-direction guide</h2><div class="turf-guide-grid">${changeOfDirectionGuide.map(([title,description])=>`<article><h3>${escape(title)}</h3><p>${escape(description)}</p></article>`).join('')}</div></section>
     <section class="turf-finish"><span class="eyebrow">MAKE IT YOURS</span><h2>Take the next step with your coach.</h2><p>Use qualified supervision and a clear training area. Rest between explosive efforts. Stop or regress when speed, landing control or comfort changes.</p><div class="actions"><a class="button" href="${trainingLink}">${isCoach()?'Build a workout':'Go to training'} →</a><a class="button secondary" href="#library">Explore the exercise vault</a></div></section>
   </div>`;
+}
+function bindTurf() {
+ document.querySelectorAll('[data-turf-session]').forEach(button=>button.addEventListener('click',()=>{
+  const index=Number(button.dataset.turfSession),session=speedSessions[index],profile=profiles[0];if(!session||!isAthlete()||!profile)return;
+  const dialog=document.createElement('dialog');dialog.className='blueprint-today-dialog';dialog.setAttribute('aria-labelledby','turf-completion-title');
+  dialog.innerHTML=`<section><div class="row"><h2 id="turf-completion-title">${escape(session.title)}</h2><button type="button" class="secondary" data-turf-close>Close</button></div><p>Check each phase after you complete it. Turf extra sessions earn up to 50 XP per facility day.</p><div class="blueprint-today-list">${session.phases.map(([time,title],i)=>`<label><input type="checkbox" data-turf-phase="${i}"><span><strong>${escape(title)}</strong><small>${escape(time)}</small></span></label>`).join('')}</div><button type="button" data-turf-finish disabled>Record Turf session</button><p data-turf-status role="status"></p></section>`;
+  document.body.append(dialog);const boxes=[...dialog.querySelectorAll('[data-turf-phase]')],finish=dialog.querySelector('[data-turf-finish]');boxes.forEach(box=>box.addEventListener('change',()=>{finish.disabled=!boxes.every(x=>x.checked)}));dialog.querySelector('[data-turf-close]').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  finish.addEventListener('click',async()=>{finish.disabled=true;try{const r=await get(db.rpc('grit_complete_turf',{target:profile.id,session_number:index+1,checks:boxes.map(x=>x.checked)}));dialog.querySelector('[data-turf-status]').textContent=r.bonus_xp?`Turf session recorded · +${r.bonus_xp} XP!`:'Today’s Turf credit has already been recorded.';}catch(e){dialog.querySelector('[data-turf-status]').textContent=explain(e);finish.disabled=false;}});
+  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+ }));
 }
 function familyHome() {
   const linked=profiles;
@@ -615,8 +626,12 @@ async function bindAthleteProfile(readOnlyPreview=false) {
         rows.push({athlete_id:profile.id,test,value:Number(raw),unit,achieved_on:date,recorded_by:user.id,updated_at:new Date().toISOString()});
       }
       if(!rows.length)throw new Error('Enter a personal best and its date before saving.');
+      let previousId=null;
+      try{const latest=await get(db.from('xp_logs').select('id').eq('athlete_id',profile.id).eq('event_type','breakthrough').order('awarded_at',{ascending:false}).limit(1).maybeSingle());previousId=latest?.id||null;}catch{/* Rewards may not be installed yet. */}
       await get(db.from('grit_athlete_personal_bests').upsert(rows,{onConflict:'athlete_id,test'}));
-      if(form.isConnected)$('athlete-personal-bests-status').textContent='Personal bests saved.';
+      let message='Personal bests saved.';
+      try{const latest=await get(db.from('xp_logs').select('id,details').eq('athlete_id',profile.id).eq('event_type','breakthrough').order('awarded_at',{ascending:false}).limit(1).maybeSingle());if(latest&&latest.id!==previousId){const d=latest.details||{},sign=['dash_40_yard','shuttle_5_10_5'].includes(d.test)?'−':'+';message=`🔥 ${sign}${d.gain} ${d.unit} ${String(d.test||'').replaceAll('_',' ')} unlocked! +250 XP`;}}catch{/* Keep the successful save message. */}
+      if(form.isConnected)$('athlete-personal-bests-status').textContent=message;
     },message=>{if($('athlete-personal-bests-status'))$('athlete-personal-bests-status').textContent=message;});
   }
   const futureForm=$('athlete-future-plans-form');
@@ -646,8 +661,8 @@ async function bindAthleteProfile(readOnlyPreview=false) {
 function openBlueprintGuide() {
  let dialog=$('blueprint-guide-dialog');
  if(!dialog){dialog=document.createElement('dialog');dialog.id='blueprint-guide-dialog';dialog.setAttribute('aria-labelledby','blueprint-guide-title');document.body.append(dialog);}
- dialog.innerHTML=`<article class="blueprint-guide"><div class="row"><h2 id="blueprint-guide-title">Your GRIT Blueprint Guide</h2><button type="button" class="secondary" data-guide-close aria-label="Close guide">Close</button></div><p>Your Blueprint connects your strengths and priorities with the work you and your coach choose together.</p><h3>Make a plan</h3><p>Your coach reviews the overview, sport focus, longevity cues and up to three outside missions before publishing them to your home.</p><h3>Build consistency</h3><p>Check off each outside day as you complete it. Completing all three in the facility week earns the weekly consistency bonus once.</p><h3>Track your growth</h3><p>Five ranks recognize accumulated XP: Rookie, Contender, Competitor, All-GRIT and Elite. Performance targets are goals, not guaranteed outcomes; use consistent testing methods to compare results.</p><h3>Keep it age-fair</h3><p>When age-based leaderboards are available, they separate 12 &amp; Under from 13 &amp; Over. A coach helps each athlete choose appropriate work.</p><div class="actions"><button type="button" data-guide-print>Print guide</button></div></article>`;
- dialog.querySelector('[data-guide-close]').addEventListener('click',()=>dialog.close());dialog.querySelector('[data-guide-print]').addEventListener('click',()=>window.print());
+ dialog.innerHTML=`<article class="blueprint-guide"><div class="row"><h2 id="blueprint-guide-title">Your GRIT Blueprint Guide</h2><button type="button" class="secondary" data-guide-close aria-label="Close guide">Close</button></div><p>Your Blueprint connects your strengths and priorities with the work you and your coach choose together.</p><h3>Make a plan</h3><p>Your coach reviews the overview, sport focus, longevity cues and up to three outside missions before publishing them to your home.</p><h3>Build consistency</h3><p>Check off each outside day as you complete it. Completing all three in the facility week earns the weekly consistency bonus once.</p><h3>Track your growth</h3><p>Five ranks recognize accumulated XP: Rookie, Contender, Competitor, All-GRIT and Elite. Performance targets are goals, not guaranteed outcomes; use consistent testing methods to compare results.</p><h3>Keep it age-fair</h3><p>When age-based leaderboards are available, they separate 12 &amp; Under from 13 &amp; Over. A coach helps each athlete choose appropriate work.</p><div class="actions"><button type="button" data-guide-print>Print guide</button>${navigator.share?'<button type="button" class="secondary" data-guide-share>Share guide</button>':''}</div></article>`;
+ dialog.querySelector('[data-guide-close]').addEventListener('click',()=>dialog.close());dialog.querySelector('[data-guide-print]').addEventListener('click',()=>window.print());dialog.querySelector('[data-guide-share]')?.addEventListener('click',async()=>{try{await navigator.share({title:'Your GRIT Blueprint Guide',text:'Your GRIT Blueprint connects your strengths and priorities to coach-reviewed training, three weekly outside missions, and five XP ranks. Compare performance using consistent tests and work with your coach to choose appropriate training.'});}catch(e){if(e?.name!=='AbortError')announce('Sharing is unavailable on this device.');}});
  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
 }
 async function maybeWelcomeBlueprint(profile,root,blueprint) {
@@ -658,7 +673,7 @@ async function maybeWelcomeBlueprint(profile,root,blueprint) {
  if(seen||!root.isConnected||root.dataset.athlete!==profile.id)return;
  const first=String(profile.display_name||'ATHLETE').trim().split(/\s+/)[0],badge=(blueprint?.unlock_badges_json||[]).map(id=>PERFORMANCE_UNLOCK_BADGES.find(b=>b.id===id)).find(Boolean);
  const dialog=document.createElement('dialog');dialog.className='blueprint-welcome';dialog.setAttribute('aria-labelledby','blueprint-welcome-title');
- dialog.innerHTML=`<article><span class="eyebrow">YOUR GRIT BLUEPRINT</span><h2 id="blueprint-welcome-title">WELCOME TO THE GRIT, ${escape(first.toUpperCase())}</h2><p>${escape([profile.sport,profile.position].filter(Boolean).join(' · ')||'GRIT athlete')}</p><strong>LVL 1 · ROOKIE</strong><p>${escape((blueprint?.strengths_json||[])[0]||profile.strengths||'Bring the strengths you already have.')}</p>${badge?`<span class="unlock-badge">⚡ ${escape(badge.label)} · target</span>`:''}<p>Show up · Practice your outside missions · Track your metrics with your coach.</p><button type="button" data-welcome-done>LET’S GET TO WORK →</button></article>`;
+ dialog.innerHTML=`<article><span class="eyebrow">YOUR GRIT BLUEPRINT</span><h2 id="blueprint-welcome-title">WELCOME TO THE GRIT, ${escape(first.toUpperCase())}</h2><p>${escape([profile.sport,profile.position].filter(Boolean).join(' · ')||'GRIT athlete')}</p><strong>LVL 1 · ROOKIE</strong><p>${escape((blueprint?.strengths_json||[])[0]||profile.strengths||'Bring the strengths you already have.')}</p>${badge?`<span class="unlock-badge">⚡ ${escape(badge.label)} · target</span>`:''}<ol class="blueprint-welcome-steps"><li>Show up · +100 XP</li><li>Three outside days · +150 XP</li><li>Beat a Blueprint baseline · +250 XP</li></ol><button type="button" data-welcome-done>LET’S GET TO WORK →</button></article>`;
  document.body.append(dialog);dialog.querySelector('[data-welcome-done]').addEventListener('click',async()=>{safeStorage('localStorage','setItem',key,'yes');dialog.close?.();dialog.remove();try{await get(db.rpc('grit_acknowledge_blueprint_welcome',{target:profile.id}));}catch{/* local acknowledgement remains */}});
  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
 }
@@ -673,15 +688,16 @@ async function loadAthleteBlueprint(profile,previewMode=false) {
   const blueprint=await get(db.from('grit_blueprints').select('*').eq('athlete_id',id).eq('status','published').maybeSingle());
   if(!root.isConnected||root.dataset.athlete!==id)return;
   if(!blueprint){root.innerHTML='<p>Your coach’s published Blueprint will appear here.</p>';if(!previewMode)void maybeWelcomeBlueprint(profile,root,null);return;}
-  const [missionResult,xpResult,metricResult]=await Promise.allSettled([
+  const [missionResult,xpResult,metricResult,streakResult]=await Promise.allSettled([
    get(db.from('grit_blueprint_missions').select('day_number').eq('blueprint_id',blueprint.id).eq('week_start',blueprintFacilityWeek())),
    get(db.from('athlete_xp').select('total').eq('athlete_id',id).maybeSingle()),
-   get(db.from('grit_athlete_personal_bests').select('test,value,unit,achieved_on').eq('athlete_id',id))]);
+   get(db.from('grit_athlete_personal_bests').select('test,value,unit,achieved_on').eq('athlete_id',id)),
+   get(db.rpc('grit_streak_count',{target:id}))]);
   if(!root.isConnected||root.dataset.athlete!==id)return;
   const completed=missionResult.status==='fulfilled'?(missionResult.value||[]).map(x=>x.day_number):[],xp=xpResult.status==='fulfilled'?rankForXP(xpResult.value?.total||0):null;
   const badges=(blueprint.unlock_badges_json||[]).map(b=>PERFORMANCE_UNLOCK_BADGES.find(x=>x.id===b)).filter(Boolean);
   const baseline=blueprint.metrics_snapshot_json||[],current=metricResult.status==='fulfilled'?(metricResult.value||[]):[];
-  root.innerHTML=`${xp?`<div class="blueprint-level"><strong>LVL ${xp.level} · ${escape(xp.name)}</strong><span>${xp.xp} XP</span><progress max="100" value="${xp.progress}" aria-label="Rank progress"></progress></div>`:''}
+  root.innerHTML=`${xp?`<div class="blueprint-level rank-${escape(xp.color)}"><strong>LVL ${xp.level} · ${escape(xp.name)}</strong><span>${xp.xp} XP</span>${streakResult.status==='fulfilled'?`<span title="Consecutive weeks with XP-earning activity">🔥 ${Number(streakResult.value)||0} week streak</span>`:''}<progress max="100" value="${xp.progress}" aria-label="Rank progress"></progress></div>`:''}
    <h2>Coach’s Blueprint overview</h2><p>${escape(blueprint.coach_overview_note)}</p><button type="button" class="secondary" id="blueprint-listen">🔊 Listen</button>
    <h3>Built-in strengths</h3><p>${escape((blueprint.strengths_json||[]).join(' · ')||'Your coach will add your strengths.')}</p>
    <h3>Movement priorities</h3><p>${escape((blueprint.growth_priorities_json||[]).join(' · ')||'Your coach will add your priorities.')}</p>
@@ -689,8 +705,9 @@ async function loadAthleteBlueprint(profile,previewMode=false) {
    <h3>Priority unlocks</h3>${badges.length?badges.map(b=>`<div><span class="unlock-badge">⚡ ${escape(b.label)} · target</span><p>${escape(b.translation)}</p></div>`).join(''):'<p>Your coach will choose your targets.</p>'}
    <h3>Core GRIT metrics</h3>${baseline.length?`<ul>${baseline.slice(0,5).map(m=>{const now=current.find(x=>x.test===m.test&&x.unit===m.unit);return `<li>${escape(m.test.replaceAll('_',' '))}: baseline ${escape(m.value)} ${escape(m.unit)} · current PR ${now?escape(now.value)+' '+escape(now.unit):'—'}</li>`}).join('')}</ul>`:'<p>No baseline tests recorded yet.</p>'}
    <h3>In-sport carryover</h3><p>${escape(blueprint.sport_focus_text)}</p><h3>Longevity &amp; sustainability</h3><p>${escape(blueprint.longevity_plan_text)}</p>
-   <h3>Outside missions · ${completed.length}/3 this week</h3>${(blueprint.outside_3day_plan_json||[]).map((d,i)=>`<section class="blueprint-mission"><strong>Day ${i+1}</strong>${(d.items||[]).map(item=>`<p>${escape(item.name)} · ${escape(item.prescription)}</p>`).join('')}${!previewMode&&isAthlete()?`<button type="button" data-blueprint-day="${i+1}" ${completed.includes(i+1)?'disabled':''}>${completed.includes(i+1)?'✓ Completed':'Mark completed'}</button>`:''}</section>`).join('')}<p id="blueprint-mission-status" role="status"></p>`;
+   <h3>Outside missions · ${completed.length}/3 this week</h3>${(blueprint.outside_3day_plan_json||[]).map((d,i)=>`<section class="blueprint-mission"><strong>Day ${i+1}</strong>${(d.items||[]).map((item,j)=>{const exercise=exercises.find(e=>e.name===item.name&&!e.reviewRequired),key=String(item.name||'').trim().toLowerCase().replaceAll(' ','-'),picture=exercise&&Object.hasOwn(exercisePhotos,key)?exercisePhotos[key][0]:null;return `<div class="blueprint-movement">${picture?`<img src="./images/exercise-technique/${escape(picture)}" alt="" loading="lazy">`:''}<p>${escape(item.name)} · ${escape(item.prescription)}</p>${exercise?`<button type="button" class="secondary" data-blueprint-how="${i}:${j}">How to</button>`:''}</div>`}).join('')}${!previewMode&&isAthlete()?`<button type="button" data-blueprint-day="${i+1}" ${completed.includes(i+1)?'disabled':''}>${completed.includes(i+1)?'✓ Completed':'Mark completed'}</button>`:''}</section>`).join('')}<p id="blueprint-mission-status" role="status"></p>`;
   if(!previewMode)void maybeWelcomeBlueprint(profile,root,blueprint);
+  root.querySelectorAll('[data-blueprint-how]').forEach(button=>button.addEventListener('click',()=>{const [day,index]=button.dataset.blueprintHow.split(':').map(Number),item=blueprint.outside_3day_plan_json?.[day]?.items?.[index],exercise=exercises.find(e=>e.name===item?.name&&!e.reviewRequired);if(!exercise)return;const dialog=document.createElement('dialog');dialog.className='blueprint-today-dialog';dialog.setAttribute('aria-labelledby','blueprint-how-title');dialog.innerHTML=`<section><div class="row"><h2 id="blueprint-how-title">${escape(exercise.name)}</h2><button type="button" class="secondary" data-how-close>Close</button></div>${exercisePhotosMarkup(exercise)}<ol>${stepsForExercise(exercise).map(step=>`<li>${escape(step)}</li>`).join('')}</ol><p>${escape(item.prescription)}</p></section>`;document.body.append(dialog);dialog.querySelector('[data-how-close]').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove(),{once:true});if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');}));
   root.querySelector('#blueprint-listen')?.addEventListener('click',()=>{if('speechSynthesis' in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(blueprint.coach_overview_note));}});
   root.querySelectorAll('[data-blueprint-day]').forEach(button=>button.addEventListener('click',async()=>{button.disabled=true;try{const result=await get(db.rpc('grit_complete_blueprint_day',{target:id,day_number:Number(button.dataset.blueprintDay)}));await loadAthleteBlueprint(profile,previewMode);const status=$('blueprint-mission-status');if(status&&result.bonus_xp)status.textContent=`Three outside days complete · +${result.bonus_xp} XP!`;}catch(e){button.disabled=false;const status=$('blueprint-mission-status');if(status)status.textContent=explain(e);}}));
  }catch(e){if(root.isConnected&&root.dataset.athlete===id)root.textContent='Your Blueprint is not available yet.';}
@@ -1019,7 +1036,8 @@ function bindBlueprintBuilder() {
   $('blueprint-status').textContent='Suggestions only. Review and edit all sections before publishing.';
  });
  async function save(publish){const id=form.dataset.athlete;if(!id||!coached().some(a=>a.id===id))return announce('Choose an athlete first.');const status=$('blueprint-status'),value=blueprintValues(form),buttons=form.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);status.textContent='Saving…';try{
-  const bests=form._baseline?.length?form._baseline:await get(db.from('grit_athlete_personal_bests').select('test,value,unit,achieved_on').eq('athlete_id',id).order('achieved_on',{ascending:false}).limit(5));
+  let bests=form._baseline;
+  if(!bests?.length){const athlete=coached().find(a=>a.id===id),all=await get(db.from('grit_athlete_personal_bests').select('test,value,unit,achieved_on').eq('athlete_id',id));const diamond=/softball|baseball/i.test(athlete?.sport||''),pitcher=/pitcher/i.test(athlete?.position||'');const preferred=diamond?[pitcher?'pitch_velocity':'hitter_velocity','broad_jump','vertical_jump','dash_20_yard','shuttle_5_10_5']:['broad_jump','vertical_jump','dash_20_yard','dash_40_yard','shuttle_5_10_5'];bests=preferred.map(test=>(all||[]).find(row=>row.test===test)).filter(Boolean);}
   value.metrics_snapshot_json=bests||[];
   let result;if(form.dataset.draft)result=await get(db.from('grit_blueprints').update(value).eq('id',form.dataset.draft).eq('athlete_id',id).eq('status','draft').select('id').single());
   else result=await get(db.from('grit_blueprints').insert({...value,athlete_id:id,coach_id:user.id}).select('id').single());
@@ -1042,6 +1060,7 @@ function roster() {
     <div class="actions profile-hero-actions"><a class="button secondary" id="roster-open-profile" href="#profile" ${current?'':'hidden'}>Preview athlete profile</a><a class="button" id="roster-create-workout" href="#program" ${current?'':'hidden'}>Create workout</a>
     <a class="button secondary" id="roster-open-session" href="#session" ${current?'':'hidden'}>Open live session</a></div></div>
   </section>
+  <details class="panel" id="roster-pulse"><summary>Blueprint accountability pulse</summary><p class="field-help">Published targets, this week’s outside days, rank and XP activity streak.</p><div id="roster-pulse-list">Loading…</div></details>
   ${blueprintBuilderMarkup()}
   <section class="panel athlete-profile-card" id="athlete-profile-card"><div class="athlete-profile-hero">
     <div class="athlete-photo-wrap"><img id="athlete-photo-preview" alt="Athlete profile photo" hidden><span id="athlete-photo-placeholder" aria-hidden="true">GRIT</span></div>
@@ -1184,6 +1203,7 @@ function challengesView(readOnlyPreview=false) {
   const runMode=isCoach()?'studio':isAthlete()?'athlete':'preview';
   const runPreview=readOnlyPreview||isFamily()||!user;
   return `<section class="feature-heading challenges-hero"><div class="eyebrow">THE GRIT STANDARD</div><h1 class="page-title">Challenges <em>&amp; Leaders</em></h1><p>Put the work on display. Build a standard. Earn the next level.</p>${athletePicker}</section>
+    ${current?`<section class="panel blueprint-leaderboard"><div class="eyebrow">AGE-FAIR · SAME COACH ROSTER</div><h2>Blueprint leaderboards</h2><p>Only athletes with a published age division appear. Results compare the same test and unit.</p><div class="actions"><button type="button" data-board-mode="effort" aria-pressed="true">Effort &amp; Streak</button><button type="button" class="secondary" data-board-mode="performance" aria-pressed="false">Performance PRs</button></div><label id="blueprint-metric-choice" hidden>Test<select id="blueprint-board-metric"><option value="pitch_velocity">Pitch velocity</option><option value="broad_jump">Broad jump</option><option value="hitter_velocity">Hitter velocity</option><option value="shuttle_5_10_5">5-10-5 shuttle</option><option value="dash_20_yard">20-yard dash</option><option value="dash_40_yard">40-yard dash</option><option value="vertical_jump">Vertical jump</option></select></label><p id="blueprint-board-division"></p><ol id="blueprint-board-list" aria-live="polite"><li>Loading…</li></ol></section>`:''}
     <section class="panel grit-leaderboard-panel challenges-score-panel"><div class="eyebrow">GRIT SCORE · THIS WEEK</div><div class="challenges-score-heading"><h2>How are you showing up?</h2><span class="challenges-score-badge"><small>YOUR SCORE</small><strong id="challenges-own-score">—</strong></span></div><p>Your session effort and focus, tracked over the last seven days.</p><div id="challenges-score-leaderboard">${current?'Loading the weekly leaderboard…':'Sign in to see GRIT scores.'}</div></section>
     ${gritRunPanel(runMode,runPreview)}
     <section class="challenges-gauntlets"><div class="eyebrow">EARN YOUR NEXT STANDARD</div><h2>Gauntlets</h2><p>Complete the sequence with control. Your coach can scale the work to the athlete.</p>${coreGauntletMarkup()}
@@ -2147,12 +2167,25 @@ async function loadGritLeaderboard(id,target,scoreTarget=null) {
     if(target.isConnected&&target.dataset.athlete===id)target.textContent='The Grit leaderboard is unavailable right now. '+explain(error);
   }
 }
+function bindBlueprintLeaderboard(activeAthlete) {
+ const root=$('blueprint-board-list'),select=$('blueprint-board-metric'),division=$('blueprint-board-division'),choice=$('blueprint-metric-choice');if(!root||!select)return ()=>{};
+ let mode='effort',seq=0;
+ async function load(){const id=activeAthlete(),version=++seq;if(!id){root.textContent='Choose an athlete.';return;}root.innerHTML='<li>Loading…</li>';
+  try {const result=await get(db.rpc('grit_blueprint_leaderboard',{target:id,metric:select.value}));if(!root.isConnected||version!==seq)return;
+   if(!result.age_division){division.textContent='Age division not set';root.innerHTML='<li>A coach must publish an age division before this athlete can be ranked.</li>';return;}
+   division.textContent=result.age_division+' · same coach roster';const lower=['shuttle_5_10_5','dash_20_yard','dash_40_yard'].includes(select.value);
+   let rows=result.rows||[];if(mode==='performance')rows=rows.filter(r=>r.value!==null).sort((a,b)=>lower?Number(a.value)-Number(b.value):Number(b.value)-Number(a.value));else rows=rows.slice().sort((a,b)=>Number(b.xp)-Number(a.xp)||String(a.name).localeCompare(String(b.name)));
+   root.innerHTML=rows.length?rows.map((r,i)=>`<li><strong>${i+1}. ${escape(r.name)}${r.own?' · You':''}</strong><small>${mode==='performance'?escape(r.value)+' '+escape(r.unit):escape(r.xp)+' XP · 🔥 '+escape(r.streak)+' weeks'}</small></li>`).join(''):'<li>No results recorded for this test yet.</li>';
+  }catch(e){if(root.isConnected&&version===seq)root.textContent='Leaderboard unavailable: '+explain(e);}}
+ document.querySelectorAll('[data-board-mode]').forEach(button=>button.addEventListener('click',()=>{mode=button.dataset.boardMode;document.querySelectorAll('[data-board-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));choice.hidden=mode!=='performance';void load();}));select.addEventListener('change',load);return load;
+}
 function bindChallenges(readOnlyPreview=false) {
   const people=isCoach()?coached():profiles;
   const selector=$('challenges-athlete-select');
   const scoreTarget=$('challenges-score-leaderboard');
   const scoreValue=$('challenges-own-score');
   const activeAthlete=()=>selector?.value||selected||people[0]?.id||'';
+  const loadBlueprintBoard=bindBlueprintLeaderboard(activeAthlete);
   const loadScores=()=>{
     const id=activeAthlete();
     if(!id){if(scoreTarget)scoreTarget.textContent='No linked athlete profile is available.';return;}
@@ -2163,9 +2196,11 @@ function bindChallenges(readOnlyPreview=false) {
     const runAthlete=$('grit-run-athlete');
     if(runAthlete&&[...runAthlete.options].some(option=>option.value===selected)){runAthlete.value=selected;runAthlete.dispatchEvent(new Event('change',{bubbles:true}));}
     loadScores();
+    void loadBlueprintBoard();
     void loadGritRunLeaderboard();
   });
   loadScores();
+  void loadBlueprintBoard();
   void loadGritRunLeaderboard();
   if(!readOnlyPreview&&!isFamily()&&user&&(isCoach()||isAthlete()))bindGritRun(isCoach()?'studio':'athlete');
 }
@@ -2587,6 +2622,11 @@ function bindRosterRecords() {
   });
 }
 
+async function loadRosterPulse() {
+ const root=$('roster-pulse-list');if(!root||!isCoach())return;
+ try {const rows=await get(db.rpc('grit_roster_pulse'));if(!root.isConnected)return;root.innerHTML=rows.length?rows.map(r=>{const rank=rankForXP(r.xp),targets=(r.badges||[]).map(id=>PERFORMANCE_UNLOCK_BADGES.find(b=>b.id===id)?.label).filter(Boolean);return `<article class="roster-pulse-row"><strong>${escape(r.name)}</strong><p>${escape([r.sport,r.position].filter(Boolean).join(' · ')||'Sport not set')} · ${escape(rank.name)} · ${escape(r.xp)} XP · 🔥 ${escape(r.streak)} weeks</p><p>${escape(targets.join(' · ')||'No unlock target')} · Outside ${escape(r.missions)}/3</p><div class="actions"><button type="button" data-pulse-athlete="${escape(r.athlete_id)}" data-pulse-action="dictate">Dictate Blueprint</button><button type="button" class="secondary" data-pulse-athlete="${escape(r.athlete_id)}" data-pulse-action="guide">Open / share guide</button></div></article>`}).join(''):'<p>No athletes on this roster.</p>';}
+ catch(e){if(root.isConnected)root.textContent='Accountability pulse unavailable: '+explain(e);}
+}
 function bindRoster() {
   bindShare();
   listen('roster-login','click', () => openCoachPin());
@@ -2722,6 +2762,8 @@ function bindRoster() {
     void loadBlueprintDraft(item?.id || '');
   };
   listen('roster-athlete','change',event => editRosterProfile(event.target.value === '__new' ? '' : event.target.value));
+  listen('roster-pulse-list','click',event=>{const action=event.target.closest('[data-pulse-athlete]');if(!action)return;const athlete=coached().find(a=>a.id===action.dataset.pulseAthlete);if(!athlete)return;editRosterProfile(athlete.id);$('roster-athlete').value=athlete.id;if(action.dataset.pulseAction==='guide'){openBlueprintGuide();return;}document.querySelector('.blueprint-builder').open=true;dictateInto($('blueprint-form').elements.notes,$('blueprint-dictate'));});
+  void loadRosterPulse();
   ['roster-create-workout','roster-create-athlete-workout'].forEach(buttonId=>listen(buttonId,'click',event => {
     const athlete = coached().find(profile => profile.id === selected);
     if (!athlete) { event.preventDefault(); return announce('Choose an athlete before building a workout.'); }
@@ -4052,7 +4094,7 @@ window.addEventListener('scroll',refreshScreenNavigation,{passive:true});
 window.addEventListener('resize',refreshScreenNavigation,{passive:true});
 new MutationObserver(refreshScreenNavigation).observe($('view'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});
 const views = { home, turf:turfPage, about:aboutPage, dashboard, roster, program, session, library, anatomy:anatomyView, potential:potentialView, challenges:challengesView, lab, portal, profile:athleteProfile, display, 'athlete-preview':athletePreview };
-const bindings = { home:bindHome, about:bindAboutPage, dashboard:bindDashboard, roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
+const bindings = { home:bindHome, turf:bindTurf, about:bindAboutPage, dashboard:bindDashboard, roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
   anatomy:bindAnatomy, challenges:bindChallenges, lab:bindLab, portal:bindPortal, profile:bindAthleteProfile, display:bindDisplay, 'athlete-preview':bindAthletePreview };
 function render() {
   if(isAthlete()&&location.hash==='#portal')history.replaceState(null,'','#profile');
@@ -4132,6 +4174,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 window.addEventListener('focus',refreshVisibleSessions);
 
 window.addEventListener('hashchange', () => {
+  document.querySelectorAll('.blueprint-today-dialog,.blueprint-welcome,#blueprint-guide-dialog').forEach(dialog=>{if(dialog.open&&typeof dialog.close==='function')dialog.close();if(!dialog.id)dialog.remove();});
   announce();
   if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = ''; }
   if (profilePhotoPreviewUrl) { URL.revokeObjectURL(profilePhotoPreviewUrl); profilePhotoPreviewUrl = ''; }
@@ -4599,7 +4642,7 @@ listen('dictation-use','click', () => {
 history.scrollRestoration = 'manual';
 render();
 window.scrollTo(0,0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=114').then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=115').then(() => {
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data?.type==='grit-notification'&&isFamily()) void refreshFamilyNotificationFeed();
   });
