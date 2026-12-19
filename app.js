@@ -1,4 +1,5 @@
-import {assessmentMarkup,bindAssessment} from './turf-assessment-ui.js?v=2';
+import {guestReportMarkup,guestReportDocument} from './turf-guest-report.js?v=1';
+import {assessmentMarkup,bindAssessment} from './turf-assessment-ui.js?v=3';
 import {createAssessmentStore} from './turf-assessment-store.js?v=2';
 import {suggestCorrectivePlan} from './turf-corrective-plan.js?v=1';
 import { exercisePhotos } from './exercise-photos.js?v=1';
@@ -80,7 +81,7 @@ const dayAtAppZone = value => {
   return parts.year+'-'+parts.month+'-'+parts.day;
 };
 const sessionTimeLabel = value => new Intl.DateTimeFormat(undefined,{timeZone:appTimeZone,hour:'numeric',minute:'2-digit'}).format(new Date(value));
-const names = { home:'Home', turf:'GRIT on Turf', about:'About GRIT', roster:'Athlete roster', program:'GRIT Training', session:'Session floor',
+const names = { home:'Home', assessment:'Guest Assessment', turf:'GRIT on Turf', about:'About GRIT', roster:'Athlete roster', program:'GRIT Training', session:'Session floor',
   library:'Exercise library', anatomy:'GRIT Anatomy', potential:'Pathways', challenges:'Challenges & Leaders', lab:'Performance Lab', portal:'Family portal', display:'Gym display',
   profile:'Athlete profile', dashboard:'My GRIT home', 'athlete-preview':'Athlete view preview' };
 const athleteGoalPrompts = [
@@ -114,7 +115,7 @@ const route = () => {
       else if (!profiles.some(item=>item.id===selected)) selected=profiles[0].id;
     }
   }
-  if (user && !isCoach() && ['roster','session','lab','display','athlete-preview'].includes(name)) return isAthlete() ? 'home' : 'portal';
+  if (user && !isCoach() && ['roster','session','lab','display','athlete-preview','assessment'].includes(name)) return isAthlete() ? 'home' : 'portal';
   if (user && !isCoach() && name==='program') return isAthlete() ? 'program' : 'portal';
   if (user && isCoach() && name === 'athlete-preview') return name;
   return name;
@@ -452,6 +453,17 @@ function bindTurfAssessment(){
  const load=async()=>{const id=picker.value,inputAge=age.value,version=++generation;cleanup?.();cleanup=null;root.textContent=id?'Loading assessment draft…':'Select an athlete to begin.';rank.textContent='';if(!id)return;try{const [draft,xp]=await Promise.all([get(db.from('turf_assessments').select('*').eq('athlete_id',id).eq('coach_id',user.id).eq('status','draft').order('updated_at',{ascending:false}).limit(1).maybeSingle()),get(db.from('athlete_xp').select('total').eq('athlete_id',id).maybeSingle())]);if(version!==generation||!root.isConnected)return;const level=rankForXP(xp?.total||0);rank.textContent=`LVL ${level.level} · ${level.name} · ${level.xp} XP`;age.value=draft?.age_at_assessment||inputAge||'';const tests=Object.assign({},...[1,2,3,4,5,6,7].map(n=>draft?.[['test_1_shuttle_json','test_2_bound_json','test_3_hop_json','test_4_reactive_json','test_5_burst_json','test_6_hip_json','test_7_ladder_json'][n-1]]||{}));const store=createAssessmentStore({db,athleteId:id,coachId:user.id,age:age.value||null,existing:draft});root.innerHTML=assessmentMarkup();cleanup=bindAssessment(root,{initial:draft?{tests,rubric:draft.rubric_json,overview:draft.diagnostic_overview_text,clips:draft.test_videos_json}:null,onSave:store.save,onVideo:store.video,exerciseChoices:exercises.filter(e=>!e.reviewRequired).map(e=>e.name),onPublish:async(payload,plan)=>{const id=await store.save(payload);return await get(db.rpc('grit_publish_turf_assessment',{target:id,plan}));},onViewVideo:async path=>{const result=await get(db.storage.from('grit-turf-assessment-video').createSignedUrl(path,300));const player=document.createElement('dialog');player.className='turf-clip-dialog';player.innerHTML='<button type="button" class="secondary">Close</button><video controls playsinline></video>';player.querySelector('video').src=result.signedUrl;player.querySelector('button').addEventListener('click',()=>player.close());player.addEventListener('close',()=>{player.querySelector('video').src='';player.remove()},{once:true});document.body.append(player);player.showModal();},onGeneratePlan:(priorities,options)=>suggestCorrectivePlan(priorities,exercises,options)});age.disabled=!!draft;}catch(e){if(root.isConnected&&version===generation)root.textContent='Assessment unavailable: '+explain(e)}};
  picker.addEventListener('change',()=>{age.disabled=false;age.value='';void load()});age.addEventListener('change',()=>{if(picker.value&&!age.disabled)void load()});$('turf-assessment-add').addEventListener('click',()=>{quick.reset();dialog.showModal()});dialog.querySelector('[data-turf-add-close]').addEventListener('click',()=>dialog.close());quick.addEventListener('submit',async event=>{event.preventDefault();const f=quick.elements,status=quick.querySelector('[data-add-status]'),name=f.name.value.trim(),sport=f.sport.value.trim(),years=Number(f.age.value);if(!name||!sport||!Number.isInteger(years)||years<1||years>120){status.textContent='Enter a name, age and sport.';return}try{const profile=await get(db.from('grit_athletes').insert({display_name:name,sport,coach_id:user.id}).select('*').single());profiles.push(profile);picker.add(new Option(profile.display_name,profile.id));picker.value=profile.id;dialog.close();age.value=years;await load();age.value=years;}catch(e){status.textContent=explain(e)}});disposeTurfAssessment=()=>{generation++;cleanup?.();};
 }
+function guestAssessmentPage(){
+ if(!isCoach())return `<section class="panel"><h1>Guest Assessment</h1><p>Coach sign-in is required.</p><a href="#home">Back to coach home</a></section>`;
+ return `<section class="turf-assessment-shell guest-assessment-shell"><a href="#home">← Coach home</a><h1>Standalone Guest Assessment</h1><p class="field-help">No roster profile or Blueprint is required. Results and video stay in this session; print or download the program before leaving.</p><form id="guest-assessment-start" class="guest-assessment-start"><label>Guest name<input name="guestName" maxlength="120" required></label><label>Age<input name="guestAge" type="number" min="1" max="120" inputmode="numeric" required></label><label>Primary sport<input name="guestSport" maxlength="100" required></label><button type="submit">Start assessment →</button><p data-start-status role="status"></p></form><div id="guest-assessment-identity" hidden></div><div id="guest-assessment-root"></div></section>`;
+}
+function bindGuestAssessment(){
+ if(!isCoach())return;const start=$('guest-assessment-start'),identity=$('guest-assessment-identity'),root=$('guest-assessment-root'),urls=new Set();let cleanup=null;
+ const removeUrls=()=>{for(const url of urls)URL.revokeObjectURL(url);urls.clear()};
+ start.addEventListener('submit',event=>{event.preventDefault();const fields=start.elements,guest={name:fields.guestName.value.trim(),age:Number(fields.guestAge.value),sport:fields.guestSport.value.trim()},status=start.querySelector('[data-start-status]');if(!guest.name||!guest.sport||!Number.isInteger(guest.age)||guest.age<1||guest.age>120){status.textContent='Enter a name, age and primary sport.';return;}cleanup?.();removeUrls();start.hidden=true;identity.hidden=false;identity.innerHTML=`<strong>${escape(guest.name)}</strong> · ${escape(guest.age)} · ${escape(guest.sport)} <button type="button" class="secondary" data-new-guest>New guest</button>`;root.innerHTML=assessmentMarkup({guest:true});
+ cleanup=bindAssessment(root,{temporaryVideo:true,exerciseChoices:exercises.filter(e=>!e.reviewRequired).map(e=>e.name),onVideo:async(_test,blob)=>{if(blob.size>52428800)throw new Error('Keep clips under 50 MB.');const url=URL.createObjectURL(blob);urls.add(url);return url},onViewVideo:async url=>{if(!urls.has(url))throw new Error('This temporary clip is no longer available.');const player=document.createElement('dialog');player.className='turf-clip-dialog';player.innerHTML='<button type="button" class="secondary">Close</button><video controls playsinline></video>';player.querySelector('video').src=url;player.querySelector('button').addEventListener('click',()=>player.close());player.addEventListener('close',()=>{player.querySelector('video').src='';player.remove()},{once:true});document.body.append(player);player.showModal()},onGeneratePlan:(priorities,options)=>suggestCorrectivePlan(priorities,exercises,options),onGuestExport:(payload,plan,mode)=>{if(mode==='download'){const html=guestReportDocument(guest,payload,plan),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='grit-guest-program.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return;}const report=document.createElement('div');report.id='guest-assessment-report';report.innerHTML=guestReportMarkup(guest,payload,plan);document.body.append(report);document.body.classList.add('guest-assessment-print');document.documentElement.classList.add('guest-assessment-print');window.addEventListener('afterprint',()=>{document.body.classList.remove('guest-assessment-print');document.documentElement.classList.remove('guest-assessment-print');report.remove()},{once:true});window.print();}});
+ identity.querySelector('[data-new-guest]').addEventListener('click',()=>{cleanup?.();cleanup=null;removeUrls();root.replaceChildren();identity.hidden=true;start.hidden=false;start.reset()});});disposeTurfAssessment=()=>{cleanup?.();removeUrls()};
+}
 function familyHome() {
   const linked=profiles;
   return `<section class="family-home-page">
@@ -483,7 +495,7 @@ function home() {
       <blockquote class="hero-motto">“To give anything less than your best is to sacrifice the gift.”</blockquote>
       <figcaption>Steve Prefontaine</figcaption>
     </figure>
-    <div class="actions">${isCoach() ? '<a class="button" href="#session">Open session floor</a><a class="button secondary" href="./athlete-app-preview/builder/">Image workout builder →</a>' :
+    <div class="actions">${isCoach() ? '<a class="button" href="#assessment">Guest Assessment →</a><a class="button secondary" href="#session">Open session floor</a><a class="button secondary" href="./athlete-app-preview/builder/">Image workout builder →</a>' :
       user ? '<a class="button" href="#portal">GRIT Training →</a>' : '<button id="home-login">Sign in to GRIT</button>'}</div>
   </section>
   ${familyHomeScreenPrompt()}
@@ -4140,8 +4152,8 @@ $('screen-next').addEventListener('click',()=>window.scrollBy({top:screenStep(),
 window.addEventListener('scroll',refreshScreenNavigation,{passive:true});
 window.addEventListener('resize',refreshScreenNavigation,{passive:true});
 new MutationObserver(refreshScreenNavigation).observe($('view'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});
-const views = { home, turf:turfPage, about:aboutPage, dashboard, roster, program, session, library, anatomy:anatomyView, potential:potentialView, challenges:challengesView, lab, portal, profile:athleteProfile, display, 'athlete-preview':athletePreview };
-const bindings = { home:bindHome, turf:bindTurf, about:bindAboutPage, dashboard:bindDashboard, roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
+const views = { home, assessment:guestAssessmentPage, turf:turfPage, about:aboutPage, dashboard, roster, program, session, library, anatomy:anatomyView, potential:potentialView, challenges:challengesView, lab, portal, profile:athleteProfile, display, 'athlete-preview':athletePreview };
+const bindings = { home:bindHome, assessment:bindGuestAssessment, turf:bindTurf, about:bindAboutPage, dashboard:bindDashboard, roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
   anatomy:bindAnatomy, challenges:bindChallenges, lab:bindLab, portal:bindPortal, profile:bindAthleteProfile, display:bindDisplay, 'athlete-preview':bindAthletePreview };
 function render() {
   disposeTurfAssessment?.();disposeTurfAssessment=null;
@@ -4152,7 +4164,7 @@ function render() {
   document.body.classList.toggle('tv', page === 'display');
   document.body.classList.toggle('landing', page === 'home' || (page === 'dashboard' && !isCoach()));
   document.body.dataset.page = page;
-  document.body.classList.toggle('assessment-mode',page==='turf' && location.hash.split('/')[1]==='assessment');
+  document.body.classList.toggle('assessment-mode',page==='assessment'||(page==='turf' && location.hash.split('/')[1]==='assessment'));
   setScreenMode(page);
   $('route-label').textContent = names[page].toUpperCase();
   $('account').textContent = user ? 'Sign out' : page==='home' ? 'Coach sign-in' : 'Sign in';
@@ -4162,7 +4174,7 @@ function render() {
   const navLinks=$('primary-links');
   const navToggle=document.querySelector('.nav-toggle');
   const linkRows=isCoach()&&!athleteFacing
-    ? [['Home','#home'],['Athlete roster','#roster'],['Athlete view','#athlete-preview/home'],['Image workout builder','./athlete-app-preview/builder/'],['Open session floor','#session'],['Challenges & Leaders','#challenges'],['Exercise library','#library'],['Anatomy','#anatomy'],['Pathways','#potential'],['Performance Metrics · Coming Soon','#lab'],['Family portal','#portal'],['About GRIT','#about']]
+    ? [['Home','#home'],['Guest Assessment','#assessment'],['Athlete roster','#roster'],['Athlete view','#athlete-preview/home'],['Image workout builder','./athlete-app-preview/builder/'],['Open session floor','#session'],['Challenges & Leaders','#challenges'],['Exercise library','#library'],['Anatomy','#anatomy'],['Pathways','#potential'],['Performance Metrics · Coming Soon','#lab'],['Family portal','#portal'],['About GRIT','#about']]
       : page==='athlete-preview'
       ? [['Home','#athlete-preview/home'],['Profile','#athlete-preview/profile'],['GRIT Training','#athlete-preview/training'],['Challenges & Leaders','#athlete-preview/challenges'],['Anatomy','#athlete-preview/anatomy'],['Pathways','#athlete-preview/potential'],['Exercise vault','#athlete-preview/library'],['About GRIT','#about']]
     : isAthlete()
