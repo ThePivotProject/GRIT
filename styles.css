@@ -2345,3 +2345,8 @@ body.assessment-mode #screen-navigation { display:none!important; }
 #guest-assessment-report { display:none; }
 @media print { body.guest-assessment-print > :not(#guest-assessment-report) { display:none!important; } body.guest-assessment-print #guest-assessment-report { display:block!important; position:static; padding:0; color:#15191d; background:#fff; font:11pt/1.4 system-ui,sans-serif; } body.guest-assessment-print .guest-report h2 { border-bottom:1px solid #aaa; padding-bottom:4px; } body.guest-assessment-print .guest-report section { break-inside:avoid; } }
 @media print { html.guest-assessment-print { overflow:visible!important; } body.guest-assessment-print { overflow:visible!important; } }
+body.assessment-mode .guest-assessment-shell.guest-assessment-active > h1,
+body.assessment-mode .guest-assessment-shell.guest-assessment-active > .field-help { display:none; }
+@media (max-height:700px) { .guest-assessment-active .turf-assessment-header h1 { font-size:1.25rem; } .guest-assessment-active #guest-assessment-identity { margin:2px 0; } }
+@media (max-height:700px) { .guest-assessment-active .turf-assessment button { min-height:36px; } .guest-assessment-active .assessment-navigation { margin-top:4px; } }
+@media (max-height:700px) { .guest-assessment-active .turf-assessment-header { display:none; } }
