@@ -7,8 +7,8 @@ test('catalog has nine unique goal identifiers',()=>{
  assert.equal(new Set(PERFORMANCE_UNLOCK_BADGES.map(x=>x.id)).size,9);
 });
 test('five rank boundaries and progress are stable',()=>{
- for(const [xp,name] of [[0,'ROOKIE'],[499,'ROOKIE'],[500,'CONTENDER'],[1499,'CONTENDER'],[1500,'COMPETITOR'],[3499,'COMPETITOR'],[3500,'ALL-GRIT'],[6999,'ALL-GRIT'],[7000,'ELITE']])assert.equal(rankForXP(xp).name,name);
- assert.equal(rankForXP(0).progress,0);assert.equal(rankForXP(7000).progress,100);
+ for(const [xp,name] of [[0,'ROOKIE'],[499,'ROOKIE'],[500,'CONTENDER'],[1499,'CONTENDER'],[1500,'COMPETITOR'],[2999,'COMPETITOR'],[3000,'ALL-GRIT'],[4999,'ALL-GRIT'],[5000,'ELITE']])assert.equal(rankForXP(xp).name,name);
+ assert.equal(rankForXP(0).progress,0);assert.equal(rankForXP(5000).progress,100);
 });
 test('coaching shorthand extracts a suggested target, not a measured result',()=>{
  const v=parseBlueprintNotes('14U softball pitcher, strong legs, weak front-leg brace, target +3 MPH pitch velo, 3 outside days 20 min');

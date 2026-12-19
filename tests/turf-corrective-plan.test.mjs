@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {exercises} from '../training.js';import {suggestCorrectivePlan} from '../turf-corrective-plan.js';
+test('plans select reviewed library drills for both weak pillars',()=>{for(const minutes of [30,45,60]){const p=suggestCorrectivePlan(['agility','stability'],exercises,{minutes});assert.equal(p.days.length,3);for(const d of p.days){assert.equal(d.warmup_minutes+d.practice_minutes+d.cooldown_minutes,minutes);assert.deepEqual(new Set(d.items.map(x=>x.pillar)),new Set(['agility','stability']));assert.ok(d.items.every(x=>exercises.some(e=>e.name===x.name&&!e.reviewRequired)));}}});
+test('rejects unsupported plans and missing drills',()=>{assert.throws(()=>suggestCorrectivePlan(['flow','flow'],exercises));assert.throws(()=>suggestCorrectivePlan(['flow','symmetry'],[],{}));assert.throws(()=>suggestCorrectivePlan(['flow','symmetry'],exercises,{minutes:35}));});

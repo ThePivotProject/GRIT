@@ -1,0 +1,24 @@
+/* Self-contained preview styles; imported only when the assessment is integrated. */
+.turf-assessment { --turf-green:#22c55e; --turf-silver:#cbd5e1; color:#f5f6f7; background:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px),#111214; background-size:24px 24px; border:1px solid #cbd5e133; border-top:3px solid var(--turf-green); border-radius:14px; padding:clamp(12px,3vw,22px); }
+.turf-assessment-header span { color:var(--turf-green); font-size:.75rem; font-weight:800; letter-spacing:.12em; }
+.turf-assessment h1,.turf-assessment h2 { margin:6px 0; line-height:1.05; }
+.turf-assessment p { margin:6px 0; font-size:.85rem; }
+.turf-assessment button { min-height:40px; }
+.assessment-tabs { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)) 1.5fr; gap:3px; margin:10px 0; }
+.assessment-tabs button { padding:4px; border:1px solid #cbd5e150; border-radius:5px; background:#1a1c20; color:#e7edf4; }
+.assessment-tabs button[aria-current=step] { border-color:var(--turf-green); color:var(--turf-green); }
+.assessment-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; }
+.assessment-fields > p,.assessment-fields > [data-hip-switches],.assessment-fields > [data-hip-flexor] { grid-column:1/-1; }
+.assessment-fields [data-hip-flexor]:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.assessment-fields label,.turf-assessment [data-test-card='7'] label { display:grid; gap:3px; min-width:0; font-size:.75rem; color:var(--turf-silver); }
+.assessment-fields input,.assessment-fields select,.turf-assessment [data-test-card='7'] input,.turf-assessment textarea { width:100%; min-height:38px; padding:6px; border:1px solid #cbd5e155; border-radius:6px; background:#1a1c20; color:#fff; }
+.turf-assessment-timer { display:flex; flex-wrap:wrap; gap:5px; align-items:center; font-size:.75rem; }
+.turf-assessment-timer output { font-weight:800; color:var(--turf-green); }
+.turf-assessment-timer button { padding:5px 9px; }
+.assessment-navigation { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; }
+.assessment-navigation span { font-size:.75rem; color:var(--turf-silver); }
+.turf-assessment [data-video] { margin-top:6px; }
+.turf-assessment [hidden] { display:none!important; }
+
+.turf-assessment [data-assessment-page-hidden] { display:none!important; }
+@media(max-height:900px){.turf-assessment-header p{display:none}.turf-assessment [data-test-card='7'] p{font-size:.72rem;margin:3px 0}.turf-assessment [data-review] p{margin:2px 0}.turf-assessment{padding:9px}.assessment-tabs{margin:5px 0}}

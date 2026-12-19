@@ -1,5 +1,8 @@
+import {assessmentMarkup,bindAssessment} from './turf-assessment-ui.js?v=1';
+import {createAssessmentStore} from './turf-assessment-store.js?v=1';
+import {suggestCorrectivePlan} from './turf-corrective-plan.js?v=1';
 import { exercisePhotos } from './exercise-photos.js?v=1';
-import { PERFORMANCE_UNLOCK_BADGES, GRIT_RANKS, rankForXP, badgeMatches, parseBlueprintNotes, matchBlueprintAthlete, groupPerformanceByUnit } from './blueprint-engine.js?v=3';
+import { PERFORMANCE_UNLOCK_BADGES, GRIT_RANKS, rankForXP, badgeMatches, parseBlueprintNotes, matchBlueprintAthlete, groupPerformanceByUnit } from './blueprint-engine.js?v=4';
 import { circuitMarkup, bindCircuit } from './performance-circuit.js?v=1';
 import { invoiceAmount, invoiceCents, invoiceDraft } from './family-records.js?v=22';
 import { movementFocus, sessionFocus } from './workout-focus.js?v=19';
@@ -409,12 +412,13 @@ function guestHome() {
   </section>`;
 }
 function turfPage() {
+  if(location.hash.split('/')[1]==='assessment')return turfAssessmentPage();
   const trainingLink=isCoach()?'#program':isAthlete()?'#program':isFamily()?'#portal':'#portal';
   return `<div class="turf-page">
     <header class="turf-hero">
       <div class="turf-identity"><div><span class="eyebrow">A GRIT TRAINING FORMAT</span><div class="turf-logotype" aria-label="GTURF"><span class="turf-logo-g">G</span><span class="turf-logo-turf">TURF</span></div><h1>GRIT on Turf</h1><small>A PIVOT PROJECT</small></div></div>
       <p class="turf-tagline">Mastering The Art of Changing Direction</p><p>Speed, acceleration, power and change of direction—built around intentional movement and the work you do with your coach.</p>
-      <div class="actions"><a class="button" href="#turf/sessions">Explore the sessions ↓</a><a class="button secondary" href="${trainingLink}">${isCoach()?'Build training':'Open your training'} →</a></div>
+      <div class="actions"><a class="button" href="#turf/sessions">Explore the sessions ↓</a><a class="button secondary" href="${trainingLink}">${isCoach()?'Build training':'Open your training'} →</a>${isCoach()?'<a class="button secondary" href="#turf/assessment">Assessment →</a>':''}</div>
     </header>
     <section class="turf-blueprint panel"><span class="eyebrow">YOUR GRIT BLUEPRINT</span><h2>Bring your Blueprint to the turf.</h2><p>Your coach can use your goals, readiness and training history to choose how these sessions fit your plan. These are starting templates, not assigned workouts.</p><a href="${isAthlete()?'#dashboard':isCoach()?'#athlete-preview/home':'#portal'}">${isAthlete()?'Return to your Blueprint':isCoach()?'View athlete home':'Athlete & family sign in'} →</a></section>
     <section class="turf-intro"><span class="eyebrow">TRAIN WITH INTENTION</span><h2>Move with purpose.</h2><p>Build acceleration, speed and body control with planned work and enough recovery to keep movement sharp. Your coach adjusts the session to your sport, experience and readiness.</p>
@@ -428,6 +432,7 @@ function turfPage() {
   </div>`;
 }
 function bindTurf() {
+ if(location.hash.split('/')[1]==='assessment'){bindTurfAssessment();return;}
  document.querySelectorAll('[data-turf-session]').forEach(button=>button.addEventListener('click',()=>{
   const index=Number(button.dataset.turfSession),session=speedSessions[index],profile=profiles[0];if(!session||!isAthlete()||!profile)return;
   const dialog=document.createElement('dialog');dialog.className='blueprint-today-dialog';dialog.setAttribute('aria-labelledby','turf-completion-title');
@@ -436,6 +441,16 @@ function bindTurf() {
   finish.addEventListener('click',async()=>{finish.disabled=true;try{const r=await get(db.rpc('grit_complete_turf',{target:profile.id,session_number:index+1,checks:boxes.map(x=>x.checked)}));dialog.querySelector('[data-turf-status]').textContent=r.bonus_xp?`Turf session recorded · +${r.bonus_xp} XP!`:'Today’s Turf credit has already been recorded.';}catch(e){dialog.querySelector('[data-turf-status]').textContent=explain(e);finish.disabled=false;}});
   if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
  }));
+}
+let disposeTurfAssessment=null;
+function turfAssessmentPage(){
+ if(!isCoach())return `<section class="panel"><h1>GRIT on Turf Assessment</h1><p>Coach sign-in is required to run an assessment.</p><a href="#turf">Back to GRIT on Turf</a></section>`;
+ return `<section class="turf-assessment-shell"><a href="#turf">← GRIT on Turf</a><div class="turf-assessment-athlete"><label>Athlete<select id="turf-assessment-athlete"><option value="">Select an athlete</option>${coached().map(a=>`<option value="${escape(a.id)}">${escape(a.display_name)}</option>`).join('')}</select></label><label>Age at assessment<input id="turf-assessment-age" type="number" inputmode="numeric" min="1" max="120" placeholder="Age"></label><span id="turf-assessment-rank"></span><button type="button" class="secondary" id="turf-assessment-add">+ Quick Add Athlete</button></div><p class="field-help">Coach draft: saving and video are private. Blueprint publishing and growth rewards are coming later.</p><div id="turf-assessment-root"><p>Select an athlete to begin.</p></div><dialog id="turf-add-dialog"><form id="turf-add-form"><h2>Quick Add Athlete</h2><label>Name<input name="name" maxlength="120" required></label><label>Age<input name="age" type="number" min="1" max="120" required></label><label>Primary sport<input name="sport" maxlength="100" required></label><div class="actions"><button type="submit">Add athlete</button><button type="button" class="secondary" data-turf-add-close>Cancel</button></div><p role="status" data-add-status></p></form></dialog></section>`;
+}
+function bindTurfAssessment(){
+ if(!isCoach())return;const picker=$('turf-assessment-athlete'),age=$('turf-assessment-age'),root=$('turf-assessment-root'),rank=$('turf-assessment-rank'),dialog=$('turf-add-dialog'),quick=$('turf-add-form');let generation=0,cleanup=null;
+ const load=async()=>{const id=picker.value,inputAge=age.value,version=++generation;cleanup?.();cleanup=null;root.textContent=id?'Loading assessment draft…':'Select an athlete to begin.';rank.textContent='';if(!id)return;try{const [draft,xp]=await Promise.all([get(db.from('turf_assessments').select('*').eq('athlete_id',id).eq('coach_id',user.id).eq('status','draft').order('updated_at',{ascending:false}).limit(1).maybeSingle()),get(db.from('athlete_xp').select('total').eq('athlete_id',id).maybeSingle())]);if(version!==generation||!root.isConnected)return;const level=rankForXP(xp?.total||0);rank.textContent=`LVL ${level.level} · ${level.name} · ${level.xp} XP`;age.value=draft?.age_at_assessment||inputAge||'';const tests=Object.assign({},...[1,2,3,4,5,6,7].map(n=>draft?.[['test_1_shuttle_json','test_2_bound_json','test_3_hop_json','test_4_reactive_json','test_5_burst_json','test_6_hip_json','test_7_ladder_json'][n-1]]||{}));const store=createAssessmentStore({db,athleteId:id,coachId:user.id,age:age.value||null,existing:draft});root.innerHTML=assessmentMarkup();cleanup=bindAssessment(root,{initial:draft?{tests,rubric:draft.rubric_json,overview:draft.diagnostic_overview_text,clips:draft.test_videos_json}:null,onSave:store.save,onVideo:store.video,onViewVideo:async path=>{const result=await get(db.storage.from('grit-turf-assessment-video').createSignedUrl(path,60));const player=document.createElement('dialog');player.className='turf-clip-dialog';player.innerHTML='<button type="button" class="secondary">Close</button><video controls playsinline></video>';player.querySelector('video').src=result.signedUrl;player.querySelector('button').addEventListener('click',()=>player.close());player.addEventListener('close',()=>{player.querySelector('video').src='';player.remove()},{once:true});document.body.append(player);player.showModal();},onGeneratePlan:(priorities,options)=>suggestCorrectivePlan(priorities,exercises,options)});age.disabled=!!draft;}catch(e){if(root.isConnected&&version===generation)root.textContent='Assessment unavailable: '+explain(e)}};
+ picker.addEventListener('change',()=>{age.disabled=false;age.value='';void load()});age.addEventListener('change',()=>{if(picker.value&&!age.disabled)void load()});$('turf-assessment-add').addEventListener('click',()=>{quick.reset();dialog.showModal()});dialog.querySelector('[data-turf-add-close]').addEventListener('click',()=>dialog.close());quick.addEventListener('submit',async event=>{event.preventDefault();const f=quick.elements,status=quick.querySelector('[data-add-status]'),name=f.name.value.trim(),sport=f.sport.value.trim(),years=Number(f.age.value);if(!name||!sport||!Number.isInteger(years)||years<1||years>120){status.textContent='Enter a name, age and sport.';return}try{const profile=await get(db.from('grit_athletes').insert({display_name:name,sport,coach_id:user.id}).select('*').single());profiles.push(profile);picker.add(new Option(profile.display_name,profile.id));picker.value=profile.id;dialog.close();age.value=years;await load();age.value=years;}catch(e){status.textContent=explain(e)}});disposeTurfAssessment=()=>{generation++;cleanup?.();};
 }
 function familyHome() {
   const linked=profiles;
@@ -4086,6 +4101,7 @@ function refreshScreenNavigation() {
   screenNavigationFrame=requestAnimationFrame(()=>{
     const nav=$('screen-navigation');
     if (!nav || !document.documentElement.classList.contains('screen-mode')) return;
+    if(document.body.classList.contains('assessment-mode')){nav.hidden=true;return;}
     const max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
     nav.hidden=max<=2;
     $('screen-previous').disabled=window.scrollY<=2;
@@ -4096,7 +4112,7 @@ function refreshScreenNavigation() {
   });
 }
 function setScreenMode(page) {
-  const paged=page!=='turf' && page!=='display';
+  const paged=(page!=='turf'||location.hash.split('/')[1]==='assessment') && page!=='display';
   document.documentElement.classList.toggle('screen-mode',paged);
   if(!paged) $('screen-navigation').hidden=true;
   else refreshScreenNavigation();
@@ -4110,6 +4126,7 @@ const views = { home, turf:turfPage, about:aboutPage, dashboard, roster, program
 const bindings = { home:bindHome, turf:bindTurf, about:bindAboutPage, dashboard:bindDashboard, roster:bindRoster, program:bindProgram, session:bindSession, library:bindLibrary,
   anatomy:bindAnatomy, challenges:bindChallenges, lab:bindLab, portal:bindPortal, profile:bindAthleteProfile, display:bindDisplay, 'athlete-preview':bindAthletePreview };
 function render() {
+  disposeTurfAssessment?.();disposeTurfAssessment=null;
   if(isAthlete()&&location.hash==='#portal')history.replaceState(null,'','#profile');
   if(location.hash==='#athlete-preview/progress')history.replaceState(null,'','#athlete-preview/profile');
   const page = route();
@@ -4117,6 +4134,7 @@ function render() {
   document.body.classList.toggle('tv', page === 'display');
   document.body.classList.toggle('landing', page === 'home' || (page === 'dashboard' && !isCoach()));
   document.body.dataset.page = page;
+  document.body.classList.toggle('assessment-mode',page==='turf' && location.hash.split('/')[1]==='assessment');
   setScreenMode(page);
   $('route-label').textContent = names[page].toUpperCase();
   $('account').textContent = user ? 'Sign out' : page==='home' ? 'Coach sign-in' : 'Sign in';

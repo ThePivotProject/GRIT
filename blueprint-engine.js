@@ -12,8 +12,8 @@ export const PERFORMANCE_UNLOCK_BADGES = Object.freeze([
 ]);
 export const GRIT_RANKS = Object.freeze([
  {name:'ROOKIE',level:1,min:0,max:500,color:'silver'}, {name:'CONTENDER',level:2,min:500,max:1500,color:'green'},
- {name:'COMPETITOR',level:3,min:1500,max:3500,color:'cyan'}, {name:'ALL-GRIT',level:4,min:3500,max:7000,color:'orange'},
- {name:'ELITE',level:5,min:7000,max:null,color:'gold'},
+ {name:'COMPETITOR',level:3,min:1500,max:3000,color:'cyan'}, {name:'ALL-GRIT',level:4,min:3000,max:5000,color:'orange'},
+ {name:'ELITE',level:5,min:5000,max:null,color:'gold'},
 ]);
 export function rankForXP(value) { const xp=Math.max(0,Math.floor(Number(value)||0));const rank=[...GRIT_RANKS].reverse().find(r=>xp>=r.min);return {...rank,xp,progress:rank.max===null?100:Math.max(0,Math.min(100,(xp-rank.min)*100/(rank.max-rank.min)))}; }
 export function badgeMatches(input) { const text=String(input||'').toLowerCase();return PERFORMANCE_UNLOCK_BADGES.filter(b=>b.keywords.some(k=>text.includes(k))); }
